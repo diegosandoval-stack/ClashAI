@@ -1,0 +1,21 @@
+# Secretos: nunca en git
+.env
+.env.*
+!.env.ejemplo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Datos y ejecuciones: se vuelven a descargar o generar
+datos/
+runs/
+*.npz
+*.parquet
+capturas/
+
+# Del framework, en el PC
+framework/
+config.yaml
