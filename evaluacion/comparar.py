@@ -17,7 +17,14 @@ from pathlib import Path
 
 MAZOS = json.loads((Path(__file__).parents[1] / "simulador" / "mazos.json").read_text(encoding="utf-8"))
 RIVALES = [m for m in MAZOS if m not in ("hog_26", "inicial")]
+FORMAS = json.loads((Path(__file__).parents[1] / "simulador" / "formas.json").read_text(encoding="utf-8"))
 _motor = None
+
+
+def con_formas(mazo: str) -> list[str]:
+    """El mazo con las evoluciones y héroes que más lleva la gente (casi todas las amistosas reales los tienen)."""
+    formas = {c.removesuffix("_ev1").removesuffix("_hero"): c for c in FORMAS.get(mazo, [])}
+    return [formas.get(c, c) for c in MAZOS[mazo]]
 
 
 def margen(g: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -43,8 +50,8 @@ def _preparar(*vista):
 def _una(t):
     from evaluacion.bots import crear
     from simulador.partida import jugar
-    a, b, mazo_a, mazo_b, semilla, lado = t
-    bots, mazos = [crear(a), crear(b)], [MAZOS[mazo_a], MAZOS[mazo_b]]
+    a, b, mazo_a, mazo_b, semilla, lado, formas = t
+    bots, mazos = [crear(a), crear(b)], [con_formas(m) if formas else MAZOS[m] for m in (mazo_a, mazo_b)]
     if lado:
         bots.reverse()
         mazos.reverse()
@@ -53,10 +60,10 @@ def _una(t):
     return mazo_b, gana, r.coronas[lado] - r.coronas[1 - lado], r.rechazadas[lado]
 
 
-def comparar(a, b, mazo="hog_26", rivales=None, partidas=400, semilla=0, procesos=4, pierde=0.0, desvia=0.0, lee_mal=0.0, tarde=0) -> dict:
+def comparar(a, b, mazo="hog_26", rivales=None, partidas=400, semilla=0, procesos=4, pierde=0.0, desvia=0.0, lee_mal=0.0, tarde=0, formas=False) -> dict:
     """``partidas`` por pareja de mazos. Cada semilla se juega dos veces, una por lado."""
     rivales = rivales or [mazo]
-    tareas = [(a, b, mazo, m, semilla + i // 2, i % 2) for m in rivales for i in range(partidas)]
+    tareas = [(a, b, mazo, m, semilla + i // 2, i % 2, formas) for m in rivales for i in range(partidas)]
     cuenta = {m: [0, 0, 0, 0, 0] for m in rivales}
     with Pool(procesos, _preparar, (pierde, desvia, lee_mal, tarde)) as pool:
         for m, gana, coronas, mal in pool.imap_unordered(_una, tareas, chunksize=4):
@@ -86,11 +93,12 @@ def main():
     ap.add_argument("--desvia", type=float, default=0.0, help="probabilidad de ver una tropa corrida una casilla")
     ap.add_argument("--lee_mal", type=float, default=0.0, help="probabilidad de leer mal cada carta de la mano y el elixir")
     ap.add_argument("--tarde", type=int, default=0, help="retraso de la imagen, en miradas de 0,2 s")
+    ap.add_argument("--formas", action="store_true", help="con las evoluciones y héroes habituales de cada mazo")
     o = ap.parse_args()
     t = time.time()
     rivales = RIVALES if o.rivales == ["todos"] else o.rivales
     r = comparar(o.a, o.b, o.mazo, rivales, o.partidas, o.semilla, pierde=o.pierde, desvia=o.desvia,
-                 lee_mal=o.lee_mal, tarde=o.tarde)
+                 lee_mal=o.lee_mal, tarde=o.tarde, formas=o.formas)
     print(f"{o.a} ({o.mazo}) contra {o.b}")
     for m, c in r.items():
         print(linea(m, c))

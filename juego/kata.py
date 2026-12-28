@@ -41,6 +41,7 @@ _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
 
 ESPERA_TIRADA = 12    # ticks que se espera, como mucho, a que la imagen muestre que gasté el elixir
 EMPERATRIZ, MONTADA = F.carta_id("spirit_empress"), "spirit_empress_mounted"   # con 6 de elixir vuela; con 3, a pie
+IGUALES = {"phoenix_large": "phoenix_small"}         # el Fénix entero y el que renace son la misma tropa para el simulador
 BAJO_TIERRA = {"goblindrill", "miner"}
 NOMBRE_TROPA = {i: n for n, i in T.TIPOS.items()}
 
@@ -70,7 +71,7 @@ class Tablas:
         for nombre, sale, *entra in (
                 ("crsim_v2_tables_load", C.c_void_p, C.c_char_p, _PI, _PI, _PI),
                 ("espejo_crear", C.c_void_p, C.c_void_p), ("espejo_libre", None, C.c_void_p),
-                ("espejo_inicio", C.c_int, C.c_void_p, _PI), ("espejo_tick", C.c_int, C.c_void_p),
+                ("espejo_inicio", C.c_int, C.c_void_p, _PI, _PI, _PF), ("espejo_tick", C.c_int, C.c_void_p),
                 ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int, C.c_int, _PI, _PI, C.c_void_p),
                 ("espejo_mano", C.c_int, C.c_void_p, _PI, C.c_int, C.c_int),
                 ("espejo_mia", C.c_int, C.c_void_p, C.c_int, C.c_int),
@@ -93,7 +94,7 @@ class Tablas:
         if not self.ptr:
             raise RuntimeError("no se pudieron abrir las tablas de CR-Kata")
         # carta: mi número <-> el suyo
-        from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA
+        from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA, tropa_base
         self.carta = {}
         for nombre, c in game_data.data()["cards"].items():
             suya = v["name_to_v2_card"].get(CARTA_A_MOTOR.get(nombre, c.get("game_name")))
@@ -108,16 +109,22 @@ class Tablas:
         for i in range(lib.espejo_tropas(self.ptr)):
             lib.espejo_nombre(self.ptr, i, nombre, 80)
             self.nombres.append(nombre.value.decode())
-            clases.append(T.TIPOS.get(por_motor.get(self.nombres[-1].split("_EV1")[0]), -1))
+            clases.append(T.TIPOS.get(por_motor.get(tropa_base(self.nombres[-1])), -1))
         self.clases = np.array(clases, np.int32)
+        self.costumbre = np.zeros((125, 2), np.float32)
+        for nombre, veces in json.loads((Path(__file__).parent / "formas.json").read_text(encoding="utf-8")).items():
+            if (suya := self.carta.get(F.carta_id(nombre))) is not None:
+                self.costumbre[suya] = veces
 
 
 class Espejo:
-    def __init__(self, tablas: Tablas, mazo: list[int]):
-        """``mazo``: mis 8 cartas, con mis números."""
+    def __init__(self, tablas: Tablas, mazo: list[int], formas=None, adivina=True):
+        """``mazo``: mis 8 cartas, con mis números. ``formas``: cuáles llevo evolucionadas (1) o de héroe (2). ``adivina``:
+        suponer las del rival por lo que suele llevar la gente."""
         self.t, self.lib = tablas, tablas.lib
         self.ptr = self.lib.espejo_crear(tablas.ptr)
-        if self.lib.espejo_inicio(self.ptr, (C.c_int * 8)(*(tablas.carta[c] for c in mazo))):
+        if self.lib.espejo_inicio(self.ptr, (C.c_int * 8)(*(tablas.carta[c] for c in mazo)),
+                                  (C.c_int * 8)(*(formas or [0] * 8)), _p(tablas.costumbre, _PF) if adivina else None):
             raise RuntimeError("el espejo no acepta el mazo")
         self.palabras, self.efectos = self._alineado(3712), self._alineado(4 * 576 * 4).reshape(4, 576, 4)
 
@@ -142,7 +149,7 @@ class Espejo:
     @staticmethod
     def filas(aliadas, enemigas):
         """Lo que se ve, como lo quiere la biblioteca: [clase, mía, x, y]."""
-        return np.array([(T.TIPOS[d.unit.name], mia, d.position.tile_x * 1000 + 500, d.position.tile_y * 1000 + 500)
+        return np.array([(T.TIPOS[IGUALES.get(d.unit.name, d.unit.name)], mia, d.position.tile_x * 1000 + 500, d.position.tile_y * 1000 + 500)
                          for mia, lista in ((1, aliadas), (0, enemigas)) for d in lista if d.unit.name in T.TIPOS],
                         np.int32).reshape(-1, 4)
 
@@ -250,16 +257,17 @@ class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
-                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0):
+                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 1):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
+        ``adivina``: tener en cuenta evoluciones y héroes, los míos (``formas``) y los que se suponen al rival.
         ``futuro``: la imagen llega tarde; decide con el espejo adelantado esos ticks.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
         """
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
-        self.futuro = futuro
+        self.futuro, self.adivina, self.formas = futuro, bool(adivina), None
         self.salva = salva                                 # 0: como antes, para comparar
         self.piensa, self.limite = None, limite
         if piensa >= 2 and not VALORADOR.exists():
@@ -306,7 +314,7 @@ class PoliticaKata(PoliticaCerebro):
         t = self.segundo_de_partida(state)
         tick = round(t * TICKS_S)
         if self.espejo is None:
-            self.espejo = Espejo(self.k.tablas, self.mazo)
+            self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina)
         e = self.espejo
         vidas = self.torres.leer(state.towers)
         self.montada = {mia for mia, us in ((True, state.allies), (False, state.enemies)) for u in us if u.unit.name == MONTADA}

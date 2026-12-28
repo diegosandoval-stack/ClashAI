@@ -295,3 +295,44 @@ def test_la_emperatriz_sale_en_la_forma_que_se_vio(espejo, forma, tropa):
     _, pareja = espejo.alinear([], [ve(tropa, 12, 21)])
     (_, x, y), = tropas(espejo, 0)
     assert pareja.all() and abs(x - 12) <= 1 and abs(y - 21) <= 1
+
+
+def test_sabe_cuando_le_toca_salir_evolucionada_a_una_carta_del_rival(espejo):
+    """Casi todos llevan el Ariete evolucionado, y evoluciona cada tres usos."""
+    salieron = []
+    for _ in range(4):
+        assert espejo.sale(F.carta_id("battle_ram"), 9, 28) == 0
+        espejo.avanza_hasta(espejo.tick + 4)
+        salieron.append({e for e, *_ in tropas(espejo, 0)})
+        for _ in range(K.PACIENCIA + 1):
+            espejo.alinear([], [])
+            espejo.avanza_hasta(espejo.tick + 2)
+    assert salieron == [{"BattleRam"}, {"BattleRam"}, {"BattleRam_EV1"}, {"BattleRam"}]
+
+
+def test_sin_adivinar_las_cartas_del_rival_son_normales(tablas):
+    e = K.Espejo(tablas, ID, adivina=False)
+    e.avanza_hasta(100)
+    for _ in range(3):
+        e.sale(F.carta_id("battle_ram"), 9, 28)
+        e.avanza_hasta(e.tick + 4)
+    assert {n for n, *_ in tropas(e, 0)} == {"BattleRam"}
+
+
+def test_mis_cartas_tambien_evolucionan(tablas):
+    from simulador.nombres import separa
+    cartas, formas = separa([c + "_ev1" if c == "cannon" else c + "_hero" if c == "musketeer" else c for c in HOG])
+    assert cartas == HOG and formas == [0, 2, 0, 0, 0, 1, 0, 0]
+    e = K.Espejo(tablas, ID, formas)
+    e.avanza_hasta(100)
+    e.sale(F.carta_id("musketeer"), 9, 8, mia=True)
+    e.avanza_hasta(e.tick + 2)
+    assert tropas(e, 1)[0][0] == "MusketeerHero"
+
+
+@pytest.mark.parametrize("tropa", ["PHOENIX_LARGE", "PHOENIX_SMALL"])
+def test_reconoce_al_fenix(espejo, tropa):
+    espejo.sale(F.carta_id("phoenix"), 9, 24)
+    espejo.avanza_hasta(espejo.tick + 2)
+    _, pareja = espejo.alinear([], [ve(tropa, 9, 24)])
+    assert pareja.all() and len(tropas(espejo, 0)) == 1

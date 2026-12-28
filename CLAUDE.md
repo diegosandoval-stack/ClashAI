@@ -122,6 +122,10 @@ nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligator
 - El framework solo tiene reglas propias para 14 cartas; las tropas sin regla solo se juegan con 10 de elixir.
 - **Amistosas: todo a nivel 11 en los dos lados** (Supercell lo dice y se cumple en 14.784 cartas de IL_Replay). La cuenta de prueba no
   necesita subir cartas, solo desbloquearlas. El espejo usa nivel 11: en otras partidas (camino de trofeos) no cuadraría.
+- **El 96 % de los mazos de amistosas (1.148 de 1.200) llevan evoluciones o héroes.** El espejo supone las del rival con `juego/formas.json`
+  (porcentajes sacados de IL_Replay: acierta 5 de cada 6 veces que dice una) y cuenta los usos para saber cuándo sale evolucionada.
+  Las mías se escriben en `ajustes.yaml` (`cannon_ev1`, `musketeer_hero`). Medir con `--formas`. No se sabe si la visión reconoce a las
+  tropas evolucionadas o de héroe en el juego real, ni se tienen en cuenta las habilidades de los héroes.
 - El cerebro se entrenó para decidir cada 5 ticks (0,25 s). En el simulador se mira cada 4, así que `cada=5` decide cada 8.
 - CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede
   seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.

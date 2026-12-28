@@ -33,7 +33,9 @@ def torres_16():
 
 class Motor:
     def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0):
-        self.mazo, self.serial, self.ganas, self.piensa = mazo, serial, ganas, piensa
+        from simulador.nombres import separa
+        self.mazo, self.formas = separa(mazo)              # "cannon_ev1" es el cañón evolucionado; "musketeer_hero", el héroe
+        self.serial, self.ganas, self.piensa = serial, ganas, piensa
         self.bot = None
         self.hilo: threading.Thread | None = None
         self.politica: PoliticaKata | None = None
@@ -58,6 +60,7 @@ class Motor:
         config.bot.log_level = "INFO"
         acciones = actions_for_deck(self.mazo)
         self.politica = PoliticaKata(self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA)
+        self.politica.formas = self.formas
         self.bot = clase_bot()(acciones, config, policy=self.politica)
         self.error = None
 

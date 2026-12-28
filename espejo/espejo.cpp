@@ -7,6 +7,7 @@ namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
     int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
+    float costumbre[125][2]{};                               // con qué frecuencia lleva la gente cada carta evolucionada o de héroe
     int veces[8]{}, ultima[8]{};                             // cuántas veces ha salido cada carta del rival, y la última
     int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
     static constexpr int AGUANTE = 1000000;
@@ -14,7 +15,37 @@ struct Espejo : PublicTree {
     std::unique_ptr<CrSimV2Battle> antes;                    // cómo estaba en la mirada anterior
     explicit Espejo(const CrSimV2Tables* t) : PublicTree(t), antes(crsim_v2_battle_create(t)) {}
 
-    bool inicio(const int* mazo) {
+    int ciclo(int bando, int i) { return std::max(1, root->state.match.sides[bando].deck[i].form_row(MatchCard::EVO_FORM).dark_elixir_cost); }
+
+    // Las evoluciones y héroes del rival no se ven escritos: se suponen los más habituales entre las cartas que ha enseñado,
+    // sin pasar de los tres huecos que da el juego. Con eso y sus usos se sabe cuándo le toca salir evolucionada.
+    void adivina_formas() {
+        auto& ms = root->state.match.sides[1];
+        int nueva[8]{}, evos = 0, heroes = 0;
+        for (int i = 0; i < 8; ++i)
+            if (known[i] && ct.tables.cards[ms.deck[i].card_id].champion_unit_id >= 0) ++heroes;
+        while (evos + heroes < 3) {
+            float mejor = 0.5f;
+            int cual = -1, forma = 0;
+            for (int i = 0; i < 8; ++i)
+                for (int f = 1; known[i] && !nueva[i] && f <= 2; ++f)
+                    if ((f == 1 ? evos : heroes) < 2 && costumbre[known[i]][f - 1] > mejor) {
+                        mejor = costumbre[known[i]][f - 1]; cual = i; forma = f;
+                    }
+            if (cual < 0) break;
+            nueva[cual] = forma;
+            ++(forma == 1 ? evos : heroes);
+        }
+        for (int i = 0; i < 8; ++i) {
+            if (!known[i]) continue;
+            const int flag = nueva[i] == 1 ? SLOT_FLAG_EVOLUTION : nueva[i] == 2 ? SLOT_FLAG_HERO : 0;
+            if (flag == ms.slot_flags[i]) continue;
+            ms.slot_flags[i] = flag;
+            ms.evolution_counts[i] = nueva[i] == 1 ? veces[i] % (ciclo(1, i) + 1) : 0;
+        }
+    }
+
+    bool inicio(const int* mazo, const int* formas) {
         side = 0;
         n_faltas = borradas = movidas = sin_pareja = salvadas = 0;
         herida_de = -1;
@@ -22,6 +53,7 @@ struct Espejo : PublicTree {
         std::fill_n(veces, 8, 0);
         CrSimV2DeckSpec d[2]{};
         for (auto& s : d) s.card_level = s.king_level = 11;
+        for (int i = 0; i < 8; ++i) if (formas && (d[0].slot_flags[i] = formas[i])) d[0].is_modern = 1;
         for (int i = 0; i < 8; ++i) {
             mi_mazo[i] = d[0].card_ids[i] = mazo[i];
             d[1].card_ids[i] = i + 1;                    // relleno: se cambia al ver cada carta
@@ -178,7 +210,10 @@ struct Espejo : PublicTree {
         auto& ms = st.match.sides[bando];
         const auto& mc = ms.deck[i];
         if (mc.mirror) return -3;
-        int opcion = -1, precio = int(ct.tables.cards[mc.card_id].mana_cost);
+        // La misma tropa que sobrevivió no gasta otro uso de su evolución.
+        if (herida && (ms.slot_flags[i] & SLOT_FLAG_EVOLUTION))
+            ms.evolution_counts[i] = (ms.evolution_counts[i] + ciclo(bando, i)) % (ciclo(bando, i) + 1);
+        int opcion = -1, precio = int(ms.item(i).cost);
         if (mc.variant.valid) {
             for (int k = 0; k < mc.variant.option_count; ++k)
                 if (opcion < 0 || int(mc.variant.options[k].cost) == forma) opcion = k;
@@ -212,7 +247,11 @@ struct Espejo : PublicTree {
     // Una carta que el rival acaba de sacar en (x, y).
     int rival(int base, int x, int y, bool herida, int forma) {
         if (base < 1 || base > 124 || ct.v2_card_to_table_card[base] < 0) return -1;
-        int i = reveal(base, 0);
+        // ``reveal`` da por normal la carta y le borra la cuenta: si le toca salir evolucionada, hay que decírselo.
+        int forma_ya = 0;
+        for (int k = 0; k < 8; ++k)
+            if (known[k] == base && root->state.match.sides[1].is_evolved(k)) forma_ya = CRSIM_V2_FORM_EVO;
+        int i = reveal(base, forma_ya);
         if (i < 0) {
             // Ya se conocen otras 8: una lectura fue mala. Sobra la que menos veces ha salido y, si empatan, la más antigua.
             int sobra = 0;
@@ -222,7 +261,10 @@ struct Espejo : PublicTree {
             i = reveal(base, 0);
             if (i < 0) return -2;
         }
-        ++veces[i];
+        adivina_formas();
+        auto& ms = root->state.match.sides[1];
+        if (ms.slot_flags[i] & SLOT_FLAG_HERO) reveal(base, CRSIM_V2_FORM_HERO);
+        veces[i] += !herida;
         ultima[i] = root->state.tick;
         return poner(1, i, x, y, herida, forma);
     }
@@ -342,7 +384,12 @@ struct Espejo : PublicTree {
 extern "C" {
 CRSIM_V2_API Espejo* espejo_crear(const CrSimV2Tables* t) { return new Espejo(t); }
 CRSIM_V2_API void espejo_libre(Espejo* e) { delete e; }
-CRSIM_V2_API int espejo_inicio(Espejo* e, const int* mazo) { return e->inicio(mazo) ? 0 : -1; }
+// formas: de mis 8 cartas, 0 normal, 1 evolución, 2 héroe. costumbre: por carta (0-124), qué parte la lleva de cada forma.
+CRSIM_V2_API int espejo_inicio(Espejo* e, const int* mazo, const int* formas, const float* costumbre) {
+    if (costumbre) std::copy_n(costumbre, 250, &e->costumbre[0][0]);
+    else std::fill_n(&e->costumbre[0][0], 250, 0.f);
+    return e->inicio(mazo, formas) ? 0 : -1;
+}
 CRSIM_V2_API int espejo_tick(Espejo* e) { return e->root->state.tick; }
 CRSIM_V2_API int espejo_acabada(Espejo* e) { return e->root->have_terminal; }
 CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks, int n, const int* v, const int* clase, const float* vida) {

@@ -1,0 +1,11 @@
+{
+  "hog_26": ["cannon_ev1", "musketeer_hero", "skeletons_ev1"],
+  "hog_terremoto": ["cannon_ev1", "firecracker_ev1"],
+  "mortero": ["berserker_hero", "mortar_ev1", "skeleton_barrel_ev1"],
+  "gigante_chispitas": ["minipekka_hero", "wizard_ev1", "zap_ev1"],
+  "globo": ["baby_dragon_ev1", "inferno_dragon_ev1", "knight_hero"],
+  "barril": ["cannon_ev1", "princess_ev1"],
+  "excavadora": ["berserker_hero", "cannon_ev1", "giant_snowball_ev1"],
+  "gigante_minero": ["bowler_hero", "giant_hero", "zap_ev1"],
+  "ariete": ["battle_ram_ev1", "royal_ghost_ev1"]
+}

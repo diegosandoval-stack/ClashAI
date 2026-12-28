@@ -26,7 +26,7 @@ from clashroyalebuildabot.game.timer import Timer
 from clashroyalebuildabot.game.towers import Tower, Towers
 from clashroyalebuildabot.game.units import Position, UnitDetection, Units
 
-from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA
+from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA, separa, tropa_base
 
 CASILLA = 18_000
 TICKS_S = 20
@@ -56,15 +56,16 @@ class Motor:
         por_motor = {u["game_name"]: n for n, u in game_data.data()["units"].items() if u["game_name"]}
         por_motor.update(MOTOR_A_TROPA)
         self.tipos = [t if isinstance(t, str) else t.get("name") for t in json.loads(self.b.unit_types_json())]
-        self.tropa_de = [getattr(Units, por_motor[b].upper()) if (b := t.split("_EV1")[0]) in por_motor else None
+        self.tropa_de = [getattr(Units, por_motor[b].upper()) if (b := tropa_base(t)) in por_motor else None
                          for t in self.tipos]
         self.torres = self.b.tower_positions()
 
     def empezar(self, mazos, semilla: int, nivel: int = 11):
-        ids = [[self.id_de[c] for c in m] for m in mazos]
+        separados = [separa(m) for m in mazos]
+        ids = [[self.id_de[c] for c in m] for m, _ in separados]
         self.azar.seed(semilla)
         self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
-                     tower_hp=None, spawns=[], levels=[[nivel] * 8] * 2, tower_levels=[nivel] * 2)
+                     tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[nivel] * 8] * 2, tower_levels=[nivel] * 2)
 
     def foto(self) -> dict:
         return json.loads(self.b.state_json())
@@ -126,7 +127,11 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel: int = 11, al_mira
     motor.empezar(mazos, semilla, nivel)
     s = motor.foto()
     reloj = lambda: s["tick"] / TICKS_S                   # noqa: E731
-    jugadores = [crear(m, reloj) for crear, m in zip(politicas, mazos)]
+    jugadores = []
+    for crear, mazo in zip(politicas, mazos):
+        cartas, formas = separa(mazo)
+        jugadores.append(crear(cartas, reloj))
+        jugadores[-1].formas = formas                     # cada uno sabe cuáles de las suyas evolucionan
     bien, mal = [0, 0], [0, 0]
     vistas = [deque(maxlen=motor.tarde + 1), deque(maxlen=motor.tarde + 1)]
     while not s["game_over"] and s["tick"] <= FIN + 200:
