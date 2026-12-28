@@ -2,7 +2,9 @@
 
 Bot de Clash Royale para practicar en amistosas, controlado desde un Discord privado. Uso personal.
 
-**Estado:** fase 3. Solo se ha probado en un simulador, nunca con el juego real: todavía no lo instales.
+**Estado:** fase 1. Probado en un simulador; la primera prueba con el juego real está en marcha.
+
+En Windows: `emulador.ps1` instala y abre el Android; `bot.ps1` instala, actualiza y enciende el bot.
 
 - [Plan por fases](docs/PLAN.md)
 - [Revisión del prototipo y las referencias](docs/REVISION.md)

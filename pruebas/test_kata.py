@@ -105,3 +105,15 @@ def test_la_agresividad_cambia_cuanto_juega():
     z, legal = np.zeros(7, np.float32), np.array([True] * 4 + [False] * 2)
     espera = [float(gate_logits(z, legal, 0, 50000, dataclasses.replace(k.ajustes, b=b)).softmax(0)[0]) for b in (-1.2, 0.0, 1.2)]
     assert espera[0] > espera[1] > espera[2]
+
+
+def test_un_fallo_suelto_no_apaga_el_bot(monkeypatch):
+    from test_bot import MAZO, estado
+
+    p = K.PoliticaKata(MAZO, reloj=lambda: 100.0)
+    sin_mano = estado()
+    sin_mano.cards.clear()
+    assert p.choose(sin_mano) is None and not p.fallos
+    monkeypatch.setattr(K.Espejo, "torres", lambda *a: 1 / 0)
+    assert p.choose(estado()) is None
+    assert p.fallos["error"] == 1 and "ZeroDivisionError" in p.ultimo_error

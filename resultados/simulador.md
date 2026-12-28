@@ -12,6 +12,7 @@ su buscador de jugadas ni las habilidades de campeones.
 | Hog 2.6 contra Hog 2.6 (semillas 5000) | 60 | 60 | **100 %** [94-100] |
 | Hog 2.6 contra 8 mazos populares (semillas 100000) | 96 | 88 | **92 %** [84-96] |
 | Lo mismo, sin ver 3 de cada 10 tropas y 3 de cada 10 corridas una casilla (semillas 200000) | 64 | 56 | **88 %** [77-94] |
+| Mala vista otra vez, con el reloj en segundos enteros como en el juego (semillas 300000) | 64 | 61 | **95 %** [87-98] |
 | Cartas iniciales contra cartas iniciales (semillas 100000) | 16 | 16 | **100 %** [81-100] |
 
 - Lo que peor lleva: Ariete, 8-4 con buena vista y 4-4 con mala. Son pocas partidas por mazo.

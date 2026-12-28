@@ -78,4 +78,6 @@ class Motor:
         obs = self.bot.observation
         pantalla = obs.state.screen if obs else "iniciando"
         extra = f", elixir {obs.state.elixir}" if obs and obs.state.cards else ""
-        return f"Encendido. Pantalla: {pantalla}{extra}. Cartas jugadas: {self.politica.jugadas}."
+        return f"Encendido. Pantalla: {pantalla}{extra}. Cartas jugadas: {self.politica.jugadas}." + (
+            f" Fallos al decidir: {self.politica.fallos['error']} ({self.politica.ultimo_error})."
+            if self.politica.fallos.get("error") else "")

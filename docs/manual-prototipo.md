@@ -1,4 +1,4 @@
-> Manual original del prototipo, sin actualizar. El plan vigente está en [PLAN.md](PLAN.md).
+> Manual original del prototipo, sin actualizar (`instalar.bat` e `iniciar.bat` ya no existen: ahora es `bot.ps1`). El plan vigente está en [PLAN.md](PLAN.md).
 
 # Bot de Clash Royale controlado desde Discord
 

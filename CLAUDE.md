@@ -6,7 +6,8 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 ## Estado
 
 Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
-La fase 1 espera: el dueño aún no tiene ni la cuenta de prueba ni el emulador, así que las amistosas quedan para después.
+El emulador ya está instalado en el PC del dueño y arranca con su Iris Xe (28-12-2026). Falta: Clash Royale con la cuenta de prueba,
+instalar el bot, y comprobar que lee bien la pantalla real.
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** El cerebro es el de
 CR-Kata-v2 (MIT) y nuestro trabajo es el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación.
 Nuestra red `Vidente` queda como plan B.
@@ -43,6 +44,7 @@ Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 | `juego/` | Ver y tocar la pantalla; puente entre la visión y la red |
 | `espejo/` | C++: partida paralela en el simulador de CR-Kata, corregida con lo que se ve. Su red mira ese tablero |
 | `cerebro/` | La red propia (plan B) y lo que recibe. El mismo código al entrenar y al jugar |
+| `kata/` | Lo que el PC necesita de CR-Kata, con sus licencias. La red la baja `bot.ps1` |
 | `modelo/` | Red entrenada que se instala en el PC, con sus cifras en el `.json` |
 | `entrenamiento/` | Preparar datos y entrenar (nube) |
 | `simulador/` | Jugar en RoyaleSim con el mismo código del PC (nube). `mazos.json`: mazos propios y rivales |
@@ -89,6 +91,11 @@ bajan y se preparan de nuevo.
 
 Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 
+Bot en el PC del dueño: `bot.ps1` (raíz), en `C:\ClashAI`. Cada vez que se ejecuta baja el código de esta rama, así que para cambiarle
+algo (el mazo de `ajustes.yaml`, por ejemplo) basta con subirlo aquí. `.env` y la red no se tocan. `kata/` trae lo mínimo de CR-Kata;
+`espejo/espejo.dll` se compila aquí: mismas opciones que `construir.sh` con `--target=x86_64-w64-mingw32`, enlazando con `-shared -static`,
+y hay que rehacerla si cambia `espejo.cpp`. No se ha podido ejecutar en Windows desde la nube (Wine no arranca).
+
 Android en el PC del dueño: `emulador.ps1` (raíz) baja 2 GB, crea el teléfono y lo abre; repetirlo continúa o solo abre. Se probó en la
 nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligatorio: el lector de pantalla del framework lo exige.
 
@@ -109,6 +116,9 @@ nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligator
 - El framework solo tiene reglas propias para 14 cartas; las tropas sin regla solo se juegan con 10 de elixir.
 - En el juego real el toque tarda en hacer efecto. RoyaleSim documenta 21-22 ticks (algo más de 1 s) y por defecto usa 0:
   activarlo al entrenar.
+
+- El reloj del juego se lee en segundos enteros: los decimales los pone el reloj del PC (`segundo_de_partida`).
+- El cerebro va con un solo hilo: con más, se atasca cuando el procesador está ocupado, y el emulador lo ocupa.
 
 ## Estilo
 

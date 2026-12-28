@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 from clashroyalebuildabot.bot.plays import Play, tiles_for
 from clashroyalebuildabot.game import game_data
+from loguru import logger
 
 from cerebro import features as F
 from cerebro import tablero as T
@@ -200,6 +201,7 @@ class PoliticaKata(PoliticaCerebro):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido."""
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
+        self.ultimo_error = None
         super().__init__(mazo, cerebro=object(), reglas=Defensa(), **({"reloj": reloj} if reloj else {}))
 
     def ajustar(self, ganas: float) -> None:
@@ -217,6 +219,19 @@ class PoliticaKata(PoliticaCerebro):
         self.metida = {}                                   # (carta, mía) -> tick en que se metió en el espejo
 
     def choose(self, state) -> Play | None:
+        """Un fallo suelto no puede dejar al bot quieto el resto de la partida: se apunta y se sigue mirando."""
+        if len(state.cards) < 5:                           # la mano aún no se lee
+            return None
+        try:
+            return self._decidir(state)
+        except Exception as e:
+            self.ultimo_error = f"{type(e).__name__}: {e}"
+            self.fallos["error"] = self.fallos.get("error", 0) + 1
+            if self.fallos["error"] == 1:
+                logger.exception("Falló una decisión; sigo jugando")
+            return None
+
+    def _decidir(self, state) -> Play | None:
         t = self.segundo_de_partida(state)
         tick = round(t * TICKS_S)
         if self.espejo is None:
