@@ -172,12 +172,19 @@ struct Espejo : PublicTree {
 
     // Pone la carta ``i`` del bando en (x, y), o en la casilla permitida más cercana: la visión falla por una casilla y una
     // tropa vista tarde puede haber cruzado ya el río. ``alinear`` la lleva luego a donde se ve.
-    int poner(int bando, int i, int x, int y, bool herida = false) {
+    // ``forma``: en las cartas con dos formas (Emperatriz Espiritual), lo que cuesta la que se vio.
+    int poner(int bando, int i, int x, int y, bool herida = false, int forma = 0) {
         auto& st = root->state;
         auto& ms = st.match.sides[bando];
         const auto& mc = ms.deck[i];
-        if (mc.mirror || mc.variant.valid) return -3;
-        const int coste = std::min(100000, int(ct.tables.cards[mc.card_id].mana_cost) * ELIXIR_SCALE);
+        if (mc.mirror) return -3;
+        int opcion = -1, precio = int(ct.tables.cards[mc.card_id].mana_cost);
+        if (mc.variant.valid) {
+            for (int k = 0; k < mc.variant.option_count; ++k)
+                if (opcion < 0 || int(mc.variant.options[k].cost) == forma) opcion = k;
+            precio = int(mc.variant.options[opcion].cost);
+        }
+        const int coste = std::min(100000, precio * ELIXIR_SCALE);
         ms.elixir = herida ? std::min(100000, ms.elixir + coste) : std::max(ms.elixir, coste);     // la herida ya se pagó
         uint8_t vale[576]{};
         const int hueco = ms.hand.slot_of(i);
@@ -197,11 +204,13 @@ struct Espejo : PublicTree {
             herida_hasta = run + 3;
             for (int k = 0; k < st.holder.live_count; ++k) herida_id = std::max(herida_id, int(st.holder.live[k].id));
         }
+        if (opcion >= 0)
+            return root->engine->queue_variant(st, std::max(0, run - 20), run, bando, mc.card_id, opcion, 11, x, y) ? 0 : -4;
         return root->engine->queue_play(st, std::max(0, run - 20), run, bando, mc.card_id, 11, x, y) ? 0 : -4;
     }
 
     // Una carta que el rival acaba de sacar en (x, y).
-    int rival(int base, int x, int y, bool herida) {
+    int rival(int base, int x, int y, bool herida, int forma) {
         if (base < 1 || base > 124 || ct.v2_card_to_table_card[base] < 0) return -1;
         int i = reveal(base, 0);
         if (i < 0) {
@@ -215,18 +224,18 @@ struct Espejo : PublicTree {
         }
         ++veces[i];
         ultima[i] = root->state.tick;
-        return poner(1, i, x, y, herida);
+        return poner(1, i, x, y, herida, forma);
     }
 
     // Una carta mía que se ve en el tablero y el espejo no tiene. El elixir y la mano se corrigen en la mirada siguiente.
-    int mia_vista(int base, int x, int y, bool herida) {
+    int mia_vista(int base, int x, int y, bool herida, int forma) {
         auto& h = root->state.match.sides[0].hand;
         const int i = int(std::find(mi_mazo, mi_mazo + 8, base) - mi_mazo);
         if (i == 8) return -1;
         if (h.slot_of(i) < 0)
             for (int k = 0; k < h.queue_size; ++k)
                 if (h.queue[k] == i) { std::swap(h.slots[0], h.queue[k]); break; }
-        return poner(0, i, x, y, herida);
+        return poner(0, i, x, y, herida, forma);
     }
 
     int& cuenta(int id, bool crear) {
@@ -341,11 +350,11 @@ CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks, int n, const int* v, const 
 }
 CRSIM_V2_API int espejo_mano(Espejo* e, const int* c, int sigue, int elixir) { return e->mano(c, sigue, elixir); }
 CRSIM_V2_API int espejo_mia(Espejo* e, int hueco, int casilla) { return e->mia(hueco, casilla); }
-CRSIM_V2_API int espejo_rival(Espejo* e, int base, int x, int y, int herida) {
-    return e->rival(base, x, y, herida);
+CRSIM_V2_API int espejo_rival(Espejo* e, int base, int x, int y, int herida, int forma) {
+    return e->rival(base, x, y, herida, forma);
 }
-CRSIM_V2_API int espejo_mia_vista(Espejo* e, int base, int x, int y, int herida) {
-    return e->mia_vista(base, x, y, herida);
+CRSIM_V2_API int espejo_mia_vista(Espejo* e, int base, int x, int y, int herida, int forma) {
+    return e->mia_vista(base, x, y, herida, forma);
 }
 CRSIM_V2_API void espejo_alinear(Espejo* e, int n, const int* v, const int* clase, int paciencia, int* pareja) {
     e->alinear(n, v, clase, paciencia, pareja);

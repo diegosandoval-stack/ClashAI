@@ -285,3 +285,13 @@ def test_mira_un_poco_hacia_adelante_sin_mover_el_espejo(espejo):
     assert (espejo.ver()[0] == ahora).all()
     espejo.avanza_hasta(espejo.tick + 6)
     assert (espejo.ver()[0] == luego).mean() > 0.99
+
+
+@pytest.mark.parametrize("forma, tropa", [(3, "SPIRIT_EMPRESS"), (6, "SPIRIT_EMPRESS_MOUNTED")])
+def test_la_emperatriz_sale_en_la_forma_que_se_vio(espejo, forma, tropa):
+    assert espejo.sale(K.EMPERATRIZ, 9, 24, forma=forma) == 0
+    espejo.avanza_hasta(espejo.tick + 2)
+    assert len(tropas(espejo, 0)) == 1
+    _, pareja = espejo.alinear([], [ve(tropa, 12, 21)])
+    (_, x, y), = tropas(espejo, 0)
+    assert pareja.all() and abs(x - 12) <= 1 and abs(y - 21) <= 1

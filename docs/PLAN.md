@@ -76,6 +76,12 @@ amistosas seguidas contra ti**, con la misma versión.
 - Una sola red que recibe el mazo como dato. Orden: mazos con más partidas en IL_Replay.
 - Evoluciones, héroes y su botón, si la cuenta de prueba los tiene.
 
+**Pedido del dueño (28-12-2026), para más adelante:** la cuenta de prueba jugará también partidas reales (`/batalla`, con su "SI") y
+con mazos aleatorios. Antes de eso falta:
+- **Niveles.** El espejo da por hecho nivel 11 en los dos lados (`espejo/espejo.cpp`), que es lo de las amistosas. En partidas reales
+  cada carta y torre tiene el suyo: hay que pasarle los míos y deducir los del rival por la vida de sus torres.
+- **Mazos aleatorios.** Medir que juega cualquier mazo sin errores, y que el bot sepa qué 8 cartas lleva en cada partida.
+
 **Medida:** por mazo, al menos 50 % contra el grupo de mazos populares, y Hog 2.6 no empeora.
 
 ## Fase 6. Subir el techo

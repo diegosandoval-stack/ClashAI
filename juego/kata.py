@@ -40,6 +40,7 @@ _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
 
 
 ESPERA_TIRADA = 12    # ticks que se espera, como mucho, a que la imagen muestre que gasté el elixir
+EMPERATRIZ, MONTADA = F.carta_id("spirit_empress"), "spirit_empress_mounted"   # con 6 de elixir vuela; con 3, a pie
 BAJO_TIERRA = {"goblindrill", "miner"}
 NOMBRE_TROPA = {i: n for n, i in T.TIPOS.items()}
 
@@ -73,8 +74,8 @@ class Tablas:
                 ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int, C.c_int, _PI, _PI, C.c_void_p),
                 ("espejo_mano", C.c_int, C.c_void_p, _PI, C.c_int, C.c_int),
                 ("espejo_mia", C.c_int, C.c_void_p, C.c_int, C.c_int),
-                ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int),
-                ("espejo_mia_vista", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int),
+                ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int),
+                ("espejo_mia_vista", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int),
                 ("espejo_alinear", None, C.c_void_p, C.c_int, _PI, _PI, C.c_int, _PI),
                 ("espejo_torres", None, C.c_void_p, _PF), ("espejo_ver", C.c_int, C.c_void_p, _PU, _PU),
                 ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
@@ -159,10 +160,11 @@ class Espejo:
     def mia(self, hueco, casilla):
         return self.lib.espejo_mia(self.ptr, hueco, casilla)
 
-    def sale(self, carta, x, y, mia=False, herida=False):
-        """Una carta que ya está en el tablero. ``herida``: ya se pagó y le queda poca vida."""
+    def sale(self, carta, x, y, mia=False, herida=False, forma=0):
+        """Una carta que ya está en el tablero. ``herida``: ya se pagó y le queda poca vida. ``forma``: lo que cuesta la
+        forma vista, en las cartas que tienen dos."""
         fn = self.lib.espejo_mia_vista if mia else self.lib.espejo_rival
-        return fn(self.ptr, self.t.carta.get(carta, 0), x * 1000 + 500, y * 1000 + 500, herida)
+        return fn(self.ptr, self.t.carta.get(carta, 0), x * 1000 + 500, y * 1000 + 500, herida, forma)
 
     def alinear(self, aliadas, enemigas, paciencia=PACIENCIA):
         v = self.filas(aliadas, enemigas)
@@ -307,6 +309,7 @@ class PoliticaKata(PoliticaCerebro):
             self.espejo = Espejo(self.k.tablas, self.mazo)
         e = self.espejo
         vidas = self.torres.leer(state.towers)
+        self.montada = {mia for mia, us in ((True, state.allies), (False, state.enemies)) for u in us if u.unit.name == MONTADA}
         e.avanza_hasta(tick, *((e.filas(state.allies, state.enemies), vidas) if self.salva else ()))
         self._ver_rival(state, t)
         for _, cid, _, x, y in self.eventos[self.vistos:]:
@@ -387,10 +390,11 @@ class PoliticaKata(PoliticaCerebro):
         return (hueco, casilla) if hueco else idea
 
     def _mete(self, cid, mia, x, y, tick, herida=False):
+        forma = 6 if cid == EMPERATRIZ and bool(mia) in self.montada else 3
         self.metida[FAMILIA.get(cid, cid), mia] = tick
         if cid == PANDILLA:
             self.metida[LANZAS, mia] = tick
-        if r := self.espejo.sale(cid, x, y, mia, herida):
+        if r := self.espejo.sale(cid, x, y, mia, herida, forma):
             self.fallos[r] = self.fallos.get(r, 0) + 1
 
     def _recupera(self, vistas, pareja, tick):
