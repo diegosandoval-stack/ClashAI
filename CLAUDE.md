@@ -62,6 +62,18 @@ uv pip install -p .venv/bin/python -r requirements.txt pytest royalesim==0.1.75 
 .venv/bin/python -m evaluacion.comparar fase2 prototipo --rivales todos --partidas 50   # ~85 s
 ```
 
+Fase 3 y 4, en orden (todo se puede cortar y seguir). Los datos van en `datos/`, fuera de git: si la nube se borra, se
+bajan y se preparan de nuevo.
+
+```
+# 52 partes, 788 MB: huggingface.co/datasets/VanguardX101/IL_Replay/resolve/main/replays/part-000000.parquet ... 000051
+.venv/bin/python -m entrenamiento.extraer --partes 0-51                                  # 2-3 h con los 4 núcleos
+.venv/bin/python -m entrenamiento.imitar --salida modelo/vidente.pt --horas 6
+.venv/bin/python -m entrenamiento.imitar --desde modelo/vidente.pt --mazo hog_26 --salida modelo/vidente_hog.pt
+.venv/bin/python -m evaluacion.comparar vidente:umbral=0.3 fase2 --rivales todos --partidas 50
+.venv/bin/python -m entrenamiento.autojuego --desde modelo/vidente.pt --salida modelo/autojuego.pt --humanos 000,001
+```
+
 Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 
 ## Datos que cuesta redescubrir
@@ -70,6 +82,8 @@ Ajustar con semillas 5000 y medir el resultado final con semillas que no se haya
   RoyaleSim 18.000.
 - Elixir inicial: 6 (`elixir_milli=[6000, 6000]`). El ejemplo de RoyaleSim pone 5 y está mal para partidas reales.
 - Nombres en RoyaleSim: Gólem de hielo = `IceGolemite`, Espíritu de hielo = `IceSpirits`, Tronco = `Log`.
+- IL_Replay anota cuándo SALE la carta; el jugador decidió unos 21 ticks antes (comprobado con 40.699 jugadas).
+- La red `Vidente` aprende a unos 2.100 ejemplos por segundo en esta CPU. Las instrucciones AMX (bfloat16) la frenan.
 - `royalelearn` con su red por defecto da unas 28 decisiones por segundo en esta CPU: el cuello de botella es aprender,
   no simular.
 - Torre princesa de nivel 16: 4.858 de vida. La tabla del framework llega al nivel 15.
