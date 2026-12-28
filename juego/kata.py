@@ -76,11 +76,13 @@ class Tablas:
                 ("espejo_inicio", C.c_int, C.c_void_p, _PI, _PI, _PF), ("espejo_tick", C.c_int, C.c_void_p),
                 ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int, C.c_int, _PI, _PI, C.c_void_p),
                 ("espejo_mano", C.c_int, C.c_void_p, _PI, C.c_int, C.c_int),
+                ("espejo_mi_carta", C.c_int, C.c_void_p, C.c_int, C.c_int),
                 ("espejo_mia", C.c_int, C.c_void_p, C.c_int, C.c_int),
                 ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int),
                 ("espejo_mia_vista", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int),
                 ("espejo_alinear", None, C.c_void_p, C.c_int, _PI, _PI, C.c_int, _PI),
                 ("espejo_torres", None, C.c_void_p, _PF), ("espejo_ver", C.c_int, C.c_void_p, _PU, _PU),
+                ("espejo_del_rival", C.c_int, C.c_void_p, _PI),
                 ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
                 ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
                 ("espejo_lista", C.c_int, C.c_void_p, _PI, C.c_int),
@@ -170,6 +172,10 @@ class Espejo:
         c = self.t.carta
         return self.lib.espejo_mano(self.ptr, (C.c_int * 4)(*(c.get(x, 0) for x in cartas)), c.get(sigue, 0), elixir)
 
+    def mi_carta(self, carta, cierta=True):
+        """He tenido esa carta en la mano, o parece la siguiente (``cierta=False``). Distinto de 0: no cabe, ya conozco otras 8."""
+        return self.lib.espejo_mi_carta(self.ptr, self.t.carta.get(carta, 0), cierta)
+
     def mia(self, hueco, casilla):
         return self.lib.espejo_mia(self.ptr, hueco, casilla)
 
@@ -221,6 +227,13 @@ class Espejo:
         if k < 0:
             raise RuntimeError("no se pudo pensar por adelantado")
         return (w[:k], estado[:k], ef[:k]) if forecast else (w[:k], estado[:k])
+
+    def del_rival(self):
+        """Lo que se deduce de él: elixir, cartas que puede tener en la mano y cartas que ya gastó y aún no le vuelven."""
+        s = np.zeros((8, 2), np.int32)
+        elixir = self.lib.espejo_del_rival(self.ptr, _p(s, _PI)) / 10000
+        cartas = [(self.t.carta_mia.get(int(c), 0), bool(m)) for c, m in s if c]
+        return elixir, [c for c, m in cartas if m], [c for c, m in cartas if not m]
 
     def lista(self):
         s = np.zeros((128, 5), np.int32)
@@ -296,6 +309,7 @@ class PoliticaKata(PoliticaCerebro):
         self.azar = self.k.semilla(self.semilla, 0)
         self.torres = T.Torres()
         self.espejo = None
+        self.seguras = set()                               # mis cartas que ya han pasado por la mano
         self.vistos = 0
         self.ultimo_tick = -99
         self.fallos = {}
@@ -323,7 +337,10 @@ class PoliticaKata(PoliticaCerebro):
     def _decidir(self, state) -> Play | None:
         t = self.segundo_de_partida(state)
         tick = round(t * TICKS_S)
+        cartas = [F.carta_id(c.name) if c else 0 for c in state.cards]
         if self.espejo is None:
+            if sum(c > 0 for c in cartas[1:]) < 3:         # sin saber qué cartas me han tocado no se empieza
+                return None
             self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina == 1)
         e = self.espejo
         vidas = self.torres.leer(state.towers)
@@ -333,7 +350,7 @@ class PoliticaKata(PoliticaCerebro):
         for _, cid, _, x, y in self.eventos[self.vistos:]:
             self._mete(cid, 0, x, y, tick)
         self.vistos = len(self.eventos)
-        cartas = [F.carta_id(c.name) if c else 0 for c in state.cards]
+        self._mis_cartas(cartas)
         if self.repite and not e.mia(*self.repite[1:]):
             self.repite = None
         elif self.repite and tick > self.repite[0]:
@@ -395,13 +412,27 @@ class PoliticaKata(PoliticaCerebro):
             self.midiendo = tick, int(state.elixir), 0
         return Play(donde[hueco - 1], casilla % F.W, casilla // F.W)
 
+    def _mis_cartas(self, cartas):
+        """El mazo puede ser otro, o al azar: se va sabiendo por lo que pasa por la mano."""
+        for c in {*cartas[1:]} - {0} - self.seguras:
+            if self.espejo.mi_carta(c):
+                self.fallos["mazo"] = self.fallos.get("mazo", 0) + 1
+                continue
+            self.seguras.add(c)
+        if cartas[0] and cartas[0] not in self.seguras:
+            self.espejo.mi_carta(cartas[0], False)
+        if len(self.seguras) <= 8 and not self.seguras <= set(self.mazo):
+            self.mazo = sorted([*self.seguras, *[c for c in self.mazo if c not in self.seguras][:8 - len(self.seguras)]])
+
     def _mide(self, tick, elixir):
         """Retraso de ida y vuelta: la última mirada en que mi carta aún no se notaba."""
         if self.midiendo is None:
             return
         cuando, habia, sin_cambio = self.midiendo
         if elixir < habia:
-            self.retrasos.append(sin_cambio)
+            # Mientras espera ver salir la carta, el bot no pregunta: entonces solo se sabe cuándo se notó.
+            hueco = tick - cuando - sin_cambio
+            self.retrasos.append(tick - cuando - 2 if hueco > 6 else sin_cambio)
             self.midiendo = None
         elif tick - cuando > SIN_RESPUESTA:                # el toque no llegó al juego: no dice nada del retraso
             self.midiendo = None

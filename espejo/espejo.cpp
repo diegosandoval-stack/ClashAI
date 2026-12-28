@@ -6,6 +6,7 @@
 namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
+    bool segura[8]{};                                        // cuáles se han visto ya en mi mano
     int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
     // Para saber qué cartas lleva el rival evolucionadas (0) o de héroe (1): cuánto lo hace más probable cada una de las que
     // acompañan (columnas 0-124) y cuánto lo es de partida (125). Nulo: no se supone nada.
@@ -65,6 +66,7 @@ struct Espejo : PublicTree {
         herida_de = -1;
         std::fill_n(known, 8, 0);
         std::fill_n(veces, 8, 0);
+        std::fill_n(segura, 8, false);
         CrSimV2DeckSpec d[2]{};
         for (auto& s : d) s.card_level = s.king_level = 11;
         for (int i = 0; i < 8; ++i) if (formas && (d[0].slot_flags[i] = formas[i])) d[0].is_modern = 1;
@@ -211,6 +213,25 @@ struct Espejo : PublicTree {
         std::copy_n(slots, 4, h.slots);
         std::copy_n(cola, n, h.queue);
         h.queue_size = n;
+        return 0;
+    }
+
+    // Una carta que he tenido en la mano. Si no estaba en mi mazo, ocupa el sitio de una de relleno (las que aún no he visto).
+    // ``cierta``: 0 si solo se vio en pequeño, como siguiente; entonces aún se puede cambiar por otra.
+    int mi_carta(int base, int cierta) {
+        if (base < 1 || base > 124 || ct.v2_card_to_table_card[base] < 0) return -1;
+        auto& ms = root->state.match.sides[0];
+        int i = int(std::find(mi_mazo, mi_mazo + 8, base) - mi_mazo);
+        if (i == 8) {
+            i = -1;
+            for (int k = 0; k < 8; ++k)
+                if (!segura[k] && (i < 0 || (ms.hand.slot_of(i) >= 0 && ms.hand.slot_of(k) < 0))) i = k;
+            if (i < 0) return -2;                        // ya se conocen otras 8
+            mi_mazo[i] = base;
+            ms.deck[i] = root->engine->match_card(ct.v2_card_to_table_card[base]);
+            ms.slot_flags[i] = ms.evolution_counts[i] = 0;
+        }
+        segura[i] |= cierta != 0;
         return 0;
     }
 
@@ -467,6 +488,7 @@ CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks, int n, const int* v, const 
     return e->avanza(ticks, n, v, clase, vida);
 }
 CRSIM_V2_API int espejo_mano(Espejo* e, const int* c, int sigue, int elixir) { return e->mano(c, sigue, elixir); }
+CRSIM_V2_API int espejo_mi_carta(Espejo* e, int base, int cierta) { return e->mi_carta(base, cierta); }
 CRSIM_V2_API int espejo_mia(Espejo* e, int hueco, int casilla) { return e->mia(hueco, casilla); }
 CRSIM_V2_API int espejo_rival(Espejo* e, int base, int x, int y, int herida, int forma) {
     return e->rival(base, x, y, herida, forma);
@@ -480,6 +502,12 @@ CRSIM_V2_API void espejo_alinear(Espejo* e, int n, const int* v, const int* clas
 CRSIM_V2_API void espejo_torres(Espejo* e, const float* vida) { e->torres(vida); }
 CRSIM_V2_API int espejo_ver(Espejo* e, uint32_t* palabras, uint32_t* efectos) {
     return e->pack(*e->root, 0, palabras, efectos);
+}
+// Lo que creo que tiene el rival: su elixir (100.000 = 10) y, de sus 8 cartas, [carta, 1 si la tiene en la mano]. 0: sin ver.
+CRSIM_V2_API int espejo_del_rival(Espejo* e, int* s) {
+    auto& ms = e->root->state.match.sides[1];
+    for (int i = 0; i < 8; ++i) { s[2 * i] = e->known[i]; s[2 * i + 1] = ms.hand.slot_of(i) >= 0; }
+    return ms.elixir;
 }
 CRSIM_V2_API void espejo_cuentas(Espejo* e, int* s) {
     s[0] = e->borradas; s[1] = e->movidas; s[2] = e->sin_pareja; s[3] = e->salvadas;

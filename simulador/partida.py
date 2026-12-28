@@ -26,10 +26,12 @@ from clashroyalebuildabot.game.timer import Timer
 from clashroyalebuildabot.game.towers import Tower, Towers
 from clashroyalebuildabot.game.units import Position, UnitDetection, Units
 
+from juego.motor import clase_tirada
 from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA, separa, tropa_base
 
 CASILLA = 18_000
 TICKS_S = 20
+Tirada = clase_tirada()
 MIRADA = 4                # ticks entre miradas: 5 por segundo
 RETRASO = 21              # lo que tarda un toque en hacer efecto, según RoyaleSim
 ELIXIR_INICIAL = 6000
@@ -40,9 +42,12 @@ TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
 class Motor:
     """Un motor por proceso: crearlo cuesta mucho más que empezar una partida."""
 
-    def __init__(self, pierde: float = 0.0, desvia: float = 0.0, lee_mal: float = 0.0, tarde: int = 0):
+    def __init__(self, pierde: float = 0.0, desvia: float = 0.0, lee_mal: float = 0.0, tarde: int = 0, toque: int = 0, espera: float = 2.5):
         self.pierde, self.desvia, self.azar = pierde, desvia, random.Random(0)
         self.lee_mal, self.tarde = lee_mal, tarde
+        self.toque, self.espera = toque, espera           # miradas que tarda el toque en llegar, y segundos hasta darlo por perdido
+        self.lentos = 0, 1                                # a qué lados les tarda el toque
+        self.otra_carta = [0, 0]                          # toques que llegaron cuando en ese hueco ya había otra carta
         self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
         self.b.set_command_delay_ticks(RETRASO, RETRASO)
         self.nombres = [fila[0] for fila in json.loads(self.b.catalogue_json())]
@@ -134,11 +139,17 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel: int = 11, al_mira
         jugadores[-1].formas = formas                     # cada uno sabe cuáles de las suyas evolucionan
     bien, mal = [0, 0], [0, 0]
     vistas = [deque(maxlen=motor.tarde + 1), deque(maxlen=motor.tarde + 1)]
+    cola, pendiente = [], [None, None]                    # toques en camino, y la carta que cada bot espera ver salir
     while not s["game_over"] and s["tick"] <= FIN + 200:
         ordenes, de = [], []
         for yo, p in enumerate(jugadores):
             vistas[yo].append(motor.estado(s, yo))
             estado = vistas[yo][0]                        # con retraso, la imagen de hace un momento
+            lento = motor.toque and yo in motor.lentos
+            if lento and (q := pendiente[yo]):      # como el framework: no decide nada hasta verla salir o cansarse
+                if not q.landed(estado) and reloj() < q.deadline:
+                    continue
+                pendiente[yo] = None
             jugada = p.choose(estado)
             if jugada is None:
                 continue
@@ -150,8 +161,19 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel: int = 11, al_mira
             x, y = jugada.tile_x, jugada.tile_y
             if yo:
                 x, y = 17 - x, 31 - y
-            ordenes.append((yo, jugada.hand_index, x * CASILLA + CASILLA // 2, y * CASILLA + CASILLA // 2))
+            orden = yo, jugada.hand_index, x * CASILLA + CASILLA // 2, y * CASILLA + CASILLA // 2
+            if lento:
+                carta = estado.cards[jugada.hand_index + 1]
+                cola.append((s["tick"] + motor.toque * MIRADA, orden, motor.id_de[carta.name]))
+                pendiente[yo] = Tirada(carta, jugada.hand_index, x, y, estado.elixir, reloj(), reloj() + motor.espera)
+                continue
+            ordenes.append(orden)
             de.append(yo)
+        for _, orden, carta in [q for q in cola if q[0] <= s["tick"]]:
+            motor.otra_carta[orden[0]] += s["players"][orden[0]]["hand"][orden[1]] != carta
+            ordenes.append(orden)
+            de.append(orden[0])
+        cola = [q for q in cola if q[0] > s["tick"]]
         for yo, r in zip(de, motor.b.step(ordenes, MIRADA)):
             if r[1] == 0:
                 bien[yo] += 1

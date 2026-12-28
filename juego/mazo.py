@@ -1,83 +1,99 @@
-"""Reconoce las 8 cartas de la cuenta mirando la mano durante una partida.
+"""Lee las cartas de la mano sin saber de antemano qué mazo se lleva: hay modos que lo dan al azar.
 
-El lector del framework solo busca entre las 8 cartas que se le dicen: si una está mal escrita, la confunde con otra sin avisar.
-Aquí se compara cada hueco de la mano con todas las cartas del juego. Lo aprendido se guarda en ``mazo_visto.json`` (en el PC, fuera
-de git) y manda sobre ``ajustes.yaml``.
+El lector del framework solo busca entre las 8 cartas que se le dicen y, si el mazo es otro, las confunde todas sin avisar: el bot cree
+tirar un Caballero y tira la Bola de fuego. Aquí cada hueco se compara con todas las cartas del juego. Al empezar se ven cinco; las otras
+tres se saben cuando asoman.
 """
 from __future__ import annotations
 
 import json
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
+from clashroyalebuildabot.detectors.card_detector import CardDetector, art_embeddings
+from clashroyalebuildabot.game.cards import Cards
+from loguru import logger
 
 from cerebro import features as F
 from simulador.nombres import separa
 
 ARCHIVO = Path(__file__).resolve().parents[1] / "mazo_visto.json"
-PARECIDO = 0.3        # distancia máxima: con fotos reales de cartas la buena da menos de 0,1 y la siguiente más de 0,4
-VECES = 5             # miradas hasta creerse una carta
+PARECIDO = 0.3        # distancia máxima: la buena da menos de 0,1 y dos cartas distintas nunca bajan de 0,44
+SIGUIENTE, VENTAJA = 0.42, 0.05      # la carta pequeña de "siguiente" se ve peor: vale si además gana con claridad a la segunda
+VECES = 2             # miradas seguidas en el mismo hueco hasta creerse una carta nueva
 
 
-class OjoMazo:
-    def __init__(self, mazo, huellas=None, leer=None):
-        """``mazo``: el que se está usando, con sus ``_ev1`` y ``_hero``. ``leer``: foto -> vectores de los huecos de la mano."""
-        if huellas is None:
-            from clashroyalebuildabot.detectors.card_detector import art_embeddings
-            huellas = art_embeddings()
-        utiles = [n for n in huellas if n == "blank" or F.carta_id(n.removesuffix("_ev1"))]
-        self.nombres, self.vectores = utiles, np.stack([huellas[n] for n in utiles])
-        self.leer = leer or lector()
-        self.mazo = list(mazo)
-        self.empezar()
+class ManoLibre(CardDetector):
+    def __init__(self, al_saber=lambda cartas: None):
+        """``al_saber(cartas)``: se llama cada vez que se conoce una carta más de la partida, y con [] al empezar otra."""
+        nombres = {n.removesuffix("_ev1") for n in art_embeddings()}
+        super().__init__([getattr(Cards, n.upper()) for n in sorted(nombres) if F.carta_id(n) and hasattr(Cards, n.upper())])
+        self.al_saber = al_saber
+        self.conocidas: list = []
+        self.seguidas = [(None, 0)] * self.HAND_SIZE
 
-    def empezar(self):
-        """Partida nueva: puede ser con otro mazo."""
-        self.vistas: Counter = Counter()
+    def reset(self) -> None:
+        super().reset()
+        self.seguidas = [(None, 0)] * self.HAND_SIZE
+        self._saber([])
 
-    def mira(self, foto):
-        d = 1 - self.leer(foto) @ self.vectores.T
-        for fila in d:
-            if fila[i := int(fila.argmin())] <= PARECIDO and self.nombres[i] != "blank":
-                self.vistas[self.nombres[i]] += 1
+    def _saber(self, cartas):
+        if cartas != self.conocidas:
+            self.conocidas = cartas
+            self.al_saber(list(cartas))
 
-    def visto(self) -> list[str] | None:
-        """El mazo de la cuenta, si ya se han visto claras 8 cartas y ni una más."""
-        base, _ = separa(self.mazo)
-        antes = dict(zip(base, self.mazo))
-        cuenta: Counter = Counter()
-        for n, v in self.vistas.items():
-            cuenta[n.removesuffix("_ev1")] += v
-        claras = sorted(c for c, v in cuenta.items() if v >= VECES)
-        if len(claras) != 8:
-            return None
-        # Que una carta evolucione solo se ve cuando le toca; hasta entonces vale lo que ya se sabía.
-        return [c + "_ev1" if self.vistas[c + "_ev1"] >= VECES else antes.get(c, c) for c in claras]
+    def _match_costs(self, crops):
+        """Lo que no se parece a ninguna carta (una animación, el dedo) se lee como hueco vacío, no como la menos distinta."""
+        costes = super()._match_costs(crops)
+        cartas, vacio = costes[:, :self._deck_size], costes[:, self._deck_size:]
+        mejor, segunda = np.partition(cartas[0], 1)[:2]
+        vale = cartas <= PARECIDO
+        if mejor <= SIGUIENTE and segunda - mejor >= VENTAJA and vacio[0, 0] > segunda:
+            vale[0] = cartas[0] == mejor
+        cartas[~vale] = 9.0
+        vacio[:] = np.minimum(vacio, SIGUIENTE + self.MEMORY_BONUS)
+        return costes
 
-    def otro(self) -> list[str] | None:
-        """El mazo de la cuenta si no es el que se está usando."""
-        v = self.visto()
-        return v if v and set(v) != set(self.mazo) else None
+    def run(self, image):
+        cartas, listas = super().run(image)
+        nuevas = []
+        for i, c in enumerate(cartas):
+            antes, veces = self.seguidas[i]
+            self.seguidas[i] = c, veces + 1 if c is antes else 1
+            if i and c is not None and c not in self.conocidas:      # la siguiente no se da por segura hasta que entra en la mano
+                if self.seguidas[i][1] >= VECES:
+                    nuevas.append(c)
+                else:
+                    cartas[i] = None                       # vista una sola vez: aún no se juega
+        if nuevas:
+            if len(self.conocidas) + len(nuevas) > 8:      # otra partida con otro mazo, y no se vio el final de la anterior
+                nuevas = [c for c in cartas if c is not None]
+                self._saber([])
+            self._saber(self.conocidas + nuevas)
+        return cartas, [i for i in listas if cartas[i + 1] is not None]
 
-    def ajenas(self) -> list[str]:
-        """Cartas claras de la mano que no están en el mazo que se está usando."""
-        base, _ = separa(self.mazo)
-        return sorted({n.removesuffix("_ev1") for n, v in self.vistas.items() if v >= VECES} - set(base))
 
+def leer_mano_libre(lector, al_saber=lambda cartas: None) -> ManoLibre:
+    """Cambia el lector de cartas del ``StateReader``. Mis tropas solo pueden salir de las cartas que ya he tenido en la mano."""
+    tropas, seguidor = lector.unit_detector, lector.unit_tracker
 
-def lector():
-    from clashroyalebuildabot.constants.screenshot import CARD_BOXES
-    from clashroyalebuildabot.detectors import openvino_model
-    from clashroyalebuildabot.detectors.card_detector import MODEL_PATH
-    from clashroyalebuildabot.utils.image import crop, resize
-    modelo = openvino_model.load(MODEL_PATH)
-    alto, ancho = modelo.input_size
-    return lambda foto: modelo(np.stack([resize(crop(foto, c), (ancho, alto)) for c in CARD_BOXES]))
+    def saber(cartas):
+        mias = {u.name for c in cartas for u in c.units}
+        tropas.deck_units = np.array([i for i, u in enumerate(tropas.units) if u.name in mias], np.int64)
+        seguidor.ally_units = frozenset(u for c in cartas for u in c.units)
+        if len(cartas) == 8:
+            logger.info(f"Mazo de esta partida: {', '.join(c.name for c in cartas)}")
+        al_saber(cartas)
+
+    mano = ManoLibre(saber)
+    lector._battle_memory[lector._battle_memory.index(lector.card_detector)] = mano
+    lector.card_detector = mano
+    saber([])
+    return mano
 
 
 def guardado(ajustes, archivo: Path = ARCHIVO) -> list[str]:
-    """El mazo aprendido, o el de los ajustes si aún no se ha aprendido ninguno."""
+    """El último mazo visto, o el de los ajustes si aún no se ha visto ninguno. Solo sirve de relleno hasta ver las 8 cartas."""
     try:
         mazo = json.loads(Path(archivo).read_text(encoding="utf-8"))
         if len(mazo) == 8 and all(F.carta_id(c) for c in separa(mazo)[0]):

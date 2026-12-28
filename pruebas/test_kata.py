@@ -497,3 +497,19 @@ def test_si_se_ven_las_crias_la_madre_ha_muerto_y_quedan_en_el_espejo(espejo):
 def test_los_espiritus_del_horno_no_son_cartas():
     assert cartas_vistas([(0, [("FURNACE", 9, 21)]), (2, [("FURNACE", 9, 21), ("FIRE_SPIRIT", 9, 19)]),
                           (4, [("FURNACE", 9, 20), ("FIRE_SPIRIT", 9, 17)])]) == ["furnace"]
+
+
+def test_juega_con_un_mazo_que_no_es_el_que_creia():
+    """El mazo toca al azar: solo se conocen las cartas que van pasando por la mano."""
+    from evaluacion.bots import crear
+    from simulador.partida import Motor, jugar
+    verdad = ["mega_knight", "bats", "zap", "tesla", "sparky", "goblin_gang", "royal_giant", "electro_spirit"]
+    hechas = []
+
+    def ciego(mazo, reloj):
+        hechas.append(crear("kata")(["knight", "archers", "minions", "musketeer", "giant", "minipekka", "fireball", "arrows"], reloj))
+        return hechas[-1]
+    r = jugar(Motor(), [ciego, crear("fase2")], [verdad, verdad], 5)
+    p = hechas[0]
+    assert r.jugadas[0] >= 10 and r.rechazadas[0] == 0 and p.ultimo_error is None and "mazo" not in p.fallos
+    assert {F.NOMBRES[c - 1] for c in p.seguras} <= set(verdad) and len(p.seguras) >= 6

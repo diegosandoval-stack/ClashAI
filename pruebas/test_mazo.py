@@ -1,60 +1,47 @@
-"""Aprenderse el mazo de la cuenta mirando la mano."""
-import time
+"""Saber qué cartas tiene en la mano, sea cual sea el mazo."""
 from types import SimpleNamespace
 
 import numpy as np
-import pytest
-from clashroyalebuildabot.game.screens import ScreenName
+from clashroyalebuildabot.game.cards import Cards
 
 import juego.mazo as M
-from juego.motor import Visor
 
 ESCRITO = ["knight", "archers_ev1", "minions", "musketeer_hero", "giant", "minipekka", "fireball", "arrows"]
-CARTAS = ["knight", "archers", "archers_ev1", "minions", "musketeer", "giant", "minipekka", "fireball", "arrows", "cannon", "witch",
-          "blank", "santa_hog_rider"]
-HUELLAS = dict(zip(CARTAS, np.eye(len(CARTAS))))
 
 
-def ojo(mazo=ESCRITO):
-    # Aquí la "foto" ya es la lista de cartas de la mano; una desconocida no se parece a ninguna.
-    return M.OjoMazo(mazo, HUELLAS, lambda mano: np.stack([HUELLAS.get(c, np.full(len(CARTAS), 0.2)) for c in mano]))
+def mano_libre(avisos):
+    m = M.ManoLibre(avisos.append)
+    m._is_coloured = lambda foto: True
+    huellas = M.art_embeddings()
+    m.embed = lambda fotos: np.stack([huellas.get(f, np.zeros(len(huellas["knight"]))) for f in m.cartas])
+    return m
 
 
-def juega(o, cartas, veces=6):
-    for _ in range(veces):
-        for i in range(8):
-            o.mira([cartas[(i + k) % 8] for k in range(5)])
+def mira(m, *cartas):
+    m.cartas = cartas
+    leidas, listas = m.run(np.zeros((652, 368, 3), np.uint8))
+    return [c and c.name for c in leidas], listas
 
 
-def test_con_el_mazo_bien_escrito_no_cambia_nada():
-    o = ojo()
-    juega(o, ["knight", "archers", "minions", "musketeer", "giant", "minipekka", "fireball", "arrows"])
-    assert o.otro() is None and o.ajenas() == [] and set(o.visto()) == set(ESCRITO)
+def test_aprende_las_cartas_segun_pasan_y_una_rara_no_se_confunde():
+    avisos = []
+    m = mano_libre(avisos)
+    mira(m, "zap", "sparky", "goblin_gang", "carta_rara", "tesla")
+    leidas, listas = mira(m, "zap", "sparky", "goblin_gang", "carta_rara", "tesla")
+    assert leidas == ["zap", "sparky", "goblin_gang", None, "tesla"] and listas == [0, 1, 3]
+    assert [c.name for c in avisos[-1]] == ["sparky", "goblin_gang", "tesla"]
 
 
-def test_se_aprende_el_mazo_de_verdad_y_avisa_antes():
-    o = ojo()
-    verdad = ["knight", "archers_ev1", "minions", "musketeer", "cannon", "minipekka", "fireball", "arrows"]
-    for _ in range(M.VECES):
-        o.mira([*verdad[1:5], "blank"])
-    assert o.ajenas() == ["cannon"] and o.otro() is None               # aún no ha visto las 8
-    juega(o, verdad)
-    assert set(o.otro()) == {*ESCRITO, "cannon"} - {"giant"}
-
-
-def test_ve_que_una_carta_evoluciona():
-    o = ojo([c.removesuffix("_ev1") for c in ESCRITO])
-    juega(o, ["knight", "archers", "minions", "musketeer", "giant", "minipekka", "fireball", "arrows"])
-    assert o.otro() is None
-    for _ in range(M.VECES):
-        o.mira(["archers_ev1", "knight", "minions", "blank", "giant"])
-    assert set(o.otro()) == set(ESCRITO)
-
-
-def test_una_carta_que_no_conoce_no_estropea_el_mazo():
-    o = ojo()
-    juega(o, ["knight", "archers", "minions", "carta_rara", "giant", "minipekka", "fireball", "arrows"])
-    assert o.visto() is None and o.otro() is None and o.ajenas() == []
+def test_otra_partida_con_otro_mazo_empieza_de_cero():
+    avisos = []
+    m = mano_libre(avisos)
+    for mano in (["sparky", "goblin_gang", "tesla", "zap"], ["knight", "arrows", "giant", "witch"], ["golem", "bats", "miner", "poison"]):
+        for _ in range(2):
+            leidas, _ = mira(m, "blank", *mano)
+        assert leidas[1:] == mano
+    assert [c.name for c in avisos[-1]] == ["golem", "bats", "miner", "poison"]
+    m.reset()
+    assert avisos[-1] == []
 
 
 def test_se_guarda_en_el_pc_y_manda_sobre_los_ajustes(tmp_path):
@@ -68,49 +55,22 @@ def test_se_guarda_en_el_pc_y_manda_sobre_los_ajustes(tmp_path):
         assert M.guardado(ESCRITO, f) == ESCRITO
 
 
-def test_solo_cambia_entre_partidas():
-    ahora, cambios = [0.0], []
-    grabadora = SimpleNamespace(run=lambda *a: None)
-    v = Visor(grabadora, ojo(), cambios.append, reloj=lambda: ahora[0])
-    verdad = ["knight", "archers", "minions", "musketeer", "cannon", "minipekka", "fireball", "arrows"]
-    for i in range(80):
-        ahora[0] += 1
-        v.run([verdad[(i + k) % 8] for k in range(5)], SimpleNamespace(screen=ScreenName.IN_GAME))
-    v.run(None, SimpleNamespace(screen=ScreenName.UNKNOWN))
-    assert cambios == []
-    v.run(None, SimpleNamespace(screen=ScreenName.END_OF_GAME))
-    assert len(cambios) == 1 and "cannon" in cambios[0] and "giant" not in cambios[0]
-    v.run(None, SimpleNamespace(screen=ScreenName.LOBBY))
-    assert len(cambios) == 1
-
-
-def test_el_motor_sigue_con_el_mazo_nuevo(tmp_path, monkeypatch):
-    pytest.importorskip("juego.kata")
+def test_el_motor_apunta_el_mazo_nuevo_y_no_pierde_las_evoluciones(monkeypatch):
     from juego.motor import Motor
-    monkeypatch.setattr(M, "guardar", lambda mazo: None)
-    usados = []
-
-    class Falso:
-        def __init__(self, motor):
-            self.motor, self.seguir = motor, True
-
-        def run(self):
-            usados.append(list(self.motor.mazo))
-            if len(usados) == 1:
-                self.motor._mazo_nuevo(["cannon" if c == "giant" else c for c in ESCRITO])
-            while self.seguir:
-                time.sleep(0.01)
-
-        def stop(self):
-            self.seguir = False
-
+    guardados = []
+    monkeypatch.setattr(M, "guardar", guardados.append)
     motor = Motor(ESCRITO, "x")
-    monkeypatch.setattr(motor, "_armar", lambda buscar: setattr(motor, "bot", Falso(motor)))
-    motor.encender()
-    for _ in range(200):
-        if len(usados) == 2:
-            break
-        time.sleep(0.01)
-    assert motor.encendido and "giant" in usados[0] and "cannon" in usados[1] and motor.formas == [0, 1, 0, 2, 0, 0, 0, 0]
-    motor.apagar()
-    assert not motor.encendido and len(usados) == 2
+    cartas = [Cards.CANNON if c is Cards.GIANT else c for c in (getattr(Cards, n.upper()) for n in motor.mazo)]
+    motor._sabe(cartas[:5])
+    assert guardados == [] and "cannon" in motor.resumen()
+    motor._sabe(cartas)
+    assert set(guardados[0]) == {*ESCRITO, "cannon"} - {"giant"}
+
+
+def test_un_toque_no_se_da_por_bueno_por_leer_mal_un_elixir():
+    """Tocar otra vez antes de tiempo tira la carta que ha ocupado el hueco."""
+    from juego.motor import clase_tirada
+    t = clase_tirada()(Cards.GIANT, 1, 3, 3, 9, 0.0, 2.5)
+    estado = lambda elixir, carta: SimpleNamespace(elixir=elixir, cards=[None, None, carta, None, None])  # noqa: E731
+    assert not t.landed(estado(8, Cards.GIANT)) and not t.landed(estado(8, None))
+    assert t.landed(estado(5, Cards.GIANT)) and t.landed(estado(9, Cards.ZAP))
