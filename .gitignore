@@ -20,4 +20,5 @@ capturas/
 framework/
 config.yaml
 partidas/
+mazo_visto.json
 !juego/formas.npz

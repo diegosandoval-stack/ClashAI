@@ -1,5 +1,5 @@
 # Las 8 cartas EXACTAS del mazo de la cuenta del bot (nombres en inglés con guion bajo).
-# Este es un mazo con cartas iniciales; cámbialo por el que tenga puesto la cuenta.
+# Este es un mazo con cartas iniciales. Si la cuenta lleva otro, el bot se lo aprende en la primera partida (mazo_visto.json).
 # Si una carta va en un hueco de evolución o de héroe, se le añade _ev1 o _hero: cannon_ev1, musketeer_hero.
 mazo:
   - knight

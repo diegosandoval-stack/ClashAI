@@ -2,9 +2,14 @@
 from __future__ import annotations
 
 import threading
+import time
 
+from loguru import logger
+
+from juego import mazo as M
 from juego.grabar import Grabadora
 from juego.kata import PoliticaKata
+from simulador.nombres import separa
 
 
 TARDANZA = 0.35       # segundos: si pensar una jugada tarda más en este PC, prueba menos jugadas
@@ -32,16 +37,41 @@ def torres_16():
             VIDA[torre] += (vida,)
 
 
+class Visor:
+    """Recibe cada foto del bot: la pasa a la grabadora y, una vez por segundo, comprueba qué cartas hay en la mano."""
+
+    def __init__(self, grabadora, ojo, al_cambiar, reloj=time.monotonic):
+        self.grabadora, self.ojo, self.al_cambiar, self.reloj, self.ultima = grabadora, ojo, al_cambiar, reloj, -9.0
+
+    def run(self, foto, state) -> None:
+        self.grabadora.run(foto, state)
+        try:
+            pantalla = state.screen.name
+            if pantalla == "IN_GAME":
+                if self.reloj() - self.ultima >= 1:
+                    self.ultima = self.reloj()
+                    self.ojo.mira(foto)
+            elif pantalla != "UNKNOWN":                    # en plena partida puede salir UNKNOWN un momento
+                if nuevo := self.ojo.otro():
+                    self.al_cambiar(nuevo)
+                self.ojo.empezar()
+        except Exception:                                  # mirar el mazo es una ayuda: nunca para el juego
+            logger.exception("No pude mirar el mazo")
+
+
 class Motor:
     def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0):
-        from simulador.nombres import separa
-        self.mazo_puesto = list(mazo)
-        self.mazo, self.formas = separa(mazo)              # "cannon_ev1" es el cañón evolucionado; "musketeer_hero", el héroe
+        self.poner(mazo)
+        self.ojo, self.cambio, self.parando = None, None, False
         self.serial, self.ganas, self.piensa = serial, ganas, piensa
         self.bot = None
         self.hilo: threading.Thread | None = None
         self.politica: PoliticaKata | None = None
         self.error: str | None = None
+
+    def poner(self, mazo):
+        self.mazo_puesto = list(mazo)
+        self.mazo, self.formas = separa(mazo)              # "cannon_ev1" es el cañón evolucionado; "musketeer_hero", el héroe
 
     @property
     def encendido(self) -> bool:
@@ -51,6 +81,31 @@ class Motor:
         """``buscar_partidas``: toca el botón Batalla solo (juega contra personas reales)."""
         if self.encendido:
             raise RuntimeError("ya está encendido")
+        self.error, self.cambio, self.parando = None, None, False
+        self._armar(buscar_partidas)
+
+        def correr():
+            try:
+                while True:
+                    self.bot.run()
+                    if self.cambio is None or self.parando:
+                        break
+                    self.poner(self.cambio)                # entre partidas: sigue con el mazo que tiene de verdad la cuenta
+                    self.cambio = None
+                    self._armar(buscar_partidas)
+            except Exception as e:  # que Discord pueda contar qué pasó
+                self.error = f"{type(e).__name__}: {e}"
+
+        self.hilo = threading.Thread(target=correr, daemon=True)
+        self.hilo.start()
+
+    def _mazo_nuevo(self, mazo):
+        logger.info(f"La cuenta lleva otro mazo: {mazo}")
+        M.guardar(mazo)
+        self.cambio = mazo
+        self.bot.stop()
+
+    def _armar(self, buscar_partidas):
         from clashroyalebuildabot.actions import actions_for_deck
         from clashroyalebuildabot.config import load_config
 
@@ -64,19 +119,11 @@ class Motor:
         self.politica = PoliticaKata(self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA)
         self.politica.formas = self.formas
         grabadora = Grabadora(self.politica, self.mazo_puesto)
-        self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
-        self.error = None
-
-        def correr():
-            try:
-                self.bot.run()
-            except Exception as e:  # que Discord pueda contar qué pasó
-                self.error = f"{type(e).__name__}: {e}"
-
-        self.hilo = threading.Thread(target=correr, daemon=True)
-        self.hilo.start()
+        self.ojo = M.OjoMazo(self.mazo_puesto)
+        self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=Visor(grabadora, self.ojo, self._mazo_nuevo))
 
     def apagar(self) -> None:
+        self.parando = True
         if self.bot is not None:
             self.bot.stop()
         if self.hilo is not None:
@@ -91,11 +138,14 @@ class Motor:
             self.politica.ajustar(ganas)
 
     def resumen(self) -> str:
+        mazo = f"\nMazo: {', '.join(self.mazo_puesto)}."
         if not self.encendido:
-            return "Apagado." + (f" Último error: {self.error}" if self.error else "")
+            return "Apagado." + mazo + (f" Último error: {self.error}" if self.error else "")
         obs = self.bot.observation
         pantalla = obs.state.screen if obs else "iniciando"
         extra = f", elixir {obs.state.elixir}" if obs and obs.state.cards else ""
         return f"Encendido. Pantalla: {pantalla}{extra}. Cartas jugadas: {self.politica.jugadas}." + (
             f" Fallos al decidir: {self.politica.fallos['error']} ({self.politica.ultimo_error})."
-            if self.politica.fallos.get("error") else "")
+            if self.politica.fallos.get("error") else "") + mazo + (
+            f"\nOJO: en la mano veo {', '.join(ajenas)}, que no está en ese mazo. Al acabar la partida me lo aprendo."
+            if (ajenas := self.ojo.ajenas()) else "")
