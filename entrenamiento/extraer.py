@@ -53,7 +53,7 @@ def ejemplos(motor: Motor, payload: dict, rng: random.Random):
     if not salen:
         return [], "sin jugadas"
     fotos = [(max(0, tk - ANTES), 0, lado, c, x, y) for tk, lado, c, x, y in salen]
-    fotos += [(rng.randrange(20, salen[-1][0]), 1, -1, 0, 0, 0) for _ in range(len(salen) // 2)]
+    fotos += [(rng.randrange(20, max(21, salen[-1][0])), 1, -1, 0, 0, 0) for _ in range(len(salen) // 2)]
     pasos = sorted([(t, 1, f) for f in fotos for t in (f[0],)] + [(s[0], 0, s) for s in salen], key=lambda p: p[:2])
     filas, tick, torres = [], 0, [T.Torres(), T.Torres()]
 
