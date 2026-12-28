@@ -1,6 +1,6 @@
 """Aprende qué cartas lleva la gente evolucionadas o de héroe según las que las acompañan: ``juego/formas.npz``.
 
-    python -m entrenamiento.formas --partes 1,4,6,9,12,17,20,25,28,33,36,40 --prueba 44,50      # un minuto
+    python -m entrenamiento.formas --partes 1,4,6,9,12,17,20,25,28,33,36,40 --prueba 44,50      # de 5 a 10 minutos
 
 En pantalla no se ve qué cartas del rival van en esos huecos hasta que salen. Solo se guardan los pesos, ninguna partida.
 """

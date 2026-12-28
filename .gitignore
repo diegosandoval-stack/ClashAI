@@ -20,3 +20,4 @@ capturas/
 framework/
 config.yaml
 partidas/
+!juego/formas.npz
