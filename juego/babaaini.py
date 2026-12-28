@@ -72,8 +72,11 @@ class PoliticaBabaaini(PoliticaKata):
         self.dado = np.random.default_rng(self.semilla)
 
     def mirar(self):
-        o, m = np.zeros(7024, np.int32), np.zeros(2307, np.uint8)
-        self.espejo.lib.espejo_v4(self.espejo.ptr, self.idioma.punteros, self.nivel, self.escala, _p(o, _PI), m.ctypes.data)
+        """La partida tal como estará cuando la jugada llegue (``futuro``), y mis cuatro cartas entonces."""
+        o, m, mano = np.zeros(7024, np.int32), np.zeros(2307, np.uint8), np.zeros(4, np.int32)
+        self.espejo.lib.espejo_v4(self.espejo.ptr, self.idioma.punteros, self.nivel, self.escala,
+                                  self.adelanto if self.futuro < 0 else self.futuro, _p(o, _PI), m.ctypes.data, _p(mano, _PI))
+        self.mias = [self.k.tablas.carta_mia.get(int(c), 0) for c in mano]
         return o, m
 
     def _escoge(self, logs, vale):
@@ -87,7 +90,7 @@ class PoliticaBabaaini(PoliticaKata):
             return self.reglas.choose(state)
         o, m = self.mirar()
         m[2305:] = 0                                       # habilidades: el puente aún no las pulsa
-        celdas, donde, mias = m[1:2305].reshape(4, 576), {}, self._mano_del_espejo()
+        celdas, donde, mias = m[1:2305].reshape(4, 576), {}, self.mias
         for h in range(4):
             sitio = self._donde(mias[h], cartas, state)
             if sitio:
@@ -111,8 +114,3 @@ class PoliticaBabaaini(PoliticaKata):
             return 0
         h = self._escoge(primero[1:5], legal)
         return 1 + h * 576 + self._escoge(casillas[h], celdas[h] > 0)
-
-    def _mano_del_espejo(self):
-        s = np.zeros(4, np.int32)
-        self.espejo.lib.espejo_mi_mano(self.espejo.ptr, _p(s, _PI))
-        return [self.k.tablas.carta_mia.get(int(c), 0) for c in s]

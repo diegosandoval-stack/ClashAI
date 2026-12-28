@@ -16,6 +16,19 @@ Los dos lados con el mismo mazo. "Viendo mal": no ve el 10 % de las tropas, corr
 Entre ellos (Ss-babaaini primero): Hog 2.6 24-16. Con semillas sin usar (570000 a 572000) y viendo mal: cartas iniciales 25-15,
 Hog 2.6 25-15, **Barril 11-29**. En total empatan, pero cada uno tiene su mazo. Queda Ss-babaaini porque la cuenta lleva las cartas iniciales.
 
+## Mazos variados (28-12-2026)
+
+`evaluacion/variado.py`: 400 mazos reales de liga alta, distintos en cada pareja; no ve el 10 % de las tropas, corre el 15 %, imagen 0,2 s
+tarde y toque 0,2 s más tarde. 120 partidas cada una:
+
+| Prueba | Resultado |
+| --- | --- |
+| Consejo (los dos cerebros juntos) contra Ss-babaaini | 73-47, 61 % [52-69] |
+| Consejo contra Mastermind | 60-60, 50 % [41-59] |
+| Mastermind contra Ss-babaaini | 64-56, 53 % [44-62] |
+
+El consejo de esas partidas tenía un fallo, ya corregido: Ss-babaaini recibía a todas las tropas como si estuvieran quietas.
+
 ## Arreglos del espejo (noche del 28-12-2026)
 
 El cerebro sabía jugar; el puente le contaba mal la partida. Mismas 80 partidas de Hog 2.6 contra Ariete (semillas 400000), rival fase 2:

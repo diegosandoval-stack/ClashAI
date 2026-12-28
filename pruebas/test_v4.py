@@ -17,12 +17,12 @@ def tablas():
     return Tablas()
 
 
-def leer(e, tablas, escala=1.0, tapadas=0):
+def leer(e, tablas, escala=1.0, tapadas=0, adelante=0):
     """Cada fila se llama por su número: así se ve qué se escribe en cada sitio."""
     n = [tablas.lib.espejo_filas(tablas.ptr, q) for q in range(5)]
     voc = [np.arange(k, dtype=np.int32) for k in n] + [np.full(n[1], tapadas, np.int32)]
     o, m = np.zeros(7024, np.int32), np.zeros(2307, np.uint8)
-    tablas.lib.espejo_v4(e.ptr, (_PI * 6)(*[_p(v, _PI) for v in voc]), 11, escala, _p(o, _PI), m.ctypes.data)
+    tablas.lib.espejo_v4(e.ptr, (_PI * 6)(*[_p(v, _PI) for v in voc]), 11, escala, adelante, _p(o, _PI), m.ctypes.data, _p(np.zeros(4, np.int32), _PI))
     return o, m, o[224:224 + 34 * o[48]].reshape(-1, 34)
 
 
@@ -74,3 +74,21 @@ def test_solo_se_puede_en_mi_lado_y_con_elixir(espejo, tablas):
         if o[11 + h] * 10000 <= o[2] and n not in ("Fireball", "Log"):
             assert celdas[h, 3:14].any() and not celdas[h, 18:].any()
     assert (celdas.any((1, 2)) == (o[11:15] * 10000 <= o[2])).all()
+
+
+def test_mirar_adelante_no_mueve_la_partida(espejo, tablas):
+    espejo.sale(F.carta_id("hog_rider"), 3, 20, 0)
+    espejo.avanza_hasta(230)
+    antes, y = espejo.lista().tolist(), leer(espejo, tablas)[2]
+    luego, m, filas = leer(espejo, tablas, adelante=20)
+    monta, montara = (f[(f[:, 1] == 1) & (f[:, 2] == 1)][0] for f in (y, filas))
+    assert luego[0] == 250 and m[0] and montara[0] == monta[0] and montara[5] < monta[5] - 500
+    assert espejo.lista().tolist() == antes and leer(espejo, tablas)[0][0] == 230
+
+
+def test_preguntar_dos_veces_no_para_a_las_tropas(espejo, tablas):
+    espejo.sale(F.carta_id("hog_rider"), 3, 20, 0)
+    for t in (230, 235):
+        espejo.avanza_hasta(t)
+        una, otra = leer(espejo, tablas)[2], leer(espejo, tablas, escala=1.6)[2]
+    assert una[-1, 13] < 0 and (una[:, 12:14] == otra[:, 12:14]).all()

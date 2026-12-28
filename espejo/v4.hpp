@@ -7,10 +7,10 @@ struct Jugada { int carta, tick, x, y, tipo; };              // una carta del ri
 std::vector<Jugada> jugadas;
 std::vector<int> v4_ids, v4_heridas;                         // tropas ya nombradas, y las que ya han enseñado su vida
 struct Sitio { int id, x, y; };
-std::vector<Sitio> v4_antes;
-int v4_tick = -1, v4_veces = 0;
+std::vector<Sitio> v4_antes, v4_previo;                      // dónde estaba cada una en la última mirada, y en la de antes
+int v4_tick = -1, v4_tick_previo = -1, v4_veces = 0;
 
-void v4_inicio() { jugadas.clear(); v4_ids.clear(); v4_heridas.clear(); v4_antes.clear(); v4_tick = -1; v4_veces = 0; }
+void v4_inicio() { jugadas.clear(); v4_ids.clear(); v4_heridas.clear(); v4_antes.clear(); v4_previo.clear(); v4_tick = v4_tick_previo = -1; v4_veces = 0; }
 
 int v4_id(int id) {
     const auto it = std::find(v4_ids.begin(), v4_ids.end(), id);
@@ -107,14 +107,18 @@ void v4(const Voc& voc, int32_t* o, uint8_t* m) {
     }
 
     std::vector<Sitio> ahora;
-    const float paso5 = v4_tick < 0 || st.tick <= v4_tick ? 0.f : 5.f / float(st.tick - v4_tick);
+    if (st.tick != v4_tick) {                                // si se pregunta dos veces en el mismo instante, van igual de rápido
+        v4_previo = std::move(v4_antes);
+        v4_tick_previo = v4_tick;
+    }
+    const float paso5 = v4_tick_previo < 0 || st.tick <= v4_tick_previo ? 0.f : 5.f / float(st.tick - v4_tick_previo);
     const auto fila = [&](int id, int tipo, int lado, int row, int x, int y, int nivel) -> int* {
         if (o[48] >= V4_FILAS) { ++o[49]; return nullptr; }
         int* f = o + V4_CABECERA + V4_FILA * o[48]++;
         f[0] = v4_id(id); f[1] = tipo; f[2] = lado; f[3] = row; f[4] = x; f[5] = y; f[11] = nivel;
         f[14] = f[23] = f[25] = f[27] = f[33] = -1;
         ahora.push_back({id, x, y});
-        for (const auto& a : v4_antes) {
+        for (const auto& a : v4_previo) {
             if (a.id != id) continue;
             f[12] = int(std::lround((x - a.x) * paso5));
             f[13] = int(std::lround((y - a.y) * paso5));

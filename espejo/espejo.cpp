@@ -15,8 +15,8 @@ struct Espejo : PublicTree {
     int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
     static constexpr int AGUANTE = 1000000;
     int herida_de = -1, herida_id = 0, herida_hasta = 0;     // lo próximo que salga de ese bando sale malherido
-    std::unique_ptr<CrSimV2Battle> antes;                    // cómo estaba en la mirada anterior
-    explicit Espejo(const CrSimV2Tables* t) : PublicTree(t), antes(crsim_v2_battle_create(t)) {}
+    std::unique_ptr<CrSimV2Battle> antes, ahora_mismo;       // cómo estaba en la mirada anterior; y copia mientras se mira adelante
+    explicit Espejo(const CrSimV2Tables* t) : PublicTree(t), antes(crsim_v2_battle_create(t)), ahora_mismo(crsim_v2_battle_create(t)) {}
 
     int ciclo(int bando, int i) { return std::max(1, root->state.match.sides[bando].deck[i].form_row(MatchCard::EVO_FORM).dark_elixir_cost); }
 
@@ -526,8 +526,21 @@ CRSIM_V2_API void espejo_mi_mano(Espejo* e, int* s) {
     for (int k = 0; k < 4; ++k) s[k] = unsigned(h.slots[k]) < 8 ? e->mi_mazo[h.slots[k]] : 0;
 }
 // La partida en el formato de crforge (ver v4.hpp): 7024 números y las 2307 jugadas, 1 si se puede.
-CRSIM_V2_API void espejo_v4(Espejo* e, const int* const* voc, int nivel, float escala, int* o, uint8_t* m) {
+// adelante: cómo estará de aquí a esos ticks si nadie tira nada más. mano: mis cuatro cartas entonces.
+CRSIM_V2_API void espejo_v4(Espejo* e, const int* const* voc, int nivel, float escala, int adelante, int* o, uint8_t* m, int* mano) {
+    const int hd = e->herida_de, hi = e->herida_id, hh = e->herida_hasta;
+    if (adelante > 0) {
+        const float viva[6] = {1, 1, 1, 1, 1, 1};
+        crsim_v2_battle_clone_active(e->root.get(), e->ahora_mismo.get());
+        if (e->avanza(adelante, 0, nullptr, nullptr, viva) || e->root->have_terminal) {
+            crsim_v2_battle_clone_active(e->ahora_mismo.get(), e->root.get());
+            adelante = 0;
+        }
+    }
     e->v4({voc[0], voc[1], voc[2], voc[3], voc[4], voc[5], nivel, escala}, o, m);
+    espejo_mi_mano(e, mano);
+    if (adelante > 0) crsim_v2_battle_clone_active(e->ahora_mismo.get(), e->root.get());
+    e->herida_de = hd; e->herida_id = hi; e->herida_hasta = hh;
 }
 // Cuántas filas hay de cada cosa y cómo se llaman: 0 cartas, 1 tropas, 2 proyectiles, 3 áreas, 4 efectos.
 CRSIM_V2_API int espejo_filas(const CrSimV2Tables* t, int que) {

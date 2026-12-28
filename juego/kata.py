@@ -86,7 +86,7 @@ class Tablas:
                 ("espejo_del_rival", C.c_int, C.c_void_p, _PI),
                 ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
                 ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
-                ("espejo_v4", None, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, _PI, C.c_void_p),
+                ("espejo_v4", None, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, C.c_int, _PI, C.c_void_p, _PI),
                 ("espejo_mi_mano", None, C.c_void_p, _PI),
                 ("espejo_filas", C.c_int, C.c_void_p, C.c_int),
                 ("espejo_fila", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_char_p, C.c_int),
