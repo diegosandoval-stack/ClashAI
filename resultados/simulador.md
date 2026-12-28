@@ -29,6 +29,16 @@ tarde y toque 0,2 s más tarde. 120 partidas cada una:
 
 El consejo de esas partidas tenía un fallo, ya corregido: Ss-babaaini recibía a todas las tropas como si estuvieran quietas.
 
+Con el fallo corregido, y probando a decidir con la partida adelantada (`futuro`). 120 partidas cada una:
+
+| Prueba | Resultado |
+| --- | --- |
+| Consejo adelantado 8 ticks contra consejo | 63-57, 52 % [44-61] |
+| Consejo que mide él solo el retraso (`futuro=-1`) contra consejo | 65-55, 54 % [45-63] |
+| Consejo contra Mastermind, los dos con `futuro=-1` | 66-54, 55 % [46-64] |
+
+Ninguna diferencia es segura por separado; las tres van a favor. Queda `consejo` con `futuro=-1`.
+
 ## Arreglos del espejo (noche del 28-12-2026)
 
 El cerebro sabía jugar; el puente le contaba mal la partida. Mismas 80 partidas de Hog 2.6 contra Ariete (semillas 400000), rival fase 2:

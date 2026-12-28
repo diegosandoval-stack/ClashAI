@@ -115,7 +115,7 @@ class Motor:
         config.ingame.play_action = ESPERA_TOQUE
         config.bot.log_level = "INFO"
         acciones = actions_for_deck(self.mazo)
-        self.politica = abrir(self.cerebro, self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA)
+        self.politica = abrir(self.cerebro, self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA, futuro=-1)
         self.politica.formas = self.formas
         grabadora = Grabadora(self.politica, self.mazo_puesto)
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)

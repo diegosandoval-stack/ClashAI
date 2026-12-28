@@ -16,8 +16,8 @@ emulador donde el juego abra sin trucos. Candidatos sin probar: LDPlayer 14 (And
 el juego abrió en los dos, pero no con qué versiones. Lo prueba el Claude del PC del dueño, que trae el informe por el portapapeles.
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** Nuestro trabajo es
 el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación. **Quién decide (`cerebro:` en `ajustes.yaml`):** desde
-el 28-12-2026, Ss-babaaini (`juego/babaaini.py`, CC BY-NC: sin uso comercial). Con Barril gana Mastermind v1 (`juego/mastermind.py`, AGPL).
-CR-Kata (MIT) queda de reserva: si el elegido no abre, juega él. `bot.ps1` solo baja el elegido, de la página de su autor.
+el 28-12-2026, `consejo` (`juego/consejo.py`): Mastermind v1 (AGPL) y Ss-babaaini (CC BY-NC: sin uso comercial) promedian cada jugada,
+mirando adelante lo que la imagen llega tarde (`futuro=-1`). CR-Kata (MIT) queda de reserva: si el elegido no abre, juega él. `bot.ps1` solo baja el elegido, de la página de su autor.
 Nuestra red `Vidente` queda como plan B.
 Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
