@@ -89,6 +89,9 @@ bajan y se preparan de nuevo.
 
 Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 
+Android en el PC del dueño: `emulador.ps1` (raíz) baja 2 GB, crea el teléfono y lo abre; repetirlo continúa o solo abre. Se probó en la
+nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligatorio: el lector de pantalla del framework lo exige.
+
 ## Datos que cuesta redescubrir
 
 - Tablero de 18 x 32 casillas, con mi lado abajo (y = 0 es mi fondo). IL_Replay usa 1.000 unidades por casilla y
