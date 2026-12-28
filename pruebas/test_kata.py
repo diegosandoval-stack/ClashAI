@@ -238,3 +238,39 @@ def test_recuerda_a_la_tropa_invisible(espejo):
         espejo.avanza_hasta(espejo.tick + 4)
         espejo.alinear([], [])
     assert [n for n, *_ in tropas(espejo, 0)] == ["Ghost"]
+
+
+def test_una_lectura_mala_no_deja_fuera_una_carta_del_rival(espejo):
+    """Con 8 conocidas, la novena echa a la que menos se ha visto."""
+    otras = ["knight", "archers", "giant", "minions", "valkyrie", "wizard", "bats"]
+    for c in otras + otras + ["goblins", "witch"]:
+        espejo.avanza_hasta(espejo.tick + 40)
+        assert espejo.sale(F.carta_id(c), 9, 24) == 0
+    espejo.avanza_hasta(espejo.tick + 2)
+    assert "Witch" in [n for n, *_ in tropas(espejo, 0)]
+
+
+@pytest.mark.parametrize("carta, tropa, sitios", [
+    ("skeletons", "SKELETON", [(8, 20), (9, 20), (9, 21)]), ("skeleton_army", "SKELETON", [(x, y) for x in range(6, 11) for y in (20, 21)]),
+    ("minions", "MINION", [(8, 20)] * 3), ("minion_horde", "MINION", [(8, 20)] * 6),
+    ("goblins", "GOBLIN", [(8, 20)] * 4), ("goblin_barrel", "GOBLIN", [(3, 7)] * 3),
+    ("barbarian_barrel", "BARBARIAN", [(3, 14)]), ("barbarians", "BARBARIAN", [(8, 20)] * 5)])
+def test_distingue_cartas_que_sacan_la_misma_tropa(carta, tropa, sitios):
+    from types import SimpleNamespace
+    from juego.politica import PoliticaCerebro
+    p = PoliticaCerebro(HOG, cerebro=object(), reloj=lambda: 0)
+    p._nueva_partida()
+    for t in (10.0, 10.2, 10.4):
+        p._ver_rival(SimpleNamespace(enemies=[ve(tropa, x, y) for x, y in sitios]), t)
+    assert [F.NOMBRES[c - 1] for _, c, *_ in p.eventos] == [carta]
+
+
+def test_la_pandilla_es_una_carta_y_no_dos():
+    from types import SimpleNamespace
+    from juego.politica import PoliticaCerebro
+    p = PoliticaCerebro(HOG, cerebro=object(), reloj=lambda: 0)
+    p._nueva_partida()
+    todos = [ve("GOBLIN", x, 20) for x in (7, 8, 9)] + [ve("SPEAR_GOBLIN", x, 22) for x in (7, 8, 9)]
+    for t in (10.0, 10.2, 10.4):
+        p._ver_rival(SimpleNamespace(enemies=todos), t)
+    assert [F.NOMBRES[c - 1] for _, c, *_ in p.eventos] == ["goblin_gang"]

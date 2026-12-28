@@ -2,6 +2,18 @@
 
 Porcentaje de partidas ganadas y, entre corchetes, el margen del 95 %. **Nada de esto se ha probado con el juego real.**
 
+## Arreglos del espejo (noche del 28-12-2026)
+
+El cerebro sabía jugar; el puente le contaba mal la partida. Mismas 80 partidas de Hog 2.6 contra Ariete (semillas 400000), rival fase 2:
+
+| Versión | Ganadas | Porcentaje |
+| --- | --- | --- |
+| Antes | 52 de 80 | 65 % [54-75] |
+| Pagar bien mis cartas, torres que no caen antes de tiempo y crías que no son cartas | 70 de 80 | **88 %** [78-93] |
+
+Después se añadió, aún sin medir en victorias: recordar a los invisibles, distinguir cartas que sacan la misma tropa (Ejército de
+esqueletos, Horda, Barril, Pandilla) y echar del mazo del rival la carta mal leída.
+
 ## Cerebro de CR-Kata con nuestro puente (28-12-2026)
 
 Rival: **la versión de la fase 2**. CR-Kata ve solo lo que daría la pantalla y lleva su tablero espejo (`juego/kata.py`). Tampoco usa

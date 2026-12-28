@@ -45,9 +45,48 @@ def _carta_de_cada_tropa() -> dict[str, int]:
 
 
 TROPA_A_CARTA = _carta_de_cada_tropa()
-CRIA_ESQUELETOS = {"witch", "tombstone", "nightwitch"}
 # Salen de otra tropa, no de la mano: verlas no es una carta nueva.
 CRIAS = {"hog", "golemite", "lavapup", "phoenixegg", "phoenixsmall", "elixirgolemmedium", "elixirgolemsmall", "royalguardian"}
+# Con una de estas a la vista (o vista hace poco), las ha puesto ella.
+PADRES = {
+    "skeleton": {"witch", "tombstone", "nightwitch", "skeletonbarrel", "skeletonking", "graveyard"},
+    "goblin": {"goblindrill", "suspiciousbush"}, "speargoblin": {"goblinhut", "goblingiant"},
+    "barbarian": {"battleram", "barbarianhut"}, "bat": {"nightwitch"},
+}
+# Tropas que salen de varias cartas: se distinguen por cuántas hay y dónde caen.
+GRUPOS = {"skeleton", "goblin", "speargoblin", "minion", "barbarian", "musketeer", "royalrecruit"}
+FAMILIA = {F.carta_id(otra): F.carta_id(base) for base, otras in {
+    "skeletons": ["skeleton_army"], "goblins": ["goblin_gang", "goblin_barrel"], "minions": ["minion_horde"],
+    "barbarians": ["barbarian_barrel"], "musketeer": ["three_musketeers"], "royal_recruits": ["royal_delivery"]}.items()
+    for otra in otras}
+PANDILLA, LANZAS = F.carta_id("goblin_gang"), F.carta_id("spear_goblins")
+
+
+def carta_de_grupo(nombre, n, sitios, lanzas=()) -> int:
+    """Qué carta sacó ``n`` tropas iguales en ``sitios`` (las del rival, con mi lado abajo). 0: ninguna.
+
+    ``lanzas``: dónde hay duendes con lanza recién salidos; la Pandilla saca de los dos."""
+    fondo = min(y for _, y in sitios)
+    carta = None
+    if nombre == "skeleton" and n >= 6:
+        carta = "skeleton_army"
+    elif nombre == "minion" and n >= 4:
+        carta = "minion_horde"
+    elif nombre == "musketeer" and n >= 3:
+        carta = "three_musketeers"
+    elif nombre == "royalrecruit" and n < 3:
+        carta = "royal_delivery"
+    elif nombre == "barbarian" and n < 3:
+        if n == 2:
+            return 0                                       # aún faltan por salir, o son los del ariete
+        carta = "barbarian_barrel"
+    elif nombre == "goblin" and n < 4 and any(abs(x - a) + abs(y - b) <= 4 for x, y in sitios for a, b in lanzas):
+        carta = "goblin_gang"
+    elif nombre == "goblin" and fondo < 12:                # en mi campo solo caen los del barril
+        carta = "goblin_barrel"
+    return F.carta_id(carta) if carta else TROPA_A_CARTA.get(nombre, 0)
+
+
 MEMORIA_VISTA = 4.0   # el detector pierde tropas a ratos; no es una jugada nueva si vuelve pronto
 
 
@@ -73,6 +112,8 @@ class PoliticaCerebro:
         self.t = 0.0
         self.ultima_decision = -9.0
         self.pausa_hasta = -9.0
+        self.presentes: dict[str, float] = {}      # tropa rival -> último segundo en que se vio
+        self.dudas: dict[int, tuple] = {}          # carta -> (desde cuándo, miradas, cuántas tropas)
         self.vistas: dict[int, list[tuple[float, int]]] = {}   # carta -> [(segundo, cuántas)]
         self.pendiente = None         # (id, x, y, elixir_antes, t)
 
@@ -100,24 +141,40 @@ class PoliticaCerebro:
         return self.t
 
     def _ver_rival(self, state, t):
-        """Una tropa rival nueva cuenta como que jugó esa carta. Los hechizos no se ven."""
+        """Una tropa rival nueva cuenta como que jugó esa carta. Los hechizos que no dejan tropas no se ven."""
+        grupos: dict[str, list] = {}
+        for d in state.enemies:
+            grupos.setdefault(F.normal(d.unit.name), []).append((d.position.tile_x, d.position.tile_y))
+        self.presentes.update((n, t) for n in grupos)
+        nombres = {n for n, tv in self.presentes.items() if t - tv < MEMORIA_VISTA}
         ahora: Counter = Counter()
         sitio = {}
-        nombres = {F.normal(d.unit.name) for d in state.enemies}
-        for d in state.enemies:
-            nombre = F.normal(d.unit.name)
-            if nombre == "skeleton" and nombres & CRIA_ESQUELETOS:
-                continue
+        for nombre, sitios in grupos.items():
             cid = TROPA_A_CARTA.get(nombre)
-            if cid and nombre not in CRIAS:
-                ahora[cid] += 1
-                sitio[cid] = (d.position.tile_x, d.position.tile_y)
-        for cid, n in ahora.items():
+            if cid and nombre not in CRIAS and not PADRES.get(nombre, set()) & nombres:
+                ahora[cid] += len(sitios)
+                sitio[cid] = nombre, sitios
+        for cid in sorted(ahora, key=lambda c: F.NOMBRES[c - 1] == "spear_goblins"):       # la Pandilla se decide por los duendes
+            n, (nombre, sitios) = ahora[cid], sitio[cid]
             antes = [(tv, nv) for tv, nv in self.vistas.get(cid, []) if t - tv < MEMORIA_VISTA]
-            reciente = any(c == cid and not mia and t - te < 6 for te, c, mia, _, _ in self.eventos)
-            if n > max((nv for _, nv in antes), default=0) and not reciente:
-                x, y = sitio[cid]
-                self.eventos.append((t, cid, False, int(np.clip(x, 0, F.W - 1)), int(np.clip(y, 0, F.H - 1))))
+            if n > max((nv for _, nv in antes), default=0):
+                if nombre in GRUPOS:                       # varias cartas la sacan: se cuenta en dos miradas antes de decidir
+                    t0, veces, mas = self.dudas.get(cid, (t, 0, 0))
+                    if t - t0 > 1:
+                        t0, veces, mas = t, 0, 0
+                    self.dudas[cid] = t0, veces + 1, max(mas, n)
+                    if not veces:
+                        continue
+                    n = self.dudas.pop(cid)[2]
+                lanzas = grupos.get("speargoblin", ()) if not self.vistas.get(LANZAS) or t - self.vistas[LANZAS][-1][0] > 1 else ()
+                carta = carta_de_grupo(nombre, n, sitios, lanzas)
+                ultima = max(((te, c) for te, c, mia, _, _ in self.eventos
+                              if not mia and (FAMILIA.get(c, c) == FAMILIA.get(cid, cid) or (c, cid) == (PANDILLA, LANZAS))),
+                             default=None)
+                # Si acaba de salir una de la familia, solo cuenta si ahora se ve que era la grande.
+                if carta and (ultima is None or t - ultima[0] >= 6 or (ultima[1] == cid != carta and t - ultima[0] < 2)):
+                    x, y = sitios[-1]
+                    self.eventos.append((t, carta, False, int(np.clip(x, 0, F.W - 1)), int(np.clip(y, 0, F.H - 1))))
             self.vistas[cid] = [*antes, (t, n)]
 
     def _confirmar(self, state, t):

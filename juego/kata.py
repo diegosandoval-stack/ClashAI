@@ -21,12 +21,13 @@ from pathlib import Path
 import numpy as np
 from clashroyalebuildabot.bot.plays import Play, tiles_for
 from clashroyalebuildabot.game import game_data
+from clashroyalebuildabot.game.cards import Cards
 from loguru import logger
 
 from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
-from juego.politica import CRIA_ESQUELETOS, CRIAS, TROPA_A_CARTA, PoliticaCerebro
+from juego.politica import CRIAS, FAMILIA, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
 
 RAIZ = Path(__file__).resolve().parents[1]
 _NUBE = Path("/home/user/chen-006/cr-kata-v2")
@@ -344,7 +345,8 @@ class PoliticaKata(PoliticaCerebro):
                 self.ultimo_error = f"{type(error).__name__}: {error}"
         if e.mia(hueco - 1, casilla):
             self.fallos["mia"] = self.fallos.get("mia", 0) + 1
-        self.metida[self.k.tablas.carta_mia[self._carta(w, hueco - 1)], 1] = tick + 21       # sale dentro de ~1 s
+        cid = self.k.tablas.carta_mia[self._carta(w, hueco - 1)]
+        self.metida[FAMILIA.get(cid, cid), 1] = tick + 21       # sale dentro de ~1 s
         self.jugadas += 1
         return Play(donde[hueco - 1], casilla % F.W, casilla // F.W)
 
@@ -365,7 +367,9 @@ class PoliticaKata(PoliticaCerebro):
         return (hueco, casilla) if hueco else idea
 
     def _mete(self, cid, mia, x, y, tick, herida=False):
-        self.metida[cid, mia] = tick
+        self.metida[FAMILIA.get(cid, cid), mia] = tick
+        if cid == PANDILLA:
+            self.metida[LANZAS, mia] = tick
         if r := self.espejo.sale(cid, x, y, mia, herida):
             self.fallos[r] = self.fallos.get(r, 0) + 1
 
@@ -373,20 +377,28 @@ class PoliticaKata(PoliticaCerebro):
         """Una tropa que se ve y el espejo no tiene es una jugada que se escapó: se mete ahora."""
         solas, con = {}, set()
         for (clase, mia, x, y), ok in zip(vistas.tolist(), pareja):
-            con.add((clase, mia)) if ok else solas.setdefault((clase, mia), (x // 1000, y // 1000))
+            con.add((clase, mia)) if ok else solas.setdefault((clase, mia), []).append((x // 1000, y // 1000))
         # Si el espejo tiene parte del grupo, no se mete la carta entera otra vez.
-        self.huerfanas = {k: self.huerfanas.get(k, 0) + 1 for k in solas if k not in con or k[0] in SUELTAS}
+        self.huerfanas = {k: self.huerfanas.get(k, 0) + 1 for k in solas
+                          if k not in con or k[0] in SUELTAS or len(solas[k]) >= 4}
         for (clase, mia), veces in self.huerfanas.items():
             nombre = F.normal(NOMBRE_TROPA[clase])
+            juntas = {F.normal(NOMBRE_TROPA[c]) for c, m in (*con, *solas) if m == mia}
             cid = TROPA_A_CARTA.get(nombre)
-            if veces < 2 or not cid or nombre in CRIAS or tick - self.metida.get((cid, mia), -999) < self.espera(nombre):
+            if veces < 2 or not cid or nombre in CRIAS or PADRES.get(nombre, set()) & juntas:
                 continue
-            if nombre == "skeleton" and any(F.normal(NOMBRE_TROPA[c]) in CRIA_ESQUELETOS for c, m in con if m == mia):
-                continue                                   # los pone su cría, no una carta
+            if nombre in GRUPOS:
+                cid = self.de_mi_mazo(nombre) if mia else carta_de_grupo(nombre, len(solas[clase, mia]), solas[clase, mia])
+            if not cid or tick - self.metida.get((FAMILIA.get(cid, cid), mia), -999) < self.espera(nombre):
+                continue
             # Si el espejo la tenía hace nada, no es una carta nueva: allí murió y aquí sobrevivió por poco.
             herida = bool(self.salva) and tick - self.vivas.get((clase, mia), -999) < 2 * TICKS_S
-            self._mete(cid, mia, *solas[clase, mia], tick, herida)
+            self._mete(cid, mia, *solas[clase, mia][0], tick, herida)
             self.fallos["recuperada"] = self.fallos.get("recuperada", 0) + 1
+
+    def de_mi_mazo(self, nombre):
+        """Cuál de mis cartas saca esa tropa. Mi mazo se conoce: no hay que adivinar."""
+        return next((c for c in self.mazo if any(F.normal(u.name) == nombre for u in getattr(Cards, F.NOMBRES[c - 1].upper()).units)), 0)
 
     def espera(self, nombre):
         """Las que llegan bajo tierra tardan en salir también en el espejo: no se meten otra vez mientras tanto."""

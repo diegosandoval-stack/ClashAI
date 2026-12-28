@@ -7,6 +7,7 @@ namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
     int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
+    int veces[8]{}, ultima[8]{};                             // cuántas veces ha salido cada carta del rival, y la última
     int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
     static constexpr int AGUANTE = 1000000;
     int herida_de = -1, herida_id = 0, herida_hasta = 0;     // lo próximo que salga de ese bando sale malherido
@@ -18,6 +19,7 @@ struct Espejo : PublicTree {
         n_faltas = borradas = movidas = sin_pareja = salvadas = 0;
         herida_de = -1;
         std::fill_n(known, 8, 0);
+        std::fill_n(veces, 8, 0);
         CrSimV2DeckSpec d[2]{};
         for (auto& s : d) s.card_level = s.king_level = 11;
         for (int i = 0; i < 8; ++i) {
@@ -201,8 +203,19 @@ struct Espejo : PublicTree {
     // Una carta que el rival acaba de sacar en (x, y).
     int rival(int base, int x, int y, bool herida) {
         if (base < 1 || base > 124 || ct.v2_card_to_table_card[base] < 0) return -1;
-        const int i = reveal(base, 0);
-        return i < 0 ? -2 : poner(1, i, x, y, herida);           // -2: ya se conocen otras 8, una lectura fue mala
+        int i = reveal(base, 0);
+        if (i < 0) {
+            // Ya se conocen otras 8: una lectura fue mala. Sobra la que menos veces ha salido y, si empatan, la más antigua.
+            int sobra = 0;
+            for (int k = 1; k < 8; ++k)
+                if (veces[k] < veces[sobra] || (veces[k] == veces[sobra] && ultima[k] < ultima[sobra])) sobra = k;
+            known[sobra] = veces[sobra] = 0;
+            i = reveal(base, 0);
+            if (i < 0) return -2;
+        }
+        ++veces[i];
+        ultima[i] = root->state.tick;
+        return poner(1, i, x, y, herida);
     }
 
     // Una carta mía que se ve en el tablero y el espejo no tiene. El elixir y la mano se corrigen en la mirada siguiente.
