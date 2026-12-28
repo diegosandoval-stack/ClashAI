@@ -14,6 +14,7 @@ import discord
 import yaml
 from discord import app_commands
 
+from juego import marcador
 from juego.adb import Adb
 from juego.grabar import informe
 from juego.mazo import guardado
@@ -73,7 +74,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
 
     @comando("estado", "¿Qué está haciendo el bot?")
     async def estado(i: discord.Interaction):
-        await i.response.send_message(motor.resumen())
+        await i.response.send_message(f"{motor.resumen()}\n{marcador.texto()}")
 
     @comando("jugar", "Enciende el bot: juega la partida que tú empieces (no busca rivales)")
     async def jugar(i: discord.Interaction):
@@ -113,6 +114,13 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
             await i.followup.send("Descárgalo y súbelo al chat de Claude.", file=discord.File(io.BytesIO(datos), nombre))
         except Exception as e:
             await i.followup.send(f"Falló: {type(e).__name__}: {e}"[:1900])
+
+    @comando("resultado", "Anota quién ganó la amistosa que acaban de jugar, y dice cómo va la serie")
+    @app_commands.describe(quien="Quién ganó")
+    @app_commands.choices(quien=[app_commands.Choice(name=n, value=v) for n, v in (
+        ("Gané yo", "dueño"), ("Ganó el bot", "bot"), ("Empate", "empate"), ("Borrar el último (lo anoté mal)", "borrar"))])
+    async def resultado(i: discord.Interaction, quien: str):
+        await i.response.send_message(marcador.borrar_ultimo() if quien == "borrar" else marcador.anotar(quien, motor.mazo_puesto))
 
     @comando("tocar", "Toca la pantalla en los números de la cuadrícula (0-100)")
     async def tocar(i: discord.Interaction, x: app_commands.Range[float, 0, 100], y: app_commands.Range[float, 0, 100]):

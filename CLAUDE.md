@@ -101,7 +101,8 @@ que pedirle cuando algo falle en el juego real.
 
 El bot se aprende el mazo de la cuenta mirando la mano (`juego/mazo.py`): lo guarda en el PC en `mazo_visto.json`, que manda sobre
 `ajustes.yaml`, y lo usa desde la partida siguiente. Ve las evoluciones cuando les toca salir; los héroes no se sabe si los reconoce:
-esos hay que escribirlos (`musketeer_hero`). `/estado` dice qué mazo usa y avisa si ve otra carta.
+esos hay que escribirlos (`musketeer_hero`). El dueño anota quién ganó cada amistosa con `/resultado` (`juego/marcador.py`); viaja dentro
+del .zip de `/informe`, y aquí se pasa a `resultados/amistosas.csv`. `/estado` dice qué mazo usa y avisa si ve otra carta.
 
 Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 

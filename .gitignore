@@ -21,4 +21,5 @@ framework/
 config.yaml
 partidas/
 mazo_visto.json
+marcador.jsonl
 !juego/formas.npz

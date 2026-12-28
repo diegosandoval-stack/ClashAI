@@ -14,6 +14,8 @@ from pathlib import Path
 
 from loguru import logger
 
+from juego.marcador import ARCHIVO as MARCADOR
+
 CARPETA = Path(__file__).resolve().parents[1] / "partidas"
 CADA_FOTO = 10.0      # segundos
 GUARDAR = 20          # partidas; las más viejas se borran
@@ -81,17 +83,18 @@ class Grabadora:
         (sitio / "mazo.json").write_text(json.dumps({"mazo": self.mazo, "formas": self.politica.formas}), encoding="utf-8")
 
 
-def informe(carpeta: Path = CARPETA) -> tuple[str, bytes]:
+def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, bytes]:
     """La última partida en un .zip. Si no cabe en Discord, con menos fotos."""
     partidas = sorted(d for d in Path(carpeta).glob("*") if (d / "miradas.jsonl").exists())
     if not partidas:
         raise RuntimeError("todavía no hay ninguna partida grabada")
     sitio = partidas[-1]
     fotos = sorted(sitio.glob("*.jpg"), key=lambda f: float(f.stem))
+    fijos = [f for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador)) if f.exists()]
     while True:
         b = io.BytesIO()
         with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in [sitio / "mazo.json", sitio / "miradas.jsonl", *fotos]:
+            for f in [*fijos, *fotos]:
                 z.write(f, f.name)
         if b.tell() <= TOPE or not fotos:
             return f"{sitio.name}.zip", b.getvalue()

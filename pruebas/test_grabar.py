@@ -34,7 +34,8 @@ def test_lo_grabado_se_repite_igual(tmp_path):
             orden = [(0, j.hand_index, j.tile_x * 18000 + 9000, j.tile_y * 18000 + 9000)]
         motor.b.step(orden, 4)
     assert jugadas and not g.rota
-    nombre, datos = informe(tmp_path)
+    (tmp_path / "m.jsonl").write_text("{}")
+    nombre, datos = informe(tmp_path, tmp_path / "m.jsonl")
     assert nombre.endswith(".zip") and len(datos) < 2_000_000
     guardado, miradas = lee(io.BytesIO(datos))
     _, otra_vez = repasa(guardado, miradas)
