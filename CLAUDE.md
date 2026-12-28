@@ -8,9 +8,11 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
 El emulador ya está instalado en el PC del dueño y arranca con su Iris Xe (28-12-2026). Falta: Clash Royale con la cuenta de prueba,
 instalar el bot, y comprobar que lee bien la pantalla real.
-**Bloqueo:** Clash Royale se cierra al abrirlo en el emulador. Causa sin confirmar: `diagnostico.ps1` la recoge. Un informe del 22-12-2026
-(wesmar/wsa-next, 266) dice que el juego se cierra a propósito si detecta un emulador. No saltarse esa protección: si es eso, usar un
-celular con Android 14 o más, u otro emulador donde el juego abra sin trucos (MuMu trae Android 12: habría que leer la pantalla de otra forma).
+**Bloqueo:** Clash Royale (17.456.261206) se cierra al abrirlo en el emulador de Google. Informe del PC del 28-12-2026: a los 0,2 s, antes
+de dibujar nada, el código de protección del juego (`gfsqezd`, en `CoreComponentFactory`) mira datos del sistema y lanza el error `02`. No es
+memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en wesmar/wsa-next, 266), aunque `02` no está documentado.
+**No saltarse esa protección** (ni root, ni ocultar el emulador, ni modificar el juego). Salidas: celular con Android 14 o más por USB, u otra
+forma de jugar en PC donde el juego abra sin trucos (MuMu trae Android 12: habría que leer la pantalla de otra forma).
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** El cerebro es el de
 CR-Kata-v2 (MIT) y nuestro trabajo es el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación.
 Nuestra red `Vidente` queda como plan B.
