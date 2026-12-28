@@ -15,5 +15,6 @@ dispositivo: emulator-5554
 # Cuántas jugadas prueba por dentro antes de tirar cada carta (0: ninguna). Con 8 ganó 148 de 240 a no pensar.
 # Si el PC va lento, él solo prueba menos.
 piensa: 8
-# Quién decide: kata (CR-Kata) o mastermind (Mastermind v1, son 78 MB más; no usa "piensa").
+# Quién decide: kata (CR-Kata), mastermind (Mastermind v1, 78 MB más) o babaaini (Ss-babaaini, 36 MB más).
+# Los dos últimos no usan "piensa".
 cerebro: kata

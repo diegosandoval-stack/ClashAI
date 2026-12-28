@@ -38,9 +38,10 @@ def test_mastermind_sabe_la_velocidad_a_cualquier_ritmo():
     assert enc.prev_tick[0] == 103 and enc.prev_ent_pos[0] == {7: (8.95, 20.3)}
 
 
-def test_sin_mastermind_juega_el_de_siempre(monkeypatch, tmp_path):
-    monkeypatch.setattr(mastermind, "CARPETA", tmp_path)
-    mastermind.codigo.cache_clear()
-    p = K.abrir("mastermind", MAZOS["hog_26"])
-    mastermind.codigo.cache_clear()
+@pytest.mark.parametrize("cual, modulo, guardado", [("mastermind", mastermind, mastermind.codigo), ("babaaini", babaaini, babaaini.red)])
+def test_si_falta_el_cerebro_nuevo_juega_el_de_siempre(cual, modulo, guardado, monkeypatch, tmp_path):
+    monkeypatch.setattr(modulo, "CARPETA", tmp_path)
+    guardado.cache_clear()
+    p = K.abrir(cual, MAZOS["hog_26"])
+    guardado.cache_clear()
     assert type(p) is K.PoliticaKata

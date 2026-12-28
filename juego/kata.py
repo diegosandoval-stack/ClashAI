@@ -278,12 +278,13 @@ kata = functools.cache(Kata)
 
 def abrir(cerebro, mazo, piensa=0, **ajustes):
     """El bot con el cerebro de ``ajustes.yaml``. Si el nuevo no está bien instalado, juega con el de CR-Kata."""
-    if cerebro == "mastermind":
+    if cerebro in ("mastermind", "babaaini"):
         try:
-            from .mastermind import PoliticaMastermind
-            return PoliticaMastermind(mazo, **ajustes)
+            from . import babaaini, mastermind
+            otro = mastermind.PoliticaMastermind if cerebro == "mastermind" else babaaini.PoliticaBabaaini
+            return otro(mazo, **ajustes)
         except Exception:
-            logger.exception("No se pudo abrir Mastermind: juega CR-Kata")
+            logger.exception(f"No se pudo abrir {cerebro}: juega CR-Kata")
     return PoliticaKata(mazo, piensa=piensa, **ajustes)
 
 

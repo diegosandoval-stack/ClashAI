@@ -27,7 +27,7 @@ def main() -> int:
     ahora = [0.0]
     pide = yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro", "kata")
     p = abrir(pide, MAZO, reloj=lambda: ahora[0], piensa=PIENSA)
-    if pide == "mastermind" and type(p).__name__ != "PoliticaMastermind":
+    if type(p).__name__.lower() != f"politica{pide}":
         print("OJO: el cerebro nuevo no abre; jugará con el de antes. Mándame estas líneas.")
     cartas = [getattr(Cards, n.upper()) for n in (MAZO[4], *MAZO[:4])]
     jugadas, tiempos, pensando = 0, [], []

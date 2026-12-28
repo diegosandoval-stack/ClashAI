@@ -79,6 +79,18 @@ foreach ($a in @(
 )) { Bajar "2 de 5: cerebro nuevo, $($a[0])" "$autor/$($a[0])" (Join-Path $mm $a[0]) $a[1] $a[2] }
 }
 
+# El cerebro Ss-babaaini, de la pagina de su autor (licencia CC BY-NC 4.0: sin uso comercial). Solo si es el elegido.
+if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*babaaini') {
+$autor = 'https://raw.githubusercontent.com/Ssbban/CR-General-Model/6a5cb626bfd742f3cf5a7112300965b5a13aae35'
+$bb = Join-Path $Carpeta 'babaaini'
+New-Item -ItemType Directory -Force $bb | Out-Null
+foreach ($a in @(
+    @('LICENSE', 976, '5b2938ffc78ca97007aa169e38c75e24356e2f69d18f8f112ac4856973da66bd'),
+    @('THIRD_PARTY_NOTICES.txt', 1182, '5e7e1746163365fdea3e20f6635fefc347228b7a2eec9f34ef8f288a8bd87152'),
+    @('Ss-babaaini.onnx', 36124821, 'c545d0c6fb5d08e10051ecbdcfb325e9b84e9ea7c7058e7e5e791c48c453010b')
+)) { Bajar "2 de 5: cerebro nuevo, $($a[0])" "$autor/$($a[0])" (Join-Path $bb $a[0]) $a[1] $a[2] }
+}
+
 # 3. Python y sus piezas, dentro de la carpeta: no toca nada mas del PC.
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Carpeta 'python'
 $env:UV_CACHE_DIR = Join-Path $Carpeta 'cache'
