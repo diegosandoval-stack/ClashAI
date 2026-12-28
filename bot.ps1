@@ -60,6 +60,8 @@ Bajar '2 de 5: la parte que piensa antes de tirar (1 MB)' 'https://github.com/ch
     (Join-Path $Carpeta 'kata/weights/aux_heads_u008100.npz') 705342 '45ccf4bc1cc3cd9eb592af1fd4420db6cdf584e7f04ffad1ec4526b2a3a551c6'
 
 # El cerebro Mastermind v1, tambien de la pagina de su autor (licencia AGPL-3.0, que se baja con el).
+# Solo si es el elegido en ajustes.yaml.
+if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*mastermind') {
 $autor = 'https://raw.githubusercontent.com/Mr-Badass2/mastermind-v1/ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8'
 $mm = Join-Path $Carpeta 'mastermind-v1'
 New-Item -ItemType Directory -Force $mm, "$mm/mastermind/data", "$mm/weights" | Out-Null
@@ -75,6 +77,7 @@ foreach ($a in @(
     @('mastermind/data/tables.json.gz', 30787, 'cae81bb2f7bc44603aacb1c399b3f40faf4fe5724f3be24a70be196a652d9f7e'),
     @('weights/mastermind_v1.pt', 77502779, 'b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514')
 )) { Bajar "2 de 5: cerebro nuevo, $($a[0])" "$autor/$($a[0])" (Join-Path $mm $a[0]) $a[1] $a[2] }
+}
 
 # 3. Python y sus piezas, dentro de la carpeta: no toca nada mas del PC.
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Carpeta 'python'
