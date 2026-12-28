@@ -117,3 +117,74 @@ def test_un_fallo_suelto_no_apaga_el_bot(monkeypatch):
     monkeypatch.setattr(K.Espejo, "torres", lambda *a: 1 / 0)
     assert p.choose(estado()) is None
     assert p.fallos["error"] == 1 and "ZeroDivisionError" in p.ultimo_error
+
+
+def test_probar_jugadas_no_cambia_el_espejo(espejo):
+    import numpy as np
+    espejo.mano(ID[:4], ID[4], 10)
+    antes = (espejo.tick, espejo.lista().tolist())
+    casilla = 10 * F.W + 8
+    w, estado = espejo.expand(np.array([[1, casilla, 40], [0, 0, 40]]))
+    assert estado.tolist() == [0, 0] and (w[0] != w[1]).any()                 # con y sin mi carta no es la misma partida
+    assert (espejo.tick, espejo.lista().tolist()) == antes
+    assert not espejo.all_revealed
+
+
+@pytest.mark.skipif(not (K.KATA / "weights" / "actor_u008100.npz").exists(), reason="falta la red que valora la partida")
+def test_pensar_por_adelantado_juega_y_un_fallo_no_lo_para(monkeypatch):
+    from evaluacion.comparar import MAZOS
+    from simulador.partida import Motor
+    motor = Motor()
+
+    def cartas_tiradas(rompe):
+        p = K.PoliticaKata(MAZOS["hog_26"], reloj=lambda: s["tick"] / 20, piensa=4)
+        if rompe:
+            monkeypatch.setattr(p, "_pensar", lambda *a: 1 / 0)
+        motor.empezar([MAZOS["hog_26"]] * 2, 3)
+        s = motor.foto()
+        n = 0
+        while s["tick"] < 600:
+            j = p.choose(motor.estado(s, 0))
+            n += j is not None
+            motor.b.step([(0, j.hand_index, j.tile_x * 18000 + 9000, j.tile_y * 18000 + 9000)] if j else [], 4)
+            s = motor.foto()
+        return n, p
+
+    n, p = cartas_tiradas(False)
+    assert n >= 2 and p.pensadas >= 2 and not p.fallos.get("pensar")
+    n, p = cartas_tiradas(True)
+    assert n >= 2 and p.fallos["pensar"] == n
+
+
+def test_no_mata_en_el_espejo_lo_que_se_sigue_viendo(tablas):
+    """Mis tropas y su torre pueden matarla en el espejo antes que en la realidad: si se ve, sigue viva."""
+    def ticks_viva(viendo):
+        e = K.Espejo(tablas, ID)
+        e.avanza_hasta(100)
+        assert e.sale(F.carta_id("archers"), 3, 10) == 0        # junto a mi torre
+        e.avanza_hasta(130)
+        for t in range(134, 500, 4):
+            vivas = [f for f in e.lista().tolist() if not f[1]]
+            if not vivas:
+                return t, e
+            f = [ve("ARCHER", x // 1000, y // 1000) for _, _, x, y, _ in vivas]
+            e.avanza_hasta(t, e.filas([], f) if viendo else None)
+        return 500, e
+
+    muere, _ = ticks_viva(False)
+    assert muere < 400
+    aguanta, e = ticks_viva(True)
+    assert aguanta == 500 and e.cuentas()[3] > 0
+
+
+def test_la_que_vuelve_herida_no_se_cobra_ni_sale_entera(espejo):
+    import numpy as np
+    carta = F.carta_id("knight")
+    assert espejo.sale(carta, 9, 20, herida=True) == 0
+    espejo.avanza_hasta(espejo.tick + 2)
+    herida = espejo.lista()[0][4]
+    otro = K.Espejo(espejo.t, ID)
+    otro.avanza_hasta(100)
+    assert otro.sale(carta, 9, 20) == 0
+    otro.avanza_hasta(otro.tick + 2)
+    assert np.isclose(herida / otro.lista()[0][4], 0.3, atol=0.02)

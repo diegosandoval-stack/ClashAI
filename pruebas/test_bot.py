@@ -249,3 +249,19 @@ def test_un_token_malo_avisa_con_su_codigo(monkeypatch):
 def test_el_token_se_limpia_de_caracteres_invisibles():
     from bot.discord_bot import limpio
     assert limpio("\x16abc.DE-f.g_1\u200b\ufeff ") == "abc.DE-f.g_1"
+
+
+def test_lee_las_torres_de_nivel_16():
+    import numpy as np
+    from clashroyalebuildabot.detectors import tower_hp_reader as L
+
+    from juego.motor import torres_16
+    torres_16()
+    torres_16()                                           # repetirlo no añade otro nivel
+    lector = L.TowerHPReader.__new__(L.TowerHPReader)
+    lector._clock = lambda: 0.0
+    lector._model = type("Red", (), {"read": lambda _, recortes: [4858.0] * 4 + [None] * (len(recortes) - 4)})()
+    lector.reset()
+    for _ in range(2):
+        t = lector.run(np.zeros((1280, 720, 3), np.uint8))
+    assert t.left_enemy_princess.hp == 4858 and t.enemy_king.hp == 7728 and t.enemy_king.level == 16

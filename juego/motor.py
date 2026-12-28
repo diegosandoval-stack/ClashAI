@@ -20,6 +20,14 @@ def clase_bot():
     return BotSinRepetir
 
 
+def torres_16():
+    """La tabla del framework acaba en el nivel 15: una torre de nivel 16 intacta no se leía hasta dañarla."""
+    from clashroyalebuildabot.game.game_data import TOWER_HITPOINTS as VIDA
+    for torre, vida in (("princess", 4858), ("king", 7728)):      # medidas en IL_Replay
+        if len(VIDA[torre]) == 15:
+            VIDA[torre] += (vida,)
+
+
 class Motor:
     def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0):
         self.mazo, self.serial, self.ganas = mazo, serial, ganas
@@ -39,6 +47,7 @@ class Motor:
         from clashroyalebuildabot.actions import actions_for_deck
         from clashroyalebuildabot.config import load_config
 
+        torres_16()
         config = load_config()
         config.adb.device_serial = self.serial
         config.bot.auto_start_game = buscar_partidas

@@ -4,13 +4,16 @@ Traduce el estado del simulador al ``State`` del framework (lo que el bot leerí
 del bot a órdenes del simulador. Cada jugador ve el tablero desde su lado, con el suyo abajo.
 
 La vista es mejor que la real: el simulador no se equivoca al leer tropas, mano ni elixir. ``pierde`` la empeora:
-es la probabilidad de no ver cada tropa en cada mirada, y ``desvia`` la de verla corrida una casilla.
+es la probabilidad de no ver cada tropa en cada mirada, y ``desvia`` la de verla corrida una casilla. ``lee_mal`` es la de no
+leer una carta de la mano, la de confundirla con otra del mazo y la de ver un elixir de más o de menos. ``tarde``: cuántas miradas
+(de 0,2 s) de retraso lleva la imagen.
 """
 from __future__ import annotations
 
 import json
 import math
 import random
+from collections import deque
 from dataclasses import dataclass
 
 import royalesim
@@ -37,8 +40,9 @@ TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
 class Motor:
     """Un motor por proceso: crearlo cuesta mucho más que empezar una partida."""
 
-    def __init__(self, pierde: float = 0.0, desvia: float = 0.0):
+    def __init__(self, pierde: float = 0.0, desvia: float = 0.0, lee_mal: float = 0.0, tarde: int = 0):
         self.pierde, self.desvia, self.azar = pierde, desvia, random.Random(0)
+        self.lee_mal, self.tarde = lee_mal, tarde
         self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
         self.b.set_command_delay_ticks(RETRASO, RETRASO)
         self.nombres = [fila[0] for fila in json.loads(self.b.catalogue_json())]
@@ -85,6 +89,13 @@ class Motor:
         j = s["players"][yo]
         elixir = max(0, j["elixir_milli"] - 1000 * j["pending_cost"]) // 1000
         mano = [self.carta_de.get(c) for c in j["hand"]]
+        sigue = self.carta_de.get(j["next_card"])
+        if self.lee_mal:
+            todas = [c for c in (*mano, sigue) if c]
+            mano = [None if (v := self.azar.random()) < self.lee_mal else self.azar.choice(todas) if v < 2 * self.lee_mal else c
+                    for c in mano]
+            if self.azar.random() < self.lee_mal:
+                elixir = min(10, max(0, elixir + self.azar.choice((-1, 1))))
         t = s["tick"] / TICKS_S
         vida = [p["tower_hp"] for p in s["players"]]
         izq, der = (1, 2) if yo == 0 else (2, 1)          # al girar el tablero, izquierda y derecha se cambian
@@ -95,7 +106,7 @@ class Motor:
                           left_ally_princess=Tower(hp=vida[yo][izq]), right_ally_princess=Tower(hp=vida[yo][der]),
                           enemy_king=Tower(hp=vida[el][0]), ally_king=Tower(hp=vida[yo][0])),
             timer=Timer(time_left=math.ceil(max(0.0, (300 if s["overtime"] else 180) - t)), overtime=s["overtime"]),
-            cards=[self.carta_de.get(j["next_card"]), *mano],
+            cards=[sigue, *mano],
             ready=[i for i, c in enumerate(mano) if c is not None and elixir >= c.cost],
             screen=ScreenName.IN_GAME)
 
@@ -117,10 +128,12 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel: int = 11, al_mira
     reloj = lambda: s["tick"] / TICKS_S                   # noqa: E731
     jugadores = [crear(m, reloj) for crear, m in zip(politicas, mazos)]
     bien, mal = [0, 0], [0, 0]
+    vistas = [deque(maxlen=motor.tarde + 1), deque(maxlen=motor.tarde + 1)]
     while not s["game_over"] and s["tick"] <= FIN + 200:
         ordenes, de = [], []
         for yo, p in enumerate(jugadores):
-            estado = motor.estado(s, yo)
+            vistas[yo].append(motor.estado(s, yo))
+            estado = vistas[yo][0]                        # con retraso, la imagen de hace un momento
             jugada = p.choose(estado)
             if jugada is None:
                 continue

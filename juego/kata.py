@@ -15,6 +15,7 @@ import functools
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,7 @@ PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el 
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
 
 
+BAJO_TIERRA = {"goblindrill", "miner"}
 NOMBRE_TROPA = {i: n for n, i in T.TIPOS.items()}
 
 
@@ -65,16 +67,18 @@ class Tablas:
                 ("crsim_v2_tables_load", C.c_void_p, C.c_char_p, _PI, _PI, _PI),
                 ("espejo_crear", C.c_void_p, C.c_void_p), ("espejo_libre", None, C.c_void_p),
                 ("espejo_inicio", C.c_int, C.c_void_p, _PI), ("espejo_tick", C.c_int, C.c_void_p),
-                ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int),
+                ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int, C.c_int, _PI, _PI),
                 ("espejo_mano", C.c_int, C.c_void_p, _PI, C.c_int, C.c_int),
                 ("espejo_mia", C.c_int, C.c_void_p, C.c_int, C.c_int),
-                ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int),
-                ("espejo_mia_vista", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int),
+                ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int),
+                ("espejo_mia_vista", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int),
                 ("espejo_alinear", None, C.c_void_p, C.c_int, _PI, _PI, C.c_int, _PI),
                 ("espejo_torres", None, C.c_void_p, _PF), ("espejo_ver", C.c_int, C.c_void_p, _PU, _PU),
                 ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
                 ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
-                ("espejo_lista", C.c_int, C.c_void_p, _PI, C.c_int)):
+                ("espejo_lista", C.c_int, C.c_void_p, _PI, C.c_int),
+                ("crsearch_revealed", C.c_int, C.c_void_p),
+                ("crsearch_expand_v3", C.c_int, C.c_void_p, C.c_int, _PI, _PU, _PI, C.c_int, _PU, _PI, C.c_int)):
             fn = getattr(lib, nombre)
             fn.restype, fn.argtypes = sale, entra
         v = json.loads((KATA / "runtime" / "card_vocab_v4.json").read_text(encoding="utf-8"))
@@ -131,9 +135,18 @@ class Espejo:
     def vive(self):
         return not self.lib.espejo_acabada(self.ptr)
 
-    def avanza_hasta(self, tick):
+    @staticmethod
+    def filas(aliadas, enemigas):
+        """Lo que se ve, como lo quiere la biblioteca: [clase, mía, x, y]."""
+        return np.array([(T.TIPOS[d.unit.name], mia, d.position.tile_x * 1000 + 500, d.position.tile_y * 1000 + 500)
+                         for mia, lista in ((1, aliadas), (0, enemigas)) for d in lista if d.unit.name in T.TIPOS],
+                        np.int32).reshape(-1, 4)
+
+    def avanza_hasta(self, tick, vistas=None):
+        """Con ``vistas`` (lo que se ve en ``tick``), las tropas que siguen en pantalla no se mueren en el espejo."""
         if (n := tick - self.tick) > 0:
-            self.lib.espejo_avanza(self.ptr, n)
+            v = np.zeros((0, 4), np.int32) if vistas is None else vistas
+            self.lib.espejo_avanza(self.ptr, n, len(v), _p(v, _PI), _p(self.t.clases, _PI))
 
     def mano(self, cartas, sigue, elixir):
         c = self.t.carta
@@ -142,15 +155,13 @@ class Espejo:
     def mia(self, hueco, casilla):
         return self.lib.espejo_mia(self.ptr, hueco, casilla)
 
-    def sale(self, carta, x, y, mia=False):
-        """Una carta que ya está en el tablero."""
+    def sale(self, carta, x, y, mia=False, herida=False):
+        """Una carta que ya está en el tablero. ``herida``: ya se pagó y le queda poca vida."""
         fn = self.lib.espejo_mia_vista if mia else self.lib.espejo_rival
-        return fn(self.ptr, self.t.carta.get(carta, 0), x * 1000 + 500, y * 1000 + 500)
+        return fn(self.ptr, self.t.carta.get(carta, 0), x * 1000 + 500, y * 1000 + 500, herida)
 
     def alinear(self, aliadas, enemigas, paciencia=PACIENCIA):
-        filas = [(T.TIPOS[d.unit.name], mia, d.position.tile_x * 1000 + 500, d.position.tile_y * 1000 + 500)
-                 for mia, lista in ((1, aliadas), (0, enemigas)) for d in lista if d.unit.name in T.TIPOS]
-        v = np.array(filas, np.int32).reshape(-1, 4)
+        v = self.filas(aliadas, enemigas)
         pareja = np.zeros(len(v) + 1, np.int32)
         self.lib.espejo_alinear(self.ptr, len(v), _p(v, _PI), _p(self.t.clases, _PI), paciencia, _p(pareja, _PI))
         return v, pareja[:-1].astype(bool)
@@ -164,13 +175,32 @@ class Espejo:
         mal = self.lib.espejo_ver(self.ptr, _p(self.palabras, _PU), _p(self.efectos, _PU))
         return None if mal else (self.palabras, self.efectos)
 
+    @property
+    def all_revealed(self):
+        """¿Se conocen ya las 8 cartas del rival? (Nombre en inglés: lo usa el buscador de CR-Kata.)"""
+        return bool(self.lib.crsearch_revealed(self.ptr))
+
+    def expand(self, actions, max_us=0, *, forecast=False, responses=None, self_followup=False):
+        """Copias del espejo en las que se prueba cada jugada: [hueco desde 1, casilla, ticks]. Mismo trato que ``PublicTree``."""
+        a = np.ascontiguousarray(actions, np.int32)
+        n = len(a)
+        w, estado = self._alineado(n * 3712).reshape(n, 3712), np.full(n, -1, np.int32)
+        ef = self._alineado(n * 4 * 576 * 4).reshape(n, 4, 576, 4) if forecast else None
+        res = None if responses is None else np.ascontiguousarray(responses, np.int32)
+        k = self.lib.crsearch_expand_v3(self.ptr, n, _p(a, _PI), _p(w, _PU), _p(estado, _PI), max_us,
+                                        None if ef is None else _p(ef, _PU), None if res is None else _p(res, _PI),
+                                        int(self_followup))
+        if k < 0:
+            raise RuntimeError("no se pudo pensar por adelantado")
+        return (w[:k], estado[:k], ef[:k]) if forecast else (w[:k], estado[:k])
+
     def lista(self):
         s = np.zeros((128, 5), np.int32)
         return s[:self.lib.espejo_lista(self.ptr, _p(s, _PI), 128)]
 
     def cuentas(self):
-        """Correcciones hechas: tropas borradas, recolocadas y vistas que el espejo no tenía."""
-        s = np.zeros(3, np.int32)
+        """Correcciones hechas: tropas borradas, recolocadas, vistas que el espejo no tenía y salvadas de morir."""
+        s = np.zeros(4, np.int32)
         self.lib.espejo_cuentas(self.ptr, _p(s, _PI))
         return s
 
@@ -191,16 +221,34 @@ class Kata:
         self.tablas = Tablas()
 
 
+    @functools.cached_property
+    def valor(self):
+        """La red que dice cómo va una partida. Son otros 76 MB: solo se abre si se piensa por adelantado."""
+        from runtime.search_inference import Forward, load_value
+        return Forward(load_value("cpu"), value=True)
+
+
 kata = functools.cache(Kata)
 
 
 class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
-    def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0):
-        """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido."""
+    def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
+                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0):
+        """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
+
+        ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
+        ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
+        """
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
+        self.salva = salva                                 # 0: como antes, para comparar
+        self.piensa, self.limite = None, limite
+        if piensa >= 2:
+            from runtime.kata_search import SearchConfig
+            self.piensa = SearchConfig(evals=piensa, ticks=adelanta, reply_ticks=adelanta)
+            self.k.valor                                   # se abre ahora, no en plena partida
         self.ultimo_error = None
         super().__init__(mazo, cerebro=object(), reglas=Defensa(), **({"reloj": reloj} if reloj else {}))
 
@@ -215,7 +263,9 @@ class PoliticaKata(PoliticaCerebro):
         self.vistos = 0
         self.ultimo_tick = -99
         self.fallos = {}
+        self.pensadas = self.cambiadas = 0
         self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
+        self.vivas = {}                                    # (tropa, mía) -> último tick en que el espejo la tenía viva
         self.metida = {}                                   # (carta, mía) -> tick en que se metió en el espejo
 
     def choose(self, state) -> Play | None:
@@ -237,7 +287,7 @@ class PoliticaKata(PoliticaCerebro):
         if self.espejo is None:
             self.espejo = Espejo(self.k.tablas, self.mazo)
         e = self.espejo
-        e.avanza_hasta(tick)
+        e.avanza_hasta(tick, e.filas(state.allies, state.enemies) if self.salva else None)
         self._ver_rival(state, t)
         for _, cid, _, x, y in self.eventos[self.vistos:]:
             self._mete(cid, 0, x, y, tick)
@@ -245,6 +295,7 @@ class PoliticaKata(PoliticaCerebro):
         cartas = [F.carta_id(c.name) if c else 0 for c in state.cards]
         e.mano(cartas[1:], cartas[0], int(state.elixir))
         e.torres(self.torres.leer(state.towers))
+        self.vivas.update(((int(self.k.tablas.clases[u]), m), tick) for u, m, *_ in e.lista().tolist())
         self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia), tick)
         if tick - self.ultimo_tick < self.cada:
             return None
@@ -276,15 +327,37 @@ class PoliticaKata(PoliticaCerebro):
         hueco, casilla, self.azar = self.k.elige(w, ef, z[0], casillas[0], legal, celdas, self.azar, self.ajustes)
         if not hueco:
             return None
+        if self.piensa:
+            try:
+                hueco, casilla = self._pensar(w, ef, z[0], casillas[0], legal, celdas, (hueco, casilla))
+            except Exception as error:                     # tira la primera idea antes que quedarse sin jugar
+                self.fallos["pensar"] = self.fallos.get("pensar", 0) + 1
+                self.ultimo_error = f"{type(error).__name__}: {error}"
         if e.mia(hueco - 1, casilla):
             self.fallos["mia"] = self.fallos.get("mia", 0) + 1
         self.metida[self.k.tablas.carta_mia[self._carta(w, hueco - 1)], 1] = tick + 21       # sale dentro de ~1 s
         self.jugadas += 1
         return Play(donde[hueco - 1], casilla % F.W, casilla // F.W)
 
-    def _mete(self, cid, mia, x, y, tick):
+    def _pensar(self, w, ef, z, casillas, legal, celdas, idea):
+        """Prueba la jugada elegida y otras parecidas en copias del espejo, y se queda con la que deja mejor la partida."""
+        from runtime.kata_search import evaluate_many, propose
+        t0 = time.perf_counter()
+        plan = propose(w, ef, z, casillas, legal, celdas, idea, self.piensa, self.ajustes.finish,
+                       revealed=self.espejo.all_revealed)
+        if plan is None:
+            return idea
+        (hueco, casilla), *_ = next(evaluate_many(self.k.valor, [self.espejo], [plan], actor=self.k.red.forward_batch,
+                                                  cfg=self.piensa))
+        if self.limite and time.perf_counter() - t0 > self.limite:
+            self.piensa = dataclasses.replace(self.piensa, evals=self.piensa.evals // 2)      # con menos de 2 no prueba nada
+        self.pensadas += 1
+        self.cambiadas += (hueco, casilla) != idea
+        return (hueco, casilla) if hueco else idea
+
+    def _mete(self, cid, mia, x, y, tick, herida=False):
         self.metida[cid, mia] = tick
-        if r := self.espejo.sale(cid, x, y, mia):
+        if r := self.espejo.sale(cid, x, y, mia, herida):
             self.fallos[r] = self.fallos.get(r, 0) + 1
 
     def _recupera(self, vistas, pareja, tick):
@@ -297,12 +370,18 @@ class PoliticaKata(PoliticaCerebro):
         for (clase, mia), veces in self.huerfanas.items():
             nombre = F.normal(NOMBRE_TROPA[clase])
             cid = TROPA_A_CARTA.get(nombre)
-            if veces < 2 or not cid or tick - self.metida.get((cid, mia), -99) < TICKS_S:
+            if veces < 2 or not cid or tick - self.metida.get((cid, mia), -999) < self.espera(nombre):
                 continue
             if nombre == "skeleton" and any(F.normal(NOMBRE_TROPA[c]) in CRIA_ESQUELETOS for c, m in con if m == mia):
                 continue                                   # los pone su cría, no una carta
-            self._mete(cid, mia, *solas[clase, mia], tick)
+            # Si el espejo la tenía hace nada, no es una carta nueva: allí murió y aquí sobrevivió por poco.
+            herida = bool(self.salva) and tick - self.vivas.get((clase, mia), -999) < 2 * TICKS_S
+            self._mete(cid, mia, *solas[clase, mia], tick, herida)
             self.fallos["recuperada"] = self.fallos.get("recuperada", 0) + 1
+
+    def espera(self, nombre):
+        """Las que llegan bajo tierra tardan en salir también en el espejo: no se meten otra vez mientras tanto."""
+        return 6 * TICKS_S if self.salva and nombre in BAJO_TIERRA else TICKS_S
 
     @staticmethod
     def _carta(w, h):

@@ -7,12 +7,15 @@ namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
     int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
-    int borradas = 0, movidas = 0, sin_pareja = 0;
-    using PublicTree::PublicTree;
+    int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
+    int herida_de = -1, herida_id = 0, herida_hasta = 0;     // lo próximo que salga de ese bando sale malherido
+    std::unique_ptr<CrSimV2Battle> antes;                    // cómo estaba en la mirada anterior
+    explicit Espejo(const CrSimV2Tables* t) : PublicTree(t), antes(crsim_v2_battle_create(t)) {}
 
     bool inicio(const int* mazo) {
         side = 0;
-        n_faltas = borradas = movidas = sin_pareja = 0;
+        n_faltas = borradas = movidas = sin_pareja = salvadas = 0;
+        herida_de = -1;
         std::fill_n(known, 8, 0);
         CrSimV2DeckSpec d[2]{};
         for (auto& s : d) s.card_level = s.king_level = 11;
@@ -22,6 +25,82 @@ struct Espejo : PublicTree {
         }
         valid = crsim_v2_battle_init_deck(root.get(), 12345, 1, 2, &d[0], &d[1]) == 0;
         return valid;
+    }
+
+    template <class F> void tropas(CrSimV2Battle& b, F&& f) {
+        auto& st = b.row.state;
+        for (int i = 0; i < st.holder.live_count; ++i) {
+            const auto& er = st.holder.live[i];
+            if (er.kind != KIND_CHARACTER) continue;
+            auto& c = st.characters[er.slot];
+            if (c.alive && !c.is_tower) f(er.id, c);
+        }
+    }
+
+    int paso(int ticks) {
+        const int rc = crsim_v2_battle_step(root.get(), ticks);
+        if (herida_de < 0 || rc) return rc;
+        bool ya = false;
+        tropas(*root, [&](int id, CharacterSlot& c) {
+            if (id <= herida_id || (c.side & 1) != herida_de || !c.has_hit_points) return;
+            c.hp.hit_points = std::max(1, c.hp.maximum * 3 / 10);
+            ya = true;
+        });
+        if (ya || root->state.tick > herida_hasta) herida_de = -1;
+        return rc;
+    }
+
+    // Avanza sabiendo lo que se ve al llegar. Si el espejo mata una tropa que en pantalla sigue viva, es que le quedaba más
+    // vida: vuelve atrás, se la sube y repite.
+    int avanza(int ticks, int n, const int* vistas, const int* clase_de) {
+        if (!n) return paso(ticks);
+        crsim_v2_battle_clone_active(root.get(), antes.get());
+        const int hd = herida_de, hi = herida_id, hh = herida_hasta;
+        int rc = paso(ticks);
+        int subir[MAX_ENTITIES + 1]{}, ns = 0;
+        for (int parte : {25, 60, 100}) {
+            if (rc || root->have_terminal) return rc;
+            std::vector<char> libre(size_t(n), 1);
+            std::vector<int> vivas;
+            tropas(*root, [&](int id, CharacterSlot& c) {
+                vivas.push_back(id);
+                // Cada una se queda con la vista más cercana de su clase.
+                int mejor = 4500 * 4500, cual = -1;
+                for (int v = 0; v < n; ++v) {
+                    const int* f = vistas + 4 * v;
+                    if (!libre[size_t(v)] || f[0] != clase_de[c.unit_id] || f[1] != int((c.side & 1) == 0)) continue;
+                    const int dx = c.x - f[2], dy = c.y - f[3], d = dx * dx + dy * dy;
+                    if (d < mejor) { mejor = d; cual = v; }
+                }
+                if (cual >= 0) libre[size_t(cual)] = 0;
+            });
+            const int habia = ns;
+            tropas(*antes, [&](int id, CharacterSlot& c) {
+                if (c.building || !c.has_hit_points || cuenta(id, false) || std::find(vivas.begin(), vivas.end(), id) != vivas.end())
+                    return;
+                for (int v = 0; v < n; ++v) {
+                    const int* f = vistas + 4 * v;
+                    const int dx = c.x - f[2], dy = c.y - f[3];
+                    if (!libre[size_t(v)] || f[0] != clase_de[c.unit_id] || f[1] != int((c.side & 1) == 0) ||
+                        dx * dx + dy * dy > 3000 * 3000) continue;
+                    libre[size_t(v)] = 0;
+                    if (std::find(subir, subir + ns, id) == subir + ns && ns < MAX_ENTITIES) subir[ns++] = id;
+                    else subir[ns] = -1;                      // ya se le había subido: hace falta más
+                    return;
+                }
+            });
+            if (ns == habia && (habia == 0 || subir[ns] != -1)) break;
+            subir[ns] = 0;
+            crsim_v2_battle_clone_active(antes.get(), root.get());
+            herida_de = hd; herida_id = hi; herida_hasta = hh;
+            tropas(*root, [&](int id, CharacterSlot& c) {
+                if (std::find(subir, subir + ns, id) != subir + ns)
+                    c.hp.hit_points = std::max(c.hp.hit_points, c.hp.maximum * parte / 100);
+            });
+            rc = paso(ticks);
+        }
+        salvadas += ns;
+        return rc;
     }
 
     int prometido() { return root->engine->promised_elixir(root->state, 0); }
@@ -63,12 +142,13 @@ struct Espejo : PublicTree {
 
     // Pone la carta ``i`` del bando en (x, y), o en la casilla permitida más cercana: la visión falla por una casilla y una
     // tropa vista tarde puede haber cruzado ya el río. ``alinear`` la lleva luego a donde se ve.
-    int poner(int bando, int i, int x, int y) {
+    int poner(int bando, int i, int x, int y, bool herida = false) {
         auto& st = root->state;
         auto& ms = st.match.sides[bando];
         const auto& mc = ms.deck[i];
         if (mc.mirror || mc.variant.valid) return -3;
-        ms.elixir = std::max(ms.elixir, std::min(100000, int(ct.tables.cards[mc.card_id].mana_cost) * ELIXIR_SCALE));
+        const int coste = std::min(100000, int(ct.tables.cards[mc.card_id].mana_cost) * ELIXIR_SCALE);
+        ms.elixir = herida ? std::min(100000, ms.elixir + coste) : std::max(ms.elixir, coste);     // la herida ya se pagó
         uint8_t vale[576]{};
         const int hueco = ms.hand.slot_of(i);
         if (hueco >= 0 && root->engine->legal_tile_mask(st, bando, hueco, vale, false, 11)) {
@@ -81,25 +161,31 @@ struct Espejo : PublicTree {
             if (cual >= 0 && mejor > 0) { x = cual % 18 * 1000 + 500; y = cual / 18 * 1000 + 500; }
         }
         const int run = st.tick;
+        if (herida) {
+            herida_de = bando;
+            herida_id = 0;
+            herida_hasta = run + 3;
+            for (int k = 0; k < st.holder.live_count; ++k) herida_id = std::max(herida_id, int(st.holder.live[k].id));
+        }
         return root->engine->queue_play(st, std::max(0, run - 20), run, bando, mc.card_id, 11, x, y) ? 0 : -4;
     }
 
     // Una carta que el rival acaba de sacar en (x, y).
-    int rival(int base, int x, int y) {
+    int rival(int base, int x, int y, bool herida) {
         if (base < 1 || base > 124 || ct.v2_card_to_table_card[base] < 0) return -1;
         const int i = reveal(base, 0);
-        return i < 0 ? -2 : poner(1, i, x, y);           // -2: ya se conocen otras 8, una lectura fue mala
+        return i < 0 ? -2 : poner(1, i, x, y, herida);           // -2: ya se conocen otras 8, una lectura fue mala
     }
 
     // Una carta mía que se ve en el tablero y el espejo no tiene. El elixir y la mano se corrigen en la mirada siguiente.
-    int mia_vista(int base, int x, int y) {
+    int mia_vista(int base, int x, int y, bool herida) {
         auto& h = root->state.match.sides[0].hand;
         const int i = int(std::find(mi_mazo, mi_mazo + 8, base) - mi_mazo);
         if (i == 8) return -1;
         if (h.slot_of(i) < 0)
             for (int k = 0; k < h.queue_size; ++k)
                 if (h.queue[k] == i) { std::swap(h.slots[0], h.queue[k]); break; }
-        return poner(0, i, x, y);
+        return poner(0, i, x, y, herida);
     }
 
     int& cuenta(int id, bool crear) {
@@ -198,11 +284,17 @@ CRSIM_V2_API void espejo_libre(Espejo* e) { delete e; }
 CRSIM_V2_API int espejo_inicio(Espejo* e, const int* mazo) { return e->inicio(mazo) ? 0 : -1; }
 CRSIM_V2_API int espejo_tick(Espejo* e) { return e->root->state.tick; }
 CRSIM_V2_API int espejo_acabada(Espejo* e) { return e->root->have_terminal; }
-CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks) { return crsim_v2_battle_step(e->root.get(), ticks); }
+CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks, int n, const int* v, const int* clase) {
+    return e->avanza(ticks, n, v, clase);
+}
 CRSIM_V2_API int espejo_mano(Espejo* e, const int* c, int sigue, int elixir) { return e->mano(c, sigue, elixir); }
 CRSIM_V2_API int espejo_mia(Espejo* e, int hueco, int casilla) { return e->mia(hueco, casilla); }
-CRSIM_V2_API int espejo_rival(Espejo* e, int base, int x, int y) { return e->rival(base, x, y); }
-CRSIM_V2_API int espejo_mia_vista(Espejo* e, int base, int x, int y) { return e->mia_vista(base, x, y); }
+CRSIM_V2_API int espejo_rival(Espejo* e, int base, int x, int y, int herida) {
+    return e->rival(base, x, y, herida);
+}
+CRSIM_V2_API int espejo_mia_vista(Espejo* e, int base, int x, int y, int herida) {
+    return e->mia_vista(base, x, y, herida);
+}
 CRSIM_V2_API void espejo_alinear(Espejo* e, int n, const int* v, const int* clase, int paciencia, int* pareja) {
     e->alinear(n, v, clase, paciencia, pareja);
 }
@@ -211,7 +303,7 @@ CRSIM_V2_API int espejo_ver(Espejo* e, uint32_t* palabras, uint32_t* efectos) {
     return e->pack(*e->root, 0, palabras, efectos);
 }
 CRSIM_V2_API void espejo_cuentas(Espejo* e, int* s) {
-    s[0] = e->borradas; s[1] = e->movidas; s[2] = e->sin_pareja;
+    s[0] = e->borradas; s[1] = e->movidas; s[2] = e->sin_pareja; s[3] = e->salvadas;
 }
 CRSIM_V2_API int espejo_tropas(const CrSimV2Tables* t) { return int(t->tables.units.size()); }
 CRSIM_V2_API int espejo_nombre(const CrSimV2Tables* t, int i, char* s, int n) {
