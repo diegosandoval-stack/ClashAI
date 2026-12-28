@@ -274,3 +274,14 @@ def test_la_pandilla_es_una_carta_y_no_dos():
     for t in (10.0, 10.2, 10.4):
         p._ver_rival(SimpleNamespace(enemies=todos), t)
     assert [F.NOMBRES[c - 1] for _, c, *_ in p.eventos] == ["goblin_gang"]
+
+
+def test_mira_un_poco_hacia_adelante_sin_mover_el_espejo(espejo):
+    assert espejo.sale(F.carta_id("knight"), 9, 24) == 0
+    espejo.avanza_hasta(espejo.tick + 40)
+    ahora, _ = (a.copy() for a in espejo.ver())
+    luego, _ = espejo.dentro_de(6)
+    assert (luego != ahora).any()
+    assert (espejo.ver()[0] == ahora).all()
+    espejo.avanza_hasta(espejo.tick + 6)
+    assert (espejo.ver()[0] == luego).mean() > 0.99

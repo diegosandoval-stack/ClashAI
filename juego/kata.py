@@ -39,6 +39,7 @@ PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el 
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
 
 
+ESPERA_TIRADA = 12    # ticks que se espera, como mucho, a que la imagen muestre que gasté el elixir
 BAJO_TIERRA = {"goblindrill", "miner"}
 NOMBRE_TROPA = {i: n for n, i in T.TIPOS.items()}
 
@@ -182,6 +183,11 @@ class Espejo:
         mal = self.lib.espejo_ver(self.ptr, _p(self.palabras, _PU), _p(self.efectos, _PU))
         return None if mal else (self.palabras, self.efectos)
 
+    def dentro_de(self, ticks):
+        """Como ``ver``, pero de aquí a unos ticks si nadie tira nada más."""
+        w, estado, ef = self.expand([[0, 0, ticks]], forecast=True, self_followup=True)
+        return (w[0], ef[0]) if len(estado) and estado[0] == 0 else self.ver()
+
     @property
     def all_revealed(self):
         """¿Se conocen ya las 8 cartas del rival? (Nombre en inglés: lo usa el buscador de CR-Kata.)"""
@@ -242,14 +248,16 @@ class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
-                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0):
+                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
+        ``futuro``: la imagen llega tarde; decide con el espejo adelantado esos ticks.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
         """
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
+        self.futuro = futuro
         self.salva = salva                                 # 0: como antes, para comparar
         self.piensa, self.limite = None, limite
         if piensa >= 2 and not VALORADOR.exists():
@@ -272,6 +280,8 @@ class PoliticaKata(PoliticaCerebro):
         self.vistos = 0
         self.ultimo_tick = -99
         self.fallos = {}
+        self.repite = None                                 # (hasta qué tick, hueco, casilla) de la carta que el espejo no aceptó
+        self.tirada = -99, 0                               # tick de mi última carta y el elixir que se veía
         self.pensadas = self.cambiadas = 0
         self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
         self.vivas = {}                                    # (tropa, mía) -> último tick en que el espejo la tenía viva
@@ -303,14 +313,23 @@ class PoliticaKata(PoliticaCerebro):
             self._mete(cid, 0, x, y, tick)
         self.vistos = len(self.eventos)
         cartas = [F.carta_id(c.name) if c else 0 for c in state.cards]
-        e.mano(cartas[1:], cartas[0], int(state.elixir))
+        if self.repite and not e.mia(*self.repite[1:]):
+            self.repite = None
+        elif self.repite and tick > self.repite[0]:
+            self.repite = None
+            self.fallos["mia"] = self.fallos.get("mia", 0) + 1
+        # La imagen llega tarde: hasta que baje el elixir de lo que acabo de tirar, la mano y el elixir que muestra son viejos.
+        vieja = bool(self.salva) and tick - self.tirada[0] < ESPERA_TIRADA and int(state.elixir) >= self.tirada[1]
+        if not vieja:
+            self.tirada = -99, 0
+            e.mano(cartas[1:], cartas[0], int(state.elixir))
         e.torres(vidas)
         self.vivas.update(((int(self.k.tablas.clases[u]), m), tick) for u, m, *_ in e.lista().tolist())
         self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia), tick)
-        if tick - self.ultimo_tick < self.cada:
+        if vieja or tick - self.ultimo_tick < self.cada:
             return None
         self.ultimo_tick = tick
-        visto = e.ver() if e.vive else None
+        visto = (e.dentro_de(self.futuro) if self.futuro else e.ver()) if e.vive else None
         if visto is None:                                  # el espejo se perdió: defiende el bot de reglas
             self.fallos["ciego"] = self.fallos.get("ciego", 0) + 1
             return self.reglas.choose(state)
@@ -343,11 +362,12 @@ class PoliticaKata(PoliticaCerebro):
             except Exception as error:                     # tira la primera idea antes que quedarse sin jugar
                 self.fallos["pensar"] = self.fallos.get("pensar", 0) + 1
                 self.ultimo_error = f"{type(error).__name__}: {error}"
-        if e.mia(hueco - 1, casilla):
-            self.fallos["mia"] = self.fallos.get("mia", 0) + 1
+        if e.mia(hueco - 1, casilla):                      # al decidir mirando adelante puede faltarle un instante de elixir
+            self.repite = tick + 6, hueco - 1, casilla
         cid = self.k.tablas.carta_mia[self._carta(w, hueco - 1)]
         self.metida[FAMILIA.get(cid, cid), 1] = tick + 21       # sale dentro de ~1 s
         self.jugadas += 1
+        self.tirada = tick, int(state.elixir)
         return Play(donde[hueco - 1], casilla % F.W, casilla // F.W)
 
     def _pensar(self, w, ef, z, casillas, legal, celdas, idea):
