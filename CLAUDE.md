@@ -7,6 +7,9 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 
 Fase actual: **fase 3** (plan aprobado; fase 2 superada en el simulador el 28-12-2026). Actualizar al cambiar de fase.
 La fase 1 espera: el dueño aún no tiene ni la cuenta de prueba ni el emulador, así que las amistosas quedan para después.
+**Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** El cerebro es el de
+CR-Kata-v2 (MIT) y nuestro trabajo es el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación.
+Nuestra red `Vidente` queda como plan B.
 Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 
@@ -38,7 +41,8 @@ Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 | --- | --- |
 | `bot/` | Comandos de Discord |
 | `juego/` | Ver y tocar la pantalla; puente entre la visión y la red |
-| `cerebro/` | La red y lo que recibe. El mismo código al entrenar y al jugar |
+| `espejo/` | C++: partida paralela en el simulador de CR-Kata, corregida con lo que se ve. Su red mira ese tablero |
+| `cerebro/` | La red propia (plan B) y lo que recibe. El mismo código al entrenar y al jugar |
 | `modelo/` | Red entrenada que se instala en el PC, con sus cifras en el `.json` |
 | `entrenamiento/` | Preparar datos y entrenar (nube) |
 | `simulador/` | Jugar en RoyaleSim con el mismo código del PC (nube). `mazos.json`: mazos propios y rivales |
@@ -62,7 +66,15 @@ uv pip install -p .venv/bin/python -r requirements.txt pytest royalesim==0.1.75 
 .venv/bin/python -m evaluacion.comparar fase2 prototipo --rivales todos --partidas 50   # ~85 s
 ```
 
-Fase 3 y 4, en orden (todo se puede cortar y seguir). Los datos van en `datos/`, fuera de git: si la nube se borra, se
+Cerebro de CR-Kata (fuera de git, en `KATA`, por defecto `/home/user/chen-006/cr-kata-v2`):
+
+```
+git clone https://github.com/chen-006/CR-Kata-v2 $KATA        # y sus redes de "Releases" en $KATA/weights
+sh espejo/construir.sh $KATA                                  # 40 s, con clang++-18: g++ 13 y 14 se rompen
+.venv/bin/python -m evaluacion.comparar kata fase2 --partidas 60 --semilla 5000          # unos 7 s por partida
+```
+
+Plan B, la red propia, en orden (todo se puede cortar y seguir). Los datos van en `datos/`, fuera de git: si la nube se borra, se
 bajan y se preparan de nuevo.
 
 ```

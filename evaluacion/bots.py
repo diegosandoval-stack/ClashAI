@@ -10,6 +10,7 @@ from clashroyalebuildabot.bot.policy import ScoringPolicy
 
 from cerebro.vidente import cargar
 from juego.defensa import Defensa
+from juego.kata import PoliticaKata
 from juego.politica import PoliticaCerebro, cargar_cerebro
 from juego.vidente import PoliticaVidente
 
@@ -27,6 +28,10 @@ def fase2(mazo, reloj, **ajustes):
 
 def vidente(mazo, reloj, red_de="modelo/vidente.pt", defensa=0, **ajustes):
     return PoliticaVidente(mazo, red=red(red_de), reloj=reloj, reglas=Defensa() if defensa else None, **ajustes)
+
+
+def kata(mazo, reloj, **ajustes):
+    return PoliticaKata(mazo, reloj=reloj, **{k: int(v) for k, v in ajustes.items()})
 
 
 class _Azar:
@@ -54,4 +59,4 @@ def crear(nombre: str):
     return functools.partial(BOTS[base], **ajustes) if ajustes else BOTS[base]
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "azar": azar}

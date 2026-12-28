@@ -1,0 +1,285 @@
+"""El bot con el cerebro de CR-Kata-v2 (github.com/chen-006/CR-Kata-v2, licencia MIT; su simulador, Apache-2.0).
+
+Su red necesita datos que la pantalla no da: vida de cada tropa, proyectiles, hacia dónde va cada una. Por eso se lleva en
+paralelo una partida en su simulador, el ESPEJO (``espejo/``): se le meten mis jugadas y las que se ven del rival, y se
+corrige con lo que se ve. La red mira el espejo.
+
+``KATA`` es la carpeta de CR-Kata-v2, con sus redes en ``weights/``.
+"""
+from __future__ import annotations
+
+import ctypes as C
+import functools
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+from clashroyalebuildabot.bot.plays import Play, tiles_for
+from clashroyalebuildabot.game import game_data
+
+from cerebro import features as F
+from cerebro import tablero as T
+from juego.defensa import Defensa
+from juego.politica import CRIA_ESQUELETOS, TROPA_A_CARTA, PoliticaCerebro
+
+KATA = Path(os.environ.get("KATA", "/home/user/chen-006/cr-kata-v2"))
+BIBLIOTECA = Path(__file__).resolve().parents[1] / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
+TICKS_S = 20
+PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
+_PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
+
+
+NOMBRE_TROPA = {i: n for n, i in T.TIPOS.items()}
+
+
+def _sueltas() -> set[int]:
+    """Tropas cuya carta saca una sola: dos a la vista son dos cartas."""
+    una = set()
+    for tropa, cid in TROPA_A_CARTA.items():
+        c = game_data.data()["cards"].get(F.NOMBRES[cid - 1])
+        if c and [q.get("count") or 1 for q in c.get("summons") or []] == [1]:
+            una |= {i for i, n in NOMBRE_TROPA.items() if F.normal(n) == tropa}
+    return una
+
+
+SUELTAS = _sueltas()
+
+
+def _p(a, tipo):
+    return a.ctypes.data_as(tipo)
+
+
+class Tablas:
+    """Datos de cartas del simulador de CR-Kata y cómo se llaman aquí. Una por proceso."""
+
+    def __init__(self):
+        lib = self.lib = C.CDLL(str(BIBLIOTECA))
+        for nombre, sale, *entra in (
+                ("crsim_v2_tables_load", C.c_void_p, C.c_char_p, _PI, _PI, _PI),
+                ("espejo_crear", C.c_void_p, C.c_void_p), ("espejo_libre", None, C.c_void_p),
+                ("espejo_inicio", C.c_int, C.c_void_p, _PI), ("espejo_tick", C.c_int, C.c_void_p),
+                ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int),
+                ("espejo_mano", C.c_int, C.c_void_p, _PI, C.c_int, C.c_int),
+                ("espejo_mia", C.c_int, C.c_void_p, C.c_int, C.c_int),
+                ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int),
+                ("espejo_mia_vista", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int),
+                ("espejo_alinear", None, C.c_void_p, C.c_int, _PI, _PI, C.c_int, _PI),
+                ("espejo_torres", None, C.c_void_p, _PF), ("espejo_ver", C.c_int, C.c_void_p, _PU, _PU),
+                ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
+                ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
+                ("espejo_lista", C.c_int, C.c_void_p, _PI, C.c_int)):
+            fn = getattr(lib, nombre)
+            fn.restype, fn.argtypes = sale, entra
+        v = json.loads((KATA / "runtime" / "card_vocab_v4.json").read_text(encoding="utf-8"))
+        self.ptr = lib.crsim_v2_tables_load(
+            str(KATA / "sim" / "build" / f"tables_{v['table_version']}.bin").encode(),
+            (C.c_int * 256)(*v["v2_card_to_table_card"]), (C.c_int * 35)(*v["v2_ability_to_table"]),
+            (C.c_int * 4)(*v["v2_tower_to_support"]))
+        if not self.ptr:
+            raise RuntimeError("no se pudieron abrir las tablas de CR-Kata")
+        # carta: mi número <-> el suyo
+        from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA
+        self.carta = {}
+        for nombre, c in game_data.data()["cards"].items():
+            suya = v["name_to_v2_card"].get(CARTA_A_MOTOR.get(nombre, c.get("game_name")))
+            if suya and suya <= 124 and F.carta_id(nombre):
+                self.carta[F.carta_id(nombre)] = suya
+        self.carta_mia = {s: m for m, s in self.carta.items()}
+        # tropa: la suya -> la clase con la que la reconoce la visión
+        por_motor = {u["game_name"]: n for n, u in game_data.data()["units"].items() if u["game_name"]}
+        por_motor.update(MOTOR_A_TROPA)
+        nombre = C.create_string_buffer(80)
+        self.nombres, clases = [], []
+        for i in range(lib.espejo_tropas(self.ptr)):
+            lib.espejo_nombre(self.ptr, i, nombre, 80)
+            self.nombres.append(nombre.value.decode())
+            clases.append(T.TIPOS.get(por_motor.get(self.nombres[-1].split("_EV1")[0]), -1))
+        self.clases = np.array(clases, np.int32)
+
+
+class Espejo:
+    def __init__(self, tablas: Tablas, mazo: list[int]):
+        """``mazo``: mis 8 cartas, con mis números."""
+        self.t, self.lib = tablas, tablas.lib
+        self.ptr = self.lib.espejo_crear(tablas.ptr)
+        if self.lib.espejo_inicio(self.ptr, (C.c_int * 8)(*(tablas.carta[c] for c in mazo))):
+            raise RuntimeError("el espejo no acepta el mazo")
+        self.palabras, self.efectos = self._alineado(3712), self._alineado(4 * 576 * 4).reshape(4, 576, 4)
+
+    @staticmethod
+    def _alineado(n):
+        bruto = np.zeros(4 * n + 63, np.uint8)
+        i = -bruto.ctypes.data % 64
+        return bruto[i:i + 4 * n].view(np.uint32)
+
+    def __del__(self):
+        if getattr(self, "ptr", None):
+            self.lib.espejo_libre(self.ptr)
+
+    @property
+    def tick(self):
+        return self.lib.espejo_tick(self.ptr)
+
+    @property
+    def vive(self):
+        return not self.lib.espejo_acabada(self.ptr)
+
+    def avanza_hasta(self, tick):
+        if (n := tick - self.tick) > 0:
+            self.lib.espejo_avanza(self.ptr, n)
+
+    def mano(self, cartas, sigue, elixir):
+        c = self.t.carta
+        return self.lib.espejo_mano(self.ptr, (C.c_int * 4)(*(c.get(x, 0) for x in cartas)), c.get(sigue, 0), elixir)
+
+    def mia(self, hueco, casilla):
+        return self.lib.espejo_mia(self.ptr, hueco, casilla)
+
+    def sale(self, carta, x, y, mia=False):
+        """Una carta que ya está en el tablero."""
+        fn = self.lib.espejo_mia_vista if mia else self.lib.espejo_rival
+        return fn(self.ptr, self.t.carta.get(carta, 0), x * 1000 + 500, y * 1000 + 500)
+
+    def alinear(self, aliadas, enemigas, paciencia=PACIENCIA):
+        filas = [(T.TIPOS[d.unit.name], mia, d.position.tile_x * 1000 + 500, d.position.tile_y * 1000 + 500)
+                 for mia, lista in ((1, aliadas), (0, enemigas)) for d in lista if d.unit.name in T.TIPOS]
+        v = np.array(filas, np.int32).reshape(-1, 4)
+        pareja = np.zeros(len(v) + 1, np.int32)
+        self.lib.espejo_alinear(self.ptr, len(v), _p(v, _PI), _p(self.t.clases, _PI), paciencia, _p(pareja, _PI))
+        return v, pareja[:-1].astype(bool)
+
+    def torres(self, vidas):
+        """Orden de ``Torres.leer``: suya izq., suya der., mía izq., mía der., rey suyo, rey mío."""
+        si, sd, mi, md, sr, mr = vidas
+        self.lib.espejo_torres(self.ptr, (C.c_float * 6)(mi, md, mr, si, sd, sr))
+
+    def ver(self):
+        mal = self.lib.espejo_ver(self.ptr, _p(self.palabras, _PU), _p(self.efectos, _PU))
+        return None if mal else (self.palabras, self.efectos)
+
+    def lista(self):
+        s = np.zeros((128, 5), np.int32)
+        return s[:self.lib.espejo_lista(self.ptr, _p(s, _PI), 128)]
+
+    def cuentas(self):
+        """Correcciones hechas: tropas borradas, recolocadas y vistas que el espejo no tenía."""
+        s = np.zeros(3, np.int32)
+        self.lib.espejo_cuentas(self.ptr, _p(s, _PI))
+        return s
+
+
+class Kata:
+    """La red, su forma de decidir y las tablas. Pesa 76 MB: una por proceso."""
+
+    def __init__(self):
+        if str(KATA) not in sys.path:
+            sys.path.insert(0, str(KATA))
+        from runtime.apex18m_decision import Settings, _public, choose
+        from runtime.apex18m_torch import Apex18MActor, init_seat_rng
+        meta = json.loads((KATA / "weights" / "decision.json").read_text())
+        self.red = Apex18MActor(KATA / "weights" / meta["actor"], device="cpu")
+        self.ajustes, self.publico, self.elige, self.semilla = Settings(**meta["settings"]), _public, choose, init_seat_rng
+        self.tablas = Tablas()
+
+
+kata = functools.cache(Kata)
+
+
+class PoliticaKata(PoliticaCerebro):
+    """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
+
+    def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5):
+        self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
+        super().__init__(mazo, cerebro=object(), reglas=Defensa(), **({"reloj": reloj} if reloj else {}))
+
+    def _nueva_partida(self):
+        super()._nueva_partida()
+        self.azar = self.k.semilla(self.semilla, 0)
+        self.torres = T.Torres()
+        self.espejo = None
+        self.vistos = 0
+        self.ultimo_tick = -99
+        self.fallos = {}
+        self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
+        self.metida = {}                                   # (carta, mía) -> tick en que se metió en el espejo
+
+    def choose(self, state) -> Play | None:
+        t = self.segundo_de_partida(state)
+        tick = round(t * TICKS_S)
+        if self.espejo is None:
+            self.espejo = Espejo(self.k.tablas, self.mazo)
+        e = self.espejo
+        e.avanza_hasta(tick)
+        self._ver_rival(state, t)
+        for _, cid, _, x, y in self.eventos[self.vistos:]:
+            self._mete(cid, 0, x, y, tick)
+        self.vistos = len(self.eventos)
+        cartas = [F.carta_id(c.name) if c else 0 for c in state.cards]
+        e.mano(cartas[1:], cartas[0], int(state.elixir))
+        e.torres(self.torres.leer(state.towers))
+        self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia), tick)
+        if tick - self.ultimo_tick < self.cada:
+            return None
+        self.ultimo_tick = tick
+        visto = e.ver() if e.vive else None
+        if visto is None:                                  # el espejo se perdió: defiende el bot de reglas
+            self.fallos["ciego"] = self.fallos.get("ciego", 0) + 1
+            return self.reglas.choose(state)
+        w, ef = visto
+        legal, celdas = self.k.publico(w, ef)
+        legal, celdas = legal.copy(), celdas.copy()
+        legal[4:] = False                                  # habilidades: el puente aún no las pulsa
+        donde = {}
+        for h in range(4):
+            cid = self.k.tablas.carta_mia.get(self._carta(w, h), 0)
+            if not legal[h] or cid not in cartas[1:]:
+                legal[h] = False
+                continue
+            donde[h] = i = cartas[1:].index(cid)
+            permitidas = np.zeros(576, bool)
+            if i in state.ready:
+                for x, y in tiles_for(state.cards[i + 1], state):
+                    permitidas[y * F.W + x] = True
+            celdas[h] &= permitidas
+            legal[h] = celdas[h].any()
+        if not legal.any():
+            return None
+        z, casillas = self.k.red.forward_batch(w[None], ef[None])
+        hueco, casilla, self.azar = self.k.elige(w, ef, z[0], casillas[0], legal, celdas, self.azar, self.k.ajustes)
+        if not hueco:
+            return None
+        if e.mia(hueco - 1, casilla):
+            self.fallos["mia"] = self.fallos.get("mia", 0) + 1
+        self.metida[self.k.tablas.carta_mia[self._carta(w, hueco - 1)], 1] = tick + 21       # sale dentro de ~1 s
+        self.jugadas += 1
+        return Play(donde[hueco - 1], casilla % F.W, casilla // F.W)
+
+    def _mete(self, cid, mia, x, y, tick):
+        self.metida[cid, mia] = tick
+        if r := self.espejo.sale(cid, x, y, mia):
+            self.fallos[r] = self.fallos.get(r, 0) + 1
+
+    def _recupera(self, vistas, pareja, tick):
+        """Una tropa que se ve y el espejo no tiene es una jugada que se escapó: se mete ahora."""
+        solas, con = {}, set()
+        for (clase, mia, x, y), ok in zip(vistas.tolist(), pareja):
+            con.add((clase, mia)) if ok else solas.setdefault((clase, mia), (x // 1000, y // 1000))
+        # Si el espejo tiene parte del grupo, no se mete la carta entera otra vez.
+        self.huerfanas = {k: self.huerfanas.get(k, 0) + 1 for k in solas if k not in con or k[0] in SUELTAS}
+        for (clase, mia), veces in self.huerfanas.items():
+            nombre = F.normal(NOMBRE_TROPA[clase])
+            cid = TROPA_A_CARTA.get(nombre)
+            if veces < 2 or not cid or tick - self.metida.get((cid, mia), -99) < TICKS_S:
+                continue
+            if nombre == "skeleton" and any(F.normal(NOMBRE_TROPA[c]) in CRIA_ESQUELETOS for c, m in con if m == mia):
+                continue                                   # los pone su cría, no una carta
+            self._mete(cid, mia, *solas[clase, mia], tick)
+            self.fallos["recuperada"] = self.fallos.get("recuperada", 0) + 1
+
+    @staticmethod
+    def _carta(w, h):
+        """Número (suyo) de la carta en el hueco ``h``: columna 22 de su fila, en BF16."""
+        medio = np.uint32((int(w[384 + 32 * (h + 1) + 11]) & 0xffff) << 16)
+        return round(float(medio.view(np.float32)) * 256)

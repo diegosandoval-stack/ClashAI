@@ -22,6 +22,8 @@ from clashroyalebuildabot.game.timer import Timer
 from clashroyalebuildabot.game.towers import Tower, Towers
 from clashroyalebuildabot.game.units import Position, UnitDetection, Units
 
+from simulador.nombres import CARTA_A_MOTOR, MOTOR_A_TROPA
+
 CASILLA = 18_000
 TICKS_S = 20
 MIRADA = 4                # ticks entre miradas: 5 por segundo
@@ -29,21 +31,6 @@ RETRASO = 21              # lo que tarda un toque en hacer efecto, según Royale
 ELIXIR_INICIAL = 6000
 FIN = 300 * TICKS_S
 TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
-
-# Cartas y tropas cuyo nombre interno no sale en los datos del framework.
-CARTA_A_MOTOR = {"three_musketeers": "ThreeMusketeers"}
-MOTOR_A_TROPA = {
-    "Berserker": "berserker", "BossBandit": "boss_bandit", "MovingCannon": "cannon_cart", "BrokenCannon": "cannon_cart",
-    "Furnace_rework": "furnace", "GoblinHut_Rework": "goblin_hut", "GiantBuffer": "rune_giant",
-    "SuspiciousBush": "suspicious_bush", "GoblinDemolisher": "goblin_demolisher", "GoblinMachine": "goblin_machine",
-    "GoblinDemolisher_kamikaze_form": "goblin_demolisher", "Goblin_Stab": "goblin", "BarrelGoblin": "goblin",
-    "BushGoblin": "goblin", "SpearGoblinGiant": "spear_goblin", "Graveyard_rework_Skeleton": "skeleton",
-    "SkeletonKingSkeleton": "skeleton", "DeliveryRecruit": "royal_recruit", "goblinstein": "goblinstein",
-    "goblinstein_doctor": "goblinstein_doctor", "MergeMaiden_Normal": "spirit_empress",
-    "MergeMaiden_Mounted": "spirit_empress_mounted", "PhoenixNoRespawn": "phoenix_small",
-    "ThreeMusketeer_Rework_Character_1": "musketeer", "ThreeMusketeer_Rework_Character_2": "musketeer",
-    "ThreeMusketeer_Rework_Character_3": "musketeer",
-}
 
 
 class Motor:
