@@ -99,20 +99,32 @@ if ($SinEncender) { exit 0 }
 
 # La clave de Discord se escribe aqui y solo se guarda en este PC.
 $env_ = Join-Path $Carpeta '.env'
-if (-not (Test-Path $env_)) {
+function Pedir-Datos {
     Write-Host "`nAhora los 3 datos de Discord. Se guardan solo en este PC. No se los mandes a nadie." -ForegroundColor Cyan
-    $oculto = Read-Host 'Pega el token del bot (no se vera al pegarlo) y pulsa Enter' -AsSecureString
-    $token = (New-Object Net.NetworkCredential('', $oculto)).Password.Trim()
-    $dueno = (Read-Host 'Pega tu ID de usuario').Trim()
-    $servidor = (Read-Host 'Pega el ID de tu servidor').Trim()
-    if ($token.Length -lt 50 -or $dueno -notmatch '^\d{15,21}$' -or $servidor -notmatch '^\d{15,21}$') {
-        Parar 'Alguno de los datos no parece correcto y no guarde nada. Vuelve a ejecutarlo y pegalos otra vez.'
+    Write-Host 'El token sale en la seccion Bot, con el boton Reset Token. No es el Client Secret, ni la Public Key, ni el Application ID.'
+    while ($true) {
+        $oculto = Read-Host 'Pega el token (veras asteriscos) y pulsa Enter' -AsSecureString
+        $token = (New-Object Net.NetworkCredential('', $oculto)).Password -replace '[^A-Za-z0-9_.-]', ''
+        if ($token -match '^[\w-]{20,}\.[\w-]{5,}\.[\w-]{25,}$') { break }
+        Write-Host 'Eso no es un token de bot: tiene tres partes separadas por puntos. Copialo otra vez con el boton Copy.' -ForegroundColor Yellow
     }
-    [IO.File]::WriteAllText($env_, "DISCORD_TOKEN=$token`nDISCORD_DUENO_ID=$dueno`nDISCORD_SERVIDOR_ID=$servidor`n")
+    $ids = @()
+    foreach ($que in 'tu ID de usuario', 'el ID de tu servidor') {
+        do { $id = (Read-Host "Pega $que (solo numeros)").Trim() } until ($id -match '^\d{15,21}$')
+        $ids += $id
+    }
+    [IO.File]::WriteAllText($env_, "DISCORD_TOKEN=$token`nDISCORD_DUENO_ID=$($ids[0])`nDISCORD_SERVIDOR_ID=$($ids[1])`n")
 }
-Write-Host "`nBot encendido. Deja esta ventana abierta y escribe /captura en tu Discord." -ForegroundColor Green
+if (-not (Test-Path $env_)) { Pedir-Datos }
 while ($true) {
+    Write-Host "`nEnciendo el bot. Deja esta ventana abierta y escribe /captura en tu Discord." -ForegroundColor Green
     & $python -m bot.discord_bot
+    if ($LASTEXITCODE -eq 3) {
+        Write-Host 'Discord no acepto el token. Pulsa Reset Token otra vez, copia el nuevo y pegalo aqui.' -ForegroundColor Yellow
+        Remove-Item $env_
+        Pedir-Datos
+        continue
+    }
     Write-Host 'El bot se cerro. Lo enciendo otra vez en 30 segundos (cierra la ventana para parar).' -ForegroundColor Yellow
     Start-Sleep 30
 }

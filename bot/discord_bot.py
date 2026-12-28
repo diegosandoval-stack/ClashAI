@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import io
 import os
+import re
 from pathlib import Path
 
 import discord
@@ -17,6 +18,7 @@ from juego.adb import Adb
 from juego.motor import Motor
 
 RAIZ = Path(__file__).resolve().parents[1]
+TOKEN_MALO = 3        # con este código, bot.ps1 vuelve a pedir los datos
 
 
 def leer_env(ruta: Path) -> None:
@@ -25,6 +27,11 @@ def leer_env(ruta: Path) -> None:
             clave, sep, valor = linea.partition("=")
             if sep and not clave.lstrip().startswith("#"):
                 os.environ.setdefault(clave.strip(), valor.strip().strip('"'))
+
+
+def limpio(token: str) -> str:
+    """Al pegar en la ventana de Windows se cuelan caracteres invisibles."""
+    return re.sub(r"[^A-Za-z0-9_.-]", "", token)
 
 
 def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
@@ -123,7 +130,13 @@ def main():
     motor = Motor(ajustes["mazo"], serial)
     cliente = crear(int(os.environ["DISCORD_DUENO_ID"]), int(os.environ["DISCORD_SERVIDOR_ID"]), motor, Adb(serial))
     try:
-        cliente.run(os.environ["DISCORD_TOKEN"])
+        cliente.run(limpio(os.environ["DISCORD_TOKEN"]))
+    except discord.LoginFailure:
+        print("Discord no acepta el token.")
+        raise SystemExit(TOKEN_MALO) from None
+    except discord.Forbidden:
+        print("El bot no está en ese servidor: ábrele el enlace de invitación, o revisa el ID del servidor.")
+        raise SystemExit(1) from None
     finally:
         motor.apagar()
 

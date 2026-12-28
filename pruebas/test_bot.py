@@ -218,3 +218,34 @@ def test_con_tropas_en_mi_lado_defienden_las_reglas():
     jugada = p.choose(s)
     check(s, jugada)
     assert jugada.tile_y <= 14 and p.pendiente is not None
+
+
+def test_un_token_malo_avisa_con_su_codigo(monkeypatch):
+    import discord
+
+    from bot import discord_bot as D
+
+    class Cliente:
+        def run(self, token):
+            raise discord.LoginFailure("no")
+
+    class Apagado:
+        def __init__(self, *a):
+            pass
+
+        def apagar(self):
+            pass
+
+    for k, v in (("DISCORD_TOKEN", "x"), ("DISCORD_DUENO_ID", "1"), ("DISCORD_SERVIDOR_ID", "2")):
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(D, "crear", lambda *a: Cliente())
+    monkeypatch.setattr(D, "Motor", Apagado)
+    monkeypatch.setattr(D, "Adb", Apagado)
+    with pytest.raises(SystemExit) as e:
+        D.main()
+    assert e.value.code == D.TOKEN_MALO == 3
+
+
+def test_el_token_se_limpia_de_caracteres_invisibles():
+    from bot.discord_bot import limpio
+    assert limpio("\x16abc.DE-f.g_1\u200b\ufeff ") == "abc.DE-f.g_1"

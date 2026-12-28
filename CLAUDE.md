@@ -93,8 +93,8 @@ Ajustar con semillas 5000 y medir el resultado final con semillas que no se haya
 
 Bot en el PC del dueño: `bot.ps1` (raíz), en `C:\ClashAI`. Cada vez que se ejecuta baja el código de esta rama, así que para cambiarle
 algo (el mazo de `ajustes.yaml`, por ejemplo) basta con subirlo aquí. `.env` y la red no se tocan. `kata/` trae lo mínimo de CR-Kata;
-`espejo/espejo.dll` se compila aquí: mismas opciones que `construir.sh` con `--target=x86_64-w64-mingw32`, enlazando con `-shared -static`,
-y hay que rehacerla si cambia `espejo.cpp`. No se ha podido ejecutar en Windows desde la nube (Wine no arranca).
+`espejo/espejo.dll` se compila aquí con `espejo/construir_windows.sh`, y hay que rehacerla si cambia `espejo.cpp`. Probada con Wine: da
+exactamente lo mismo que la de Linux. Wine solo arranca con el entorno vacío (`env -i`), y PyTorch no funciona en él.
 
 Android en el PC del dueño: `emulador.ps1` (raíz) baja 2 GB, crea el teléfono y lo abre; repetirlo continúa o solo abre. Se probó en la
 nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligatorio: el lector de pantalla del framework lo exige.
