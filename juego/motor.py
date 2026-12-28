@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 import time
 
+import numpy as np
 from loguru import logger
 
 from juego import mazo as M
@@ -146,6 +147,7 @@ class Motor:
         extra = f", elixir {obs.state.elixir}" if obs and obs.state.cards else ""
         return f"Encendido. Pantalla: {pantalla}{extra}. Cartas jugadas: {self.politica.jugadas}." + (
             f" Fallos al decidir: {self.politica.fallos['error']} ({self.politica.ultimo_error})."
-            if self.politica.fallos.get("error") else "") + mazo + (
+            if self.politica.fallos.get("error") else "") + (
+            f" Retraso de la pantalla: {np.median(self.politica.retrasos) / 20:.1f} s." if len(self.politica.retrasos) >= 3 else "") + mazo + (
             f"\nOJO: en la mano veo {', '.join(ajenas)}, que no está en ese mazo. Al acabar la partida me lo aprendo."
             if (ajenas := self.ojo.ajenas()) else "")

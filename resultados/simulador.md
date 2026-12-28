@@ -92,9 +92,12 @@ Todo con Hog 2.6 y `--formas`.
 
 - **Suponer evoluciones cuando el bot piensa** (`kata:piensa=8` contra `kata:piensa=8,adivina=0`, semilla 35000): 32-48, 40 % [30-51]. Sin
   pensar era empate; pensando apunta a que estorba. **Apagado** (`adivina=0` por defecto). `adivina=0` quita también las evoluciones mías;
-  `adivina=2` deja solo las mías, sin medir.
+  `adivina=2` deja solo las mías: 56-44, 56 % [46-65] (semilla 38000), sin diferencia segura.
+  Sigue en 0.
 - **Decidir con el espejo adelantado** (`futuro=8`, imagen con 0,4 s de retraso en los dos, semilla 21000, sin pensar): 57-23, 71 % [61-80].
-  Falta medirlo junto con pensar, y sin retraso, antes de encenderlo.
+  Junto con pensar (`piensa=8` en los dos, 100 partidas): con 0,4 s de retraso 71-29, 71 % [61-79] (semilla 36000); **sin retraso**
+  44-56, 44 % [35-54] (semilla 37000): ahí puede estorbar. No conviene un número fijo: con `futuro=-1` el bot mide el retraso él solo
+  (lo que pasa entre tirar una carta y ver bajar el elixir) y adelanta eso. En el simulador mide 0 y 8 ticks, los exactos. Se está midiendo.
 - **La versión que piensa contra los 8 mazos populares** (contra `fase2`, semilla 520000, 15 por mazo): 116-4, 96,7 % [92-99]. Siete mazos
   15-0; Excavadora 11-4.
 - **Decidir cada 4 ticks** (`cada=4`, semilla 23000, sin pensar): 45-35. Con las 80 de antes, 89-71, 55,6 % [48-63]: sigue sin bastar.

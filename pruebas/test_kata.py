@@ -438,3 +438,26 @@ def test_los_duendes_que_dispara_el_mortero_no_son_un_barril():
     assert cartas_vistas(uno_a_uno) == ["mortar"]
     barril = [("GOBLIN", 5, 7), ("GOBLIN", 3, 8), ("GOBLIN", 4, 8)]
     assert cartas_vistas([(10 + i / 5, [mortero]) for i in range(5)] + [(11 + i / 5, [mortero, *barril]) for i in range(3)]) == ["mortar", "goblin_barrel"]
+
+
+@pytest.mark.parametrize("tarde", [0, 2])
+def test_mide_solo_el_retraso_de_la_imagen(tarde):
+    from evaluacion.comparar import MAZOS
+    from simulador.partida import MIRADA, Motor, jugar
+    bots = []
+
+    def crear(mazo, reloj):
+        bots.append(K.PoliticaKata(mazo, reloj=reloj, futuro=-1))
+        return bots[-1]
+    jugar(Motor(0, 0, 0, tarde), [crear, crear], [MAZOS["hog_26"]] * 2, 5)
+    assert not bots[0].fallos.get("error"), bots[0].ultimo_error
+    assert len(bots[0].retrasos) >= 3
+    assert bots[0].adelanto == tarde * MIRADA
+
+
+def test_un_toque_que_no_llega_no_cuenta_como_retraso():
+    p = K.PoliticaKata(HOG, reloj=lambda: 0, futuro=-1)
+    p.midiendo = 100, 5, 0
+    for tick in range(104, 140, 4):
+        p._mide(tick, 6)
+    assert p.midiendo is None and not p.retrasos and p.adelanto == 0
