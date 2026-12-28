@@ -40,6 +40,31 @@ velocidad, no acierto. Sigue sin probarse con el juego real.
 - Paquetes hermanos, todos MIT: `royalegym` (entorno y comparador con margen de error), `royaleimitate` (convierte
   IL_Replay en ejemplos **con el tablero**) y `royalelearn` (autojuego). Nos ahorran escribir esas piezas.
 
+## ¿Alguien ya lo hizo? (búsqueda del 28-12-2026)
+
+**El producto completo, no:** nadie publica algo que se instale y juegue amistosas contra ti desde Discord. **El cerebro,
+seguramente sí:** hay redes ya entrenadas, con licencia libre, hechas con mucha más potencia que la nuestra. Todo lo de esta
+tabla es lo que dicen sus autores; aquí no se ha comprobado nada todavía.
+
+| Proyecto | Licencia | Qué publica | Hasta dónde dice llegar |
+| --- | --- | --- | --- |
+| [CR-Kata-v2](https://github.com/chen-006/CR-Kata-v2) (20-12-2026) | MIT; simulador Apache-2.0 | Red (76 MB), simulador y buscador de jugadas; cualquier mazo; funciona sin tarjeta gráfica | 437 de 512 contra 8 bots: 60-4 a FirstLight, 57-7 a RoyaleFish. Nada contra personas |
+| [FirstLight CR](https://github.com/Jaasssoooonnnnn/FirstLight_CR) | Apache-2.0 | 5 redes, 2 de ellas de Hog 2.6 | Su autor dice haber llegado al Salón de la Fama con la de Hog 2.6. Supercell lo define como estar entre los 1.000 mejores |
+| [RoyaleFish](https://github.com/fabiospalla9-tech/RoyaleFish) | Apache-2.0 | Redes de Hog 2.6 y de otros mazos | Solo contra bots. **Su autor pide que no se use en el juego real en ninguna cuenta** |
+| [Hasty-CR](https://github.com/hastylmao/Hasty-CR) | MIT | Código de Hog 2.6, sin red | 87 % contra un bot; 93 % con buscador |
+| [CrownZero](https://github.com/anishhchitnis/crownzero) | no indica | Lee la pantalla con el mismo framework que nosotros y juega Hog 2.6 | Unas pocas partidas reales sueltas, ganadas y perdidas |
+| [KataCR](https://github.com/wty-yy/KataCR) (2024) | MIT | Visión y red | 12 seguidas a la máquina del juego |
+
+Lo que falta en todos es justo lo que nosotros ya empezamos: el **puente** desde la pantalla. Estas redes esperan datos exactos
+(vida de cada tropa, hacia dónde va, proyectiles) y la visión solo da qué tropa es y dónde está. Idea para probar: llevar en
+paralelo una partida en el simulador, metiendo las jugadas que se van viendo, y que la red mire ese tablero.
+
+Al usar una de estas redes, conservar su licencia y su NOTICE. FirstLight y RoyaleFish leen el tablero de un cliente de servidor
+privado (Null's Royale): esa parte no se usa. Tampoco leer la memoria del juego real.
+
+IL_Replay es, según RoyaleFish, de "high-ladder" (jugadores de arriba); el conjunto original no lo dice. RoyaleFish cita otro más
+nuevo, de noviembre de 2026: `A1A2CV3/IL_Replay_1115` (156.160 partidas; sin revisar).
+
 ## vegetableleaf/clashai
 
 - Sin licencia: solo se leyó. No se copia código.
