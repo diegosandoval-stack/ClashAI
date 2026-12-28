@@ -141,6 +141,8 @@ nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligator
 - La Excavadora y el Minero solo se ven al asomar: el espejo los lleva entonces a su sitio, sin repetir el viaje. Las crías (duendes de la
   Excavadora, esqueletos del Barril) siguen siendo crías aunque muera la madre. El Mortero evolucionado dispara duendes de uno en uno.
 - El cerebro se entrenó para decidir cada 5 ticks (0,25 s). En el simulador se mira cada 4, así que `cada=5` decide cada 8.
+- El cerebro casi nunca tira el Cañón con Hog 2.6 y así juega mejor: obligarlo baja de 40-80 a 15-105. Su autor no entrenó con ese mazo.
+  El Mortero parece irle mejor (`resultados/simulador.md`), pero **el mazo lo decide el dueño**.
 - CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede
   seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.
 - En el juego real el toque tarda en hacer efecto. RoyaleSim documenta 21-22 ticks (algo más de 1 s) y por defecto usa 0:

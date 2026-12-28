@@ -263,7 +263,7 @@ class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
-                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0, suelta: int = 0):
+                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
@@ -271,12 +271,11 @@ class PoliticaKata(PoliticaCerebro):
         rival; 2: solo los míos.
         ``futuro``: la imagen llega tarde; decide con el espejo adelantado esos ticks. Con -1 lo mide él solo: lo que pasa entre
         tirar una carta y ver bajar el elixir.
-        ``suelta``: anima a tirar la carta que lleva mucho en la mano: cuánto sube su nota cada 10 s, desde los 20 s.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
         """
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
-        self.futuro, self.adivina, self.formas, self.suelta = futuro, adivina, None, suelta
+        self.futuro, self.adivina, self.formas = futuro, adivina, None
         self.retrasos = deque(maxlen=9)                    # últimos retrasos medidos; siguen de una partida a otra
         self.salva = salva                                 # 0: como antes, para comparar
         self.piensa, self.limite = None, limite
@@ -302,7 +301,6 @@ class PoliticaKata(PoliticaCerebro):
         self.fallos = {}
         self.repite = None                                 # (hasta qué tick, hueco, casilla) de la carta que el espejo no aceptó
         self.tirada = -99, 0                               # tick de mi última carta y el elixir que se veía
-        self.en_mano = {}                                  # carta -> tick en que llegó a la mano
         self.midiendo = None                               # (tick, elixir, ticks que la imagen lleva sin cambiar) de mi última carta
         self.pensadas = self.cambiadas = 0
         self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
@@ -378,11 +376,6 @@ class PoliticaKata(PoliticaCerebro):
         if not legal.any():
             return None
         z, casillas = self.k.red.forward_batch(w[None], ef[None])
-        if self.suelta:
-            self.en_mano = {c: self.en_mano.get(c, tick) for c in cartas[1:]}
-            z = z.copy()
-            for h, i in donde.items():
-                z[0][h + 1] += self.suelta * max(0, tick - self.en_mano[cartas[1 + i]] - 20 * TICKS_S) / (10 * TICKS_S)
         hueco, casilla, self.azar = self.k.elige(w, ef, z[0], casillas[0], legal, celdas, self.azar, self.ajustes)
         if not hueco:
             return None

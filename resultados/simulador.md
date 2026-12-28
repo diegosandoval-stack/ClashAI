@@ -112,5 +112,19 @@ Todo con Hog 2.6 y `--formas`.
 - **Lo mismo en el simulador de CR-Kata, viéndolo todo, sin evoluciones ni pensar:** Excavadora 7-17 y Mortero 7-17 (29 % [18-43]).
   Con los arreglos, el bot ya rinde como el cerebro viéndolo todo: lo que falta es del mazo.
 - **El cerebro casi nunca tira el Cañón con Hog 2.6**: 1 vez en 4 partidas, también en su propio simulador; con el mazo de Excavadora, unas 11
-  por partida. Su autor apartó del entrenamiento Hog 2.6 y los mazos parecidos. `suelta=N` sube la nota de la carta estancada (en prueba).
+  por partida. Su autor apartó del entrenamiento Hog 2.6 y los mazos parecidos. Obligarlo a soltar la
+  carta estancada **empeora mucho**: contra Excavadora, Mortero y Hog pasa de 40-80 a 15-105 (semilla 5000, sin pensar). Opción quitada:
+  guardarse el Cañón no era el fallo.
 
+### ¿Qué mazo maneja mejor el cerebro? (28-12-2026, en marcha)
+
+`kata` con cada mazo contra `kata` con los 8 populares, 8 partidas por cruce, `--formas`, sin pensar, semilla 530000 (64 partidas por mazo):
+
+| Mazo | Ganadas | % y margen |
+| --- | --- | --- |
+| Mortero | 44-20 | 68,8 [57-79] |
+| Gigante con Chispitas | 29-35 | 45,3 [34-57] |
+| Hog 2.6 | 27-37 | 42,2 [31-54] |
+| Globo | 26-38 | 40,6 [29-53] |
+
+Faltan Barril, Excavadora, Gigante con Minero y Ariete. Hog 2.6 pierde 0-8 contra Barril. El rival es siempre el mismo cerebro, no una persona.

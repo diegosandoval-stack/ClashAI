@@ -497,25 +497,3 @@ def test_si_se_ven_las_crias_la_madre_ha_muerto_y_quedan_en_el_espejo(espejo):
 def test_los_espiritus_del_horno_no_son_cartas():
     assert cartas_vistas([(0, [("FURNACE", 9, 21)]), (2, [("FURNACE", 9, 21), ("FIRE_SPIRIT", 9, 19)]),
                           (4, [("FURNACE", 9, 20), ("FIRE_SPIRIT", 9, 17)])]) == ["furnace"]
-
-
-def test_suelta_anima_a_tirar_la_carta_estancada():
-    """Con Hog 2.6 el cerebro se guarda el Cañón toda la partida."""
-    from evaluacion.comparar import MAZOS
-    from simulador.partida import Motor, jugar
-    from evaluacion.bots import crear
-    tiradas = []
-
-    def nuevo(mazo, reloj):
-        p = K.PoliticaKata(mazo, reloj=reloj, suelta=5)
-        o = p.choose
-
-        def choose(estado):
-            j = o(estado)
-            if j:
-                tiradas.append(estado.cards[j.hand_index + 1].name)
-            return j
-        p.choose = choose
-        return p
-    jugar(Motor(), [nuevo, crear("fase2")], [MAZOS["hog_26"], MAZOS["excavadora"]], 700001)
-    assert tiradas.count("cannon") >= 2
