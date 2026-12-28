@@ -107,9 +107,10 @@ Todo con Hog 2.6 y `--formas`.
 - **90 mazos reales de amistosas** (de IL_Replay, parte 1, sin evoluciones, `kata` sin pensar contra `fase2`, Hog 2.6): 89-1. Sirvió para
   encontrar qué seguía mal el espejo: la Tesla escondida (faltaba el 57 % de las miradas; ahora 4-5 %, y sobra un 18-26 %), los pedazos del
   Gólem de elixir (57 % -> 14 %), las crías del Sabueso y los espíritus del Horno. Quedan el Fénix renacido y el Arbusto Sospechoso.
-- **Hog 2.6 contra `kata` con Excavadora y Mortero** (`piensa=8`, `--formas`, semilla 39000, **antes** de los arreglos): 1-49 y 12-38.
-- **Lo mismo en el simulador de CR-Kata, viéndolo todo, sin evoluciones ni pensar:** Excavadora 7-17 (29 % [15-49]). El mazo ya va en
-  contra, pero no tanto.
+- **Hog 2.6 contra `kata` con Excavadora y Mortero** (`piensa=8`, `--formas`, semilla 39000), las mismas 100 partidas: antes de los
+  arreglos 1-49 y 12-38 (13 % [8-21]); **después** 18-32 y 17-33 (**35 % [26-45]**).
+- **Lo mismo en el simulador de CR-Kata, viéndolo todo, sin evoluciones ni pensar:** Excavadora 7-17 y Mortero 7-17 (29 % [18-43]).
+  Con los arreglos, el bot ya rinde como el cerebro viéndolo todo: lo que falta es del mazo.
 - **El cerebro casi nunca tira el Cañón con Hog 2.6**: 1 vez en 4 partidas, también en su propio simulador; con el mazo de Excavadora, unas 11
   por partida. Su autor apartó del entrenamiento Hog 2.6 y los mazos parecidos. `suelta=N` sube la nota de la carta estancada (en prueba).
 
