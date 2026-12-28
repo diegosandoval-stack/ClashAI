@@ -44,3 +44,16 @@ def test_la_misma_semilla_da_la_misma_partida(motor):
 def test_el_margen_de_error():
     bajo, alto = margen(10, 20)
     assert round(bajo, 2) == 0.30 and round(alto, 2) == 0.70
+
+
+def test_la_vista_se_puede_empeorar():
+    m = Motor(desvia=1.0)
+    m.empezar([MAZOS["hog_26"]] * 2, 1)
+    m.b.step([], 100)
+    hueco = next(i for i, c in enumerate(m.foto()["players"][0]["hand"]) if m.nombres[c] not in ("Fireball", "Log"))
+    m.b.step([(0, hueco, 9 * 18000 + 9000, 9 * 18000 + 9000)], 45)
+    s = m.foto()
+    corridas = m.estado(s, 0).allies
+    m.desvia = 0.0
+    exactas = m.estado(s, 0).allies
+    assert exactas and all(abs(a.position.tile_y - b.position.tile_y) == 1 for a, b in zip(corridas, exactas))

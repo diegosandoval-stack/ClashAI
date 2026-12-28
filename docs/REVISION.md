@@ -44,7 +44,8 @@ velocidad, no acierto. Sigue sin probarse con el juego real.
 
 **El producto completo, no:** nadie publica algo que se instale y juegue amistosas contra ti desde Discord. **El cerebro,
 seguramente sí:** hay redes ya entrenadas, con licencia libre, hechas con mucha más potencia que la nuestra. Todo lo de esta
-tabla es lo que dicen sus autores; aquí no se ha comprobado nada todavía.
+tabla es lo que dicen sus autores. De CR-Kata ya comprobamos aquí que gana con claridad a nuestra versión de la fase 2, viendo solo
+lo que daría la pantalla (`resultados/simulador.md`); el resto no se ha comprobado.
 
 | Proyecto | Licencia | Qué publica | Hasta dónde dice llegar |
 | --- | --- | --- | --- |
@@ -56,8 +57,8 @@ tabla es lo que dicen sus autores; aquí no se ha comprobado nada todavía.
 | [KataCR](https://github.com/wty-yy/KataCR) (2024) | MIT | Visión y red | 12 seguidas a la máquina del juego |
 
 Lo que falta en todos es justo lo que nosotros ya empezamos: el **puente** desde la pantalla. Estas redes esperan datos exactos
-(vida de cada tropa, hacia dónde va, proyectiles) y la visión solo da qué tropa es y dónde está. Idea para probar: llevar en
-paralelo una partida en el simulador, metiendo las jugadas que se van viendo, y que la red mire ese tablero.
+(vida de cada tropa, hacia dónde va, proyectiles) y la visión solo da qué tropa es y dónde está. Se resolvió
+llevando en paralelo una partida en el simulador, metiendo las jugadas que se van viendo (`espejo/`): la red mira ese tablero.
 
 Al usar una de estas redes, conservar su licencia y su NOTICE. FirstLight y RoyaleFish leen el tablero de un cliente de servidor
 privado (Null's Royale): esa parte no se usa. Tampoco leer la memoria del juego real.

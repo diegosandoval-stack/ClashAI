@@ -5,7 +5,7 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 
 ## Estado
 
-Fase actual: **fase 3** (plan aprobado; fase 2 superada en el simulador el 28-12-2026). Actualizar al cambiar de fase.
+Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
 La fase 1 espera: el dueño aún no tiene ni la cuenta de prueba ni el emulador, así que las amistosas quedan para después.
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** El cerebro es el de
 CR-Kata-v2 (MIT) y nuestro trabajo es el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación.

@@ -1,9 +1,27 @@
 # Resultados en el simulador
 
 Porcentaje de partidas ganadas y, entre corchetes, el margen del 95 %. **Nada de esto se ha probado con el juego real.**
-El rival es siempre el prototipo; en "mazos populares" juega 8 mazos distintos.
+
+## Cerebro de CR-Kata con nuestro puente (28-12-2026)
+
+Rival: **la versión de la fase 2**. CR-Kata ve solo lo que daría la pantalla y lleva su tablero espejo (`juego/kata.py`). Tampoco usa
+su buscador de jugadas ni las habilidades de campeones.
+
+| Prueba | Partidas | Ganadas | Porcentaje |
+| --- | --- | --- | --- |
+| Hog 2.6 contra Hog 2.6 (semillas 5000) | 60 | 60 | **100 %** [94-100] |
+| Hog 2.6 contra 8 mazos populares (semillas 100000) | 96 | 88 | **92 %** [84-96] |
+| Lo mismo, sin ver 3 de cada 10 tropas y 3 de cada 10 corridas una casilla (semillas 200000) | 64 | 56 | **88 %** [77-94] |
+| Cartas iniciales contra cartas iniciales (semillas 100000) | 16 | 16 | **100 %** [81-100] |
+
+- Lo que peor lleva: Ariete, 8-4 con buena vista y 4-4 con mala. Son pocas partidas por mazo.
+- En la mala vista los dos bots ven mal. No se simulan aún fallos al leer la mano, el elixir o la vida de las torres.
+- El rival sigue siendo un bot nuestro: esto **no** dice cuánto le ganaría a una persona de 11.000 trofeos.
+- Tarda unos 0,04 s por decisión con un núcleo de la nube, y decide 4 veces por segundo. En el PC del dueño, sin medir.
 
 ## Fase 2: defensa propia (28-12-2026)
+
+El rival es siempre el prototipo; en "mazos populares" juega 8 mazos distintos.
 
 Medido con semillas nuevas (100000 en adelante), que no se usaron para ajustar.
 

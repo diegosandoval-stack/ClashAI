@@ -4,7 +4,7 @@ Traduce el estado del simulador al ``State`` del framework (lo que el bot leerí
 del bot a órdenes del simulador. Cada jugador ve el tablero desde su lado, con el suyo abajo.
 
 La vista es mejor que la real: el simulador no se equivoca al leer tropas, mano ni elixir. ``pierde`` la empeora:
-es la probabilidad de no ver cada tropa en cada mirada.
+es la probabilidad de no ver cada tropa en cada mirada, y ``desvia`` la de verla corrida una casilla.
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
 class Motor:
     """Un motor por proceso: crearlo cuesta mucho más que empezar una partida."""
 
-    def __init__(self, pierde: float = 0.0):
-        self.pierde, self.azar = pierde, random.Random(0)
+    def __init__(self, pierde: float = 0.0, desvia: float = 0.0):
+        self.pierde, self.desvia, self.azar = pierde, desvia, random.Random(0)
         self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
         self.b.set_command_delay_ticks(RETRASO, RETRASO)
         self.nombres = [fila[0] for fila in json.loads(self.b.catalogue_json())]
@@ -77,6 +77,9 @@ class Motor:
             cx, cy = min(max(x // CASILLA, 0), 17), min(max(y // CASILLA, 0), 31)
             if yo:
                 cx, cy = 17 - cx, 31 - cy
+            if self.desvia and self.azar.random() < self.desvia:
+                cx = min(max(cx + self.azar.choice((-1, 0, 1)), 0), 17)
+                cy = min(max(cy + self.azar.choice((-1, 1)), 0), 31)
             (mias if equipo == yo else suyas).append(UnitDetection(tropa, Position(1.0, cx, cy)))
         j = s["players"][yo]
         elixir = max(0, j["elixir_milli"] - 1000 * j["pending_cost"]) // 1000

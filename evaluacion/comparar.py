@@ -29,7 +29,7 @@ def margen(g: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (c - r) / d, (c + r) / d
 
 
-def _preparar(pierde: float = 0.0):
+def _preparar(pierde: float = 0.0, desvia: float = 0.0):
     global _motor
     import torch
     from loguru import logger
@@ -37,7 +37,7 @@ def _preparar(pierde: float = 0.0):
     from simulador.partida import Motor
     torch.set_num_threads(1)
     logger.remove()
-    _motor = Motor(pierde)
+    _motor = Motor(pierde, desvia)
 
 
 def _una(t):
@@ -53,12 +53,12 @@ def _una(t):
     return mazo_b, gana, r.coronas[lado] - r.coronas[1 - lado], r.rechazadas[lado]
 
 
-def comparar(a, b, mazo="hog_26", rivales=None, partidas=400, semilla=0, procesos=4, pierde=0.0) -> dict:
+def comparar(a, b, mazo="hog_26", rivales=None, partidas=400, semilla=0, procesos=4, pierde=0.0, desvia=0.0) -> dict:
     """``partidas`` por pareja de mazos. Cada semilla se juega dos veces, una por lado."""
     rivales = rivales or [mazo]
     tareas = [(a, b, mazo, m, semilla + i // 2, i % 2) for m in rivales for i in range(partidas)]
     cuenta = {m: [0, 0, 0, 0, 0] for m in rivales}
-    with Pool(procesos, _preparar, (pierde,)) as pool:
+    with Pool(procesos, _preparar, (pierde, desvia)) as pool:
         for m, gana, coronas, mal in pool.imap_unordered(_una, tareas, chunksize=4):
             c = cuenta[m]
             c[{1: 0, -1: 1, 0: 2}[gana]] += 1
@@ -83,10 +83,11 @@ def main():
     ap.add_argument("--partidas", type=int, default=400, help="por cada mazo rival")
     ap.add_argument("--semilla", type=int, default=0)
     ap.add_argument("--pierde", type=float, default=0.0, help="probabilidad de no ver cada tropa en cada mirada")
+    ap.add_argument("--desvia", type=float, default=0.0, help="probabilidad de ver una tropa corrida una casilla")
     o = ap.parse_args()
     t = time.time()
     rivales = RIVALES if o.rivales == ["todos"] else o.rivales
-    r = comparar(o.a, o.b, o.mazo, rivales, o.partidas, o.semilla, pierde=o.pierde)
+    r = comparar(o.a, o.b, o.mazo, rivales, o.partidas, o.semilla, pierde=o.pierde, desvia=o.desvia)
     print(f"{o.a} ({o.mazo}) contra {o.b}")
     for m, c in r.items():
         print(linea(m, c))

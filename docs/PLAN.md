@@ -3,6 +3,20 @@
 Cada fase tiene una medida y una condición para pasar a la siguiente. Si no se cumple, no se avanza.
 Los datos en que se apoya están en [REVISION.md](REVISION.md).
 
+## Cambio de rumbo (28-12-2026, aprobado)
+
+Se aprovecha lo que ya funciona en otros repositorios. El cerebro pasa a ser el de CR-Kata-v2, que ya viene entrenado, unido a la
+pantalla con un "tablero espejo" (`espejo/`, `juego/kata.py`). En el simulador gana a la versión de la fase 2 en 88 de 96 partidas
+contra 8 mazos populares, así que **la medida de la fase 3 en el simulador está cumplida** (con 96 partidas, no 400: el margen inferior
+es 84 %). Falta la serie de amistosas.
+
+Lo que queda, en orden:
+
+1. **Fase 1**, ahora la más importante: Windows, emulador, leer bien la pantalla real y aceptar amistosas.
+2. Serie de 20 amistosas. Si no llega a la meta, activar el buscador de jugadas de CR-Kata.
+3. Entrenar más (fases 3 y 4, con red propia o partiendo de la de CR-Kata) solo si las amistosas dicen que hace falta.
+4. Más mazos (la red ya admite cualquiera), habilidades de campeones y el resumen tras cada partida.
+
 ## Cómo se mide
 
 1. **Amistosas contra ti** (la que manda). Series de 20 partidas, siempre con los mismos niveles de cartas.
