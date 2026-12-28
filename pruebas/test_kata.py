@@ -228,3 +228,13 @@ def test_una_torre_solo_cae_si_la_pantalla_lo_dice(espejo):
         if espejo.vive:
             espejo.torres((0, 0, 1, 1, 1e-9, 1))
     assert not espejo.vive, "sin mirar la pantalla el rey debía caer: la prueba no prueba nada"
+
+
+def test_recuerda_a_la_tropa_invisible(espejo):
+    """El Fantasma Real deja de verse, pero sigue ahí; un caballero que deja de verse es que murió."""
+    assert espejo.sale(F.carta_id("royal_ghost"), 3, 24) == 0 and espejo.sale(F.carta_id("knight"), 14, 24) == 0
+    espejo.avanza_hasta(espejo.tick + 40)
+    for _ in range(10):
+        espejo.avanza_hasta(espejo.tick + 4)
+        espejo.alinear([], [])
+    assert [n for n, *_ in tropas(espejo, 0)] == ["Ghost"]

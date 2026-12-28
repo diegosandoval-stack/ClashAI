@@ -226,6 +226,15 @@ struct Espejo : PublicTree {
         return faltas[n_faltas++];
     }
 
+    bool invisible(const CharacterSlot& c) {
+        if (c.flags & root->engine->entity_flags().hidden) return true;
+        for (int i = 0; i < c.buffs.count; ++i) {
+            const auto& b = c.buffs.at(root->state.buff_pool, i);
+            if (!b.finished && b.buff_id >= 0 && (ct.buff_status_flags[size_t(b.buff_id)] & BUFF_STAT_INVISIBLE)) return true;
+        }
+        return false;
+    }
+
     // vistas: n filas [clase, mía, x, y]. clase_de: a qué clase de la visión pertenece cada tropa del simulador (-1 = no se
     // reconoce). Recoloca las que coinciden, borra las que llevan ``paciencia`` miradas sin verse y marca en ``pareja`` las
     // vistas que el espejo no tiene.
@@ -275,7 +284,9 @@ struct Espejo : PublicTree {
             if (hecha[e]) continue;
             const auto& er = st.holder.live[ranuras[e]];
             auto& c = st.characters[er.slot];
-            if (++cuenta(er.id, true) < paciencia || !c.has_hit_points) continue;
+            // Una suya invisible (Fantasma Real) no se ve, pero sigue ahí: se recuerda unos segundos más.
+            const bool oculta = (c.side & 1) && invisible(c);
+            if (++cuenta(er.id, true) < (oculta ? 6 * paciencia : paciencia) || !c.has_hit_points) continue;
             c.hp.hit_points = 0;
             c.alive = false;
             c.timers.removal_requested = true;
