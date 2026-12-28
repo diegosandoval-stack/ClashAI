@@ -319,6 +319,26 @@ struct Espejo : PublicTree {
     void alinear(int n, const int* vistas, const int* clase_de, int paciencia, int* pareja) {
         auto& st = root->state;
         std::fill_n(pareja, n, 0);
+        // Las que cavan (Minero, Excavadora) solo se ven al asomar: si se ve una donde esta iba a salir, ya ha llegado. Mientras
+        // cava no se ve, así que tampoco cuenta como desaparecida.
+        std::vector<char> llega(size_t(n), 0);
+        tropas(*root, [&](int, CharacterSlot& c) {
+            if (c.state != GridEntityState::SPAWN_PATHFIND) return;
+            const int otra = ct.tables.units[size_t(c.unit_id)].spawn_pathfind_morph_unit_id;
+            const int clase = otra >= 0 ? clase_de[otra] : clase_de[c.unit_id];
+            for (int v = 0; v < n; ++v) {
+                const int* f = vistas + 4 * v;
+                const int dx = c.movement.explicit_x - f[2], dy = c.movement.explicit_y - f[3];
+                if (llega[size_t(v)] || f[0] != clase || f[1] != int((c.side & 1) == 0) || dx * dx + dy * dy > 3000 * 3000) continue;
+                llega[size_t(v)] = 1;
+                pareja[v] = 1;
+                c.x = c.prev_x = c.movement.explicit_x;
+                c.y = c.prev_y = c.movement.explicit_y;
+                c.movement.route.count = std::min<int16_t>(c.movement.route.count, 1);    // el camino va del final al principio
+                c.movement.waypoint_reached = 1;
+                return;
+            }
+        });
         struct Par { int d, e, v; };
         std::vector<Par> pares;
         std::vector<int> ranuras;
@@ -326,7 +346,7 @@ struct Espejo : PublicTree {
             const auto& er = st.holder.live[i];
             if (er.kind != KIND_CHARACTER) continue;
             const auto& c = st.characters[er.slot];
-            if (!c.alive || c.is_tower || clase_de[c.unit_id] < 0) continue;
+            if (!c.alive || c.is_tower || clase_de[c.unit_id] < 0 || c.state == GridEntityState::SPAWN_PATHFIND) continue;
             const bool saliendo = c.state == GridEntityState::DEPLOYING ||
                                   c.state == GridEntityState::WAITING_TO_DEPLOY || c.deploy_countdown > 0;
             const int e = int(ranuras.size());

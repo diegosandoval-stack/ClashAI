@@ -421,7 +421,7 @@ class PoliticaKata(PoliticaCerebro):
             nombre = F.normal(NOMBRE_TROPA[clase])
             juntas = {F.normal(NOMBRE_TROPA[c]) for c, m in (*con, *solas) if m == mia}
             cid = TROPA_A_CARTA.get(nombre)
-            if veces < 2 or not cid or nombre in CRIAS or (nombre in CON_COPIAS and (clase, mia) in con) or PADRES.get(nombre, set()) & juntas:
+            if veces < 2 or not cid or nombre in CRIAS or (nombre in CON_COPIAS and (clase, mia) in con) or PADRES.get(nombre, set()) & juntas or (not mia and self.crias.get(nombre)):
                 continue
             if nombre in GRUPOS:
                 cid = self.de_mi_mazo(nombre) if mia else carta_de_grupo(nombre, len(solas[clase, mia]), solas[clase, mia])

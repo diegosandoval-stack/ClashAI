@@ -54,6 +54,8 @@ PADRES = {
     "goblin": {"goblindrill", "suspiciousbush"}, "speargoblin": {"goblinhut", "goblingiant"},
     "barbarian": {"battleram", "barbarianhut"}, "bat": {"nightwitch"},
 }
+# Estas las sacan de una en una (el Mortero evolucionado dispara duendes); si aparecen varias de golpe, es una carta.
+PADRES_DE_UNO = {"goblin": {"mortar"}}
 # Evolucionado, saca copias suyas al pegar: no son otra carta.
 CON_COPIAS = {"royalghost"}
 # Tropas que salen de varias cartas: se distinguen por cuántas hay y dónde caen.
@@ -94,6 +96,7 @@ RETROCEDE = 3         # casillas: más de lo que empuja un golpe
 _CASAS = {F.normal(n) for n, d in game_data.data()["units"].items() if d["building"]}
 EDIFICIOS = {c for tropa, c in TROPA_A_CARTA.items() if tropa in _CASAS}
 MEMORIA_VISTA = 4.0   # el detector pierde tropas a ratos; no es una jugada nueva si vuelve pronto
+MEMORIA_CRIA = 2.0    # una cría que se deja de ver más que esto ya no se reconoce como cría
 MEMORIA_OCULTA = 20.0  # el Fantasma se esconde y reaparece en mi lado, donde el rival no puede sacar cartas
 
 
@@ -120,6 +123,7 @@ class PoliticaCerebro:
         self.ultima_decision = -9.0
         self.pausa_hasta = -9.0
         self.presentes: dict[str, float] = {}      # tropa rival -> último segundo en que se vio
+        self.crias: dict[str, list] = {}           # tropa -> [(segundo, cuántas)] que salieron de otra tropa
         self.dudas: dict[int, tuple] = {}          # carta -> (desde cuándo, miradas, cuántas tropas)
         self.vistas: dict[int, list[tuple[float, int]]] = {}
         self.sitios = {}                                   # carta -> dónde se vio en los últimos segundos
@@ -159,7 +163,7 @@ class PoliticaCerebro:
         sitio = {}
         for nombre, sitios in grupos.items():
             cid = TROPA_A_CARTA.get(nombre)
-            if cid and nombre not in CRIAS and not PADRES.get(nombre, set()) & nombres:
+            if cid and nombre not in CRIAS and not self._es_cria(nombre, len(sitios), t, nombres):
                 ahora[cid] += len(sitios)
                 sitio[cid] = nombre, sitios
         for cid in sorted(ahora, key=lambda c: F.NOMBRES[c - 1] == "spear_goblins"):       # la Pandilla se decide por los duendes
@@ -190,6 +194,16 @@ class PoliticaCerebro:
             self.vistas[cid] = [(t, n)] if otra else [*antes, (t, n)]
             self.sitios[cid] = [] if otra else [s for s in self.sitios.get(cid, []) if t - s[0] < MEMORIA_VISTA]
             self.sitios[cid] += [(t, x, y) for x, y in sitios]
+
+    def _es_cria(self, nombre, n, t, nombres) -> bool:
+        """La sacó otra tropa. Lo sigue siendo mientras se vea, aunque su madre ya haya muerto, si no aparecen más."""
+        if nombre not in PADRES:
+            return False
+        antes = [(tv, nv) for tv, nv in self.crias.get(nombre, []) if t - tv < MEMORIA_CRIA]
+        habia = max((nv for _, nv in antes), default=0)
+        si = bool(PADRES[nombre] & nombres) or n <= habia + bool(PADRES_DE_UNO.get(nombre, set()) & nombres)
+        self.crias[nombre] = [*antes, (t, n)] if si else []
+        return si
 
     def _aparece_atras(self, cid, sitios, t):
         """¿Hay una lejos y por detrás de donde se vio la última? Las tropas no retroceden: murió aquella y repitió la carta."""

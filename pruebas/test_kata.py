@@ -390,3 +390,51 @@ def test_el_mazo_entero_decide_quien_va_evolucionado(tablas):
         return np.exp(z) / (1 + np.exp(z).sum())
     solo, globo = p(()), p(("balloon", "baby_dragon", "inferno_dragon", "bowler"))
     assert globo[1] > solo[1] and globo[0] < 0.2
+
+
+@pytest.mark.parametrize("carta, tropa", [("goblin_drill", "GOBLIN_DRILL"), ("miner", "MINER")])
+def test_la_que_cava_llega_cuando_se_la_ve_asomar(espejo, carta, tropa):
+    """Solo se ve al salir del suelo: en el espejo no puede empezar entonces el viaje, que dura unos 4 segundos."""
+    espejo.sale(F.carta_id(carta), 4, 9)
+    for _ in range(4):
+        espejo.avanza_hasta(espejo.tick + 4)
+        _, pareja = espejo.alinear([], [ve(tropa, 4, 9)])
+    assert pareja.all()
+    (nombre, x, y), = tropas(espejo, 0)
+    assert "Dig" not in nombre and abs(x - 4) <= 1 and abs(y - 9) <= 1
+
+
+def test_mientras_cava_no_se_da_por_perdida(espejo):
+    espejo.sale(F.carta_id("miner"), 4, 9)
+    espejo.avanza_hasta(espejo.tick + 4)
+    for _ in range(3 * K.PACIENCIA):
+        espejo.alinear([], [])
+    espejo.avanza_hasta(espejo.tick + 1)
+    assert tropas(espejo, 0)
+
+
+def cartas_vistas(miradas):
+    """Las cartas que cree que sacó el rival. ``miradas``: (segundo, [(tropa, x, y), ...])."""
+    from types import SimpleNamespace
+    from juego.politica import PoliticaCerebro
+    p = PoliticaCerebro(HOG, cerebro=object(), reloj=lambda: 0)
+    p._nueva_partida()
+    for t, us in miradas:
+        p._ver_rival(SimpleNamespace(enemies=[ve(*u) for u in us]), float(t))
+    return [F.NOMBRES[e[1] - 1] for e in p.eventos]
+
+
+def test_la_cria_que_sobrevive_a_su_madre_no_es_otra_carta():
+    duendes = [("GOBLIN", 4, 8), ("GOBLIN", 3, 8)]
+    miradas = [(10 + i / 5, [("GOBLIN_DRILL", 4, 9), *duendes]) for i in range(5)] + [(11 + i / 5, duendes[:1]) for i in range(40)]
+    assert cartas_vistas(miradas) == ["goblin_drill"]
+    otra = [("GOBLIN", 9, 25), ("GOBLIN", 10, 25), ("GOBLIN", 9, 26), ("GOBLIN", 10, 26)]
+    assert cartas_vistas(miradas + [(30 + i / 5, otra) for i in range(3)]) == ["goblin_drill", "goblins"]
+
+
+def test_los_duendes_que_dispara_el_mortero_no_son_un_barril():
+    mortero = ("MORTAR", 4, 18)
+    uno_a_uno = [(10 + i / 5, [mortero, *[("GOBLIN", 5, 7), ("GOBLIN", 3, 8)][:1 + i // 20]]) for i in range(40)]
+    assert cartas_vistas(uno_a_uno) == ["mortar"]
+    barril = [("GOBLIN", 5, 7), ("GOBLIN", 3, 8), ("GOBLIN", 4, 8)]
+    assert cartas_vistas([(10 + i / 5, [mortero]) for i in range(5)] + [(11 + i / 5, [mortero, *barril]) for i in range(3)]) == ["mortar", "goblin_barrel"]
