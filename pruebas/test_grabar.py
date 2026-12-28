@@ -51,6 +51,23 @@ def test_si_no_puede_grabar_el_bot_sigue(tmp_path):
     assert g.choose(object()) == "jugada" and g.rota and g.choose(object()) == "jugada"
 
 
+def test_guarda_fotos_cuando_no_reconoce_la_pantalla(tmp_path, monkeypatch):
+    """En el TCL no reconoció la partida y no había quedado ninguna foto para saber por qué."""
+    import zipfile
+    from types import SimpleNamespace as N
+
+    import juego.grabar as G
+    monkeypatch.setattr(G, "DUDAS", 3)
+    ahora = [0.0]
+    g = Grabadora(None, [], tmp_path, reloj=lambda: ahora[0])
+    for pantalla in ["UNKNOWN"] * 30 + ["LOBBY"] * 30:
+        g.run(np.zeros((652, 368, 3), np.uint8), N(screen=N(name=pantalla)))
+        ahora[0] += 1
+    assert len(list((tmp_path / G.SIN_RECONOCER).iterdir())) == 3
+    _, datos = informe(tmp_path, tmp_path / "no_hay")
+    assert [n.split("/")[0] for n in zipfile.ZipFile(io.BytesIO(datos)).namelist()] == [G.SIN_RECONOCER] * 3
+
+
 def test_nada_de_lo_que_baja_el_pc_se_queda_fuera_de_git():
     """El PC baja lo que hay en git: un archivo ignorado sin querer dejaría al bot sin arrancar."""
     import subprocess

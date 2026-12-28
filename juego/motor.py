@@ -18,13 +18,12 @@ TARDANZA = 0.35       # segundos: si pensar una jugada tarda más en este PC, pr
 
 
 def clase_bot():
-    """El ``Bot`` del framework pulsa "jugar otra vez" al terminar aunque no deba buscar rivales. Aquí no."""
+    """El ``Bot`` del framework pulsa "jugar otra vez" y "OK" aunque no deba buscar rivales. Aquí, fuera de una partida no toca nada."""
     from clashroyalebuildabot.bot.bot import Bot
-    from clashroyalebuildabot.game import ScreenName
 
     class BotSinRepetir(Bot):
         def _click_screen(self, name, state=None):
-            if name == ScreenName.END_OF_GAME and not self.auto_start:
+            if not self.auto_start:
                 return
             super()._click_screen(name, state)
 

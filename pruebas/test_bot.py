@@ -193,6 +193,7 @@ def test_sin_batalla_no_vuelve_a_jugar_solo():
     bot = clase_bot()(actions_for_deck(MAZO), config, policy=PoliticaCerebro(MAZO), device=Celular(),
                       state_reader=Nada(), visualizer=Nada())
     bot._click_screen(ScreenName.END_OF_GAME)
+    bot._click_screen(ScreenName.BYPASS_END_OF_GAME)       # el botón OK, que también sale en los menús
     assert toques == []
     bot.auto_start = True
     bot._click_screen(ScreenName.END_OF_GAME)

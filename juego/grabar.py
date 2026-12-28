@@ -19,6 +19,8 @@ from juego.marcador import ARCHIVO as MARCADOR
 CARPETA = Path(__file__).resolve().parents[1] / "partidas"
 CADA_FOTO = 10.0      # segundos
 GUARDAR = 20          # partidas; las más viejas se borran
+SIN_RECONOCER = "sin_reconocer"      # fotos de cuando el bot no sabe en qué pantalla está, por si era una partida
+CADA_DUDA, DUDAS = 3.0, 80           # segundos entre esas fotos y cuántas se guardan
 TOPE = 9_000_000      # bytes: Discord no admite adjuntos de más de 10 MB
 TORRES = ("left_enemy_princess", "right_enemy_princess", "left_ally_princess", "right_ally_princess", "enemy_king", "ally_king")
 
@@ -29,11 +31,25 @@ class Grabadora:
     def __init__(self, politica, mazo, carpeta: Path = CARPETA, reloj=time.monotonic):
         self.politica, self.mazo, self.carpeta, self.reloj = politica, mazo, Path(carpeta), reloj
         self.espejo = self.sitio = self.foto = None
-        self.ultima_foto = -99.0
+        self.ultima_foto = self.ultima_duda = -99.0
         self.rota = False
 
     def run(self, foto, state) -> None:
         self.foto = foto
+        try:
+            if state.screen.name == "UNKNOWN" and self.reloj() - self.ultima_duda >= CADA_DUDA:
+                self.ultima_duda = self.reloj()
+                self._duda(foto)
+        except Exception:
+            logger.exception("No se pudo guardar la foto; el bot sigue")
+
+    def _duda(self, foto):
+        from PIL import Image
+        sitio = self.carpeta / SIN_RECONOCER
+        sitio.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(foto[..., :3]).save(sitio / f"{time.time_ns() // 1_000_000}.jpg", quality=85)
+        for vieja in sorted(sitio.glob("*.jpg"))[:-DUDAS]:
+            vieja.unlink()
 
     def choose(self, state):
         t0 = self.reloj()
@@ -73,7 +89,7 @@ class Grabadora:
 
     def _nueva(self):
         self.carpeta.mkdir(exist_ok=True)
-        for vieja in sorted(d for d in self.carpeta.iterdir() if d.is_dir())[:-GUARDAR + 1]:
+        for vieja in sorted(d for d in self.carpeta.iterdir() if d.is_dir() and d.name != SIN_RECONOCER)[:-GUARDAR + 1]:
             shutil.rmtree(vieja, ignore_errors=True)
         base = time.strftime("%Y-%m-%d_%H%M%S")
         n = 0
@@ -87,16 +103,18 @@ class Grabadora:
 def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, bytes]:
     """La última partida en un .zip. Si no cabe en Discord, con menos fotos."""
     partidas = sorted(d for d in Path(carpeta).glob("*") if (d / "miradas.jsonl").exists())
-    if not partidas:
+    dudas = sorted((Path(carpeta) / SIN_RECONOCER).glob("*.jpg"))
+    if not partidas and not dudas:
         raise RuntimeError("todavía no hay ninguna partida grabada")
-    sitio = partidas[-1]
-    fotos = sorted(sitio.glob("*.jpg"), key=lambda f: float(f.stem))
+    sitio = partidas[-1] if partidas else dudas[0].parent
+    fotos = sorted(sitio.glob("*.jpg"), key=lambda f: float(f.stem)) if partidas else []
     fijos = [f for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador)) if f.exists()]
+    fijos += dudas                                         # como mucho 80 de unos 40 KB
     while True:
         b = io.BytesIO()
         with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
             for f in [*fijos, *fotos]:
-                z.write(f, f.name)
+                z.write(f, f"{SIN_RECONOCER}/{f.name}" if f.parent.name == SIN_RECONOCER else f.name)
         if b.tell() <= TOPE or not fotos:
             return f"{sitio.name}.zip", b.getvalue()
         fotos = fotos[::2] if len(fotos) > 1 else []
