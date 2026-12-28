@@ -55,3 +55,21 @@ def test_con_peligro_y_sin_cartas_utiles_guarda_elixir():
     d = Defensa()
     s = estado(elixir=5, mano=("hog_rider", "cannon", "skeletons", "the_log"), rivales=[ve("BABY_DRAGON", 4, 13)])
     assert d.choose(s) is None and not d.deja_atacar
+
+
+def test_no_se_rompe_con_ninguna_carta():
+    from cerebro import features as F
+    from clashroyalebuildabot.game.cards import Cards
+    from clashroyalebuildabot.game.towers import Tower, Towers
+
+    rivales = [ve(n, x, y) for n, x, y in (("GOBLIN", 3, 9), ("GOBLIN", 4, 9), ("BABY_DRAGON", 4, 12), ("GIANT", 14, 20),
+                                           ("TESLA", 9, 22), ("SKELETON_KING", 9, 13))]
+    for nombre in F.CARTAS:
+        if getattr(Cards, nombre.upper(), None) is None:
+            continue
+        s = estado(elixir=10, mano=(nombre, "cannon", "musketeer", "knight"), rivales=rivales)
+        s.towers = Towers(left_enemy_princess=Tower(hp=10))
+        s.ready = [0]
+        jugada = Defensa().choose(s)
+        if jugada:
+            check(s, jugada)

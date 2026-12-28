@@ -88,6 +88,10 @@ class Vidente(nn.Module):
         plano = plano.scatter_add(1, (y * F.W + x)[..., None].expand_as(sobre), sobre)
         return fichas[:, 0], fichas[:, 1:9], plano
 
+    def decide(self, r):
+        """Inclinación a jugar AHORA. ``cuando`` habla del próximo segundo; se decide cada 0,4 s, y log(0,4) = -0,92."""
+        return self.cuando(r).squeeze(-1) - 0.92
+
     def cartas(self, fc, mano):
         return self.que(fc).squeeze(-1).masked_fill(~mano, -1e9)
 

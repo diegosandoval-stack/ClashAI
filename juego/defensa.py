@@ -117,7 +117,7 @@ class Defensa:
                 continue
             h = game_data.card_stats(carta.name).get("spell") or {}
             for (x, y), vida in torres:
-                if carta.target_anywhere and 0 < vida <= h.get("crown_tower_damage", 0) * h.get("waves", 1):
+                if carta.target_anywhere and 0 < vida <= (h.get("crown_tower_damage") or 0) * (h.get("waves") or 1):
                     return Play(i, x, y)
             r = self._hechizo(carta, DATOS["cards"][carta.name], todas, 1.0)
             if r and r[0] > mejor:
@@ -171,7 +171,7 @@ class Defensa:
         h = info.get("spell")
         if not h or not h.get("damage") or not h.get("radius"):
             return None
-        daño = game_data.card_stats(carta.name)["spell"]["damage"] * h["waves"]
+        daño = game_data.card_stats(carta.name)["spell"]["damage"] * (h["waves"] or 1)
         multiplica = game_data.data()["multipliers"][game_data.DEFAULT_LEVEL - 1] / 100
         mejor = None
         for centro in a:

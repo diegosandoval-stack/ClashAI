@@ -18,13 +18,15 @@ class PoliticaVidente(PoliticaCerebro):
 
     ``umbral``: probabilidad de que un humano juegue en el próximo segundo a partir de la cual juego yo.
     ``reglas``: opcional; si propone una jugada, manda sobre la red.
+    ``diario``: con una lista, juega al azar según sus probabilidades y apunta cada decisión (autojuego).
     """
 
-    def __init__(self, mazo, red: Vidente | None = None, umbral: float = 0.3, reloj=None, reglas=None, pausa=PAUSA):
+    def __init__(self, mazo, red: Vidente | None = None, umbral: float = 0.3, reloj=None, reglas=None, pausa=PAUSA,
+                 diario: list | None = None):
         extra = {"reloj": reloj} if reloj else {}
         super().__init__(mazo, cerebro=red or cargar(RAIZ / "modelo" / "vidente.pt"), umbral=umbral, reglas=reglas,
                          **extra)
-        self.pausa = pausa
+        self.pausa, self.diario = pausa, diario
 
     def _nueva_partida(self):
         super()._nueva_partida()
@@ -47,7 +49,7 @@ class PoliticaVidente(PoliticaCerebro):
         t = self.segundo_de_partida(state)
         self._ver_rival(state, t)
         self._confirmar(state, t)
-        self.torres.leer(state.towers)
+        torres = self.torres.leer(state.towers)
         if self.pendiente is not None or t < self.pausa_hasta or t - self.ultima_decision < CADA:
             return None
         self.ultima_decision = t
@@ -57,7 +59,10 @@ class PoliticaVidente(PoliticaCerebro):
         puede = torch.from_numpy(np.array([[c in disponibles for c in self.mazo]]))
         if not puede.any():
             return None
-        r, fc, plano = self.cerebro(*self.entrada(state, t))
+        x = self.entrada(state, t)
+        r, fc, plano = self.cerebro(*x)
+        if self.diario is not None:
+            return self._explorar(state, t, x, r, fc, plano, puede, disponibles, torres)
         if float(torch.sigmoid(self.cerebro.cuando(r))) < self.umbral and state.elixir < 10:
             return None
         indice = int(self.cerebro.cartas(fc, puede).argmax())
@@ -70,4 +75,29 @@ class PoliticaVidente(PoliticaCerebro):
         casilla = int((puntos + legales).argmax())
         jugada = self._apuntar(cid, Play(posicion, casilla % F.W, casilla // F.W), state, t)
         self.pausa_hasta = t + self.pausa
+        return jugada
+
+    def _explorar(self, state, t, x, r, fc, plano, puede, disponibles, torres):
+        cuando = self.cerebro.decide(r)[0]
+        juega = bool(torch.rand(()) < torch.sigmoid(cuando))
+        logp = float(torch.nn.functional.logsigmoid(cuando if juega else -cuando))
+        accion, jugada = (-1, 0), None
+        legales = torch.zeros(1, F.W * F.H, dtype=torch.bool)
+        if juega:
+            lc = torch.log_softmax(self.cerebro.cartas(fc, puede)[0], -1)
+            indice = int(torch.multinomial(lc.exp(), 1))
+            posicion, carta = disponibles[self.mazo[indice]]
+            for cx, cy in tiles_for(carta, state):
+                legales[0, cy * F.W + cx] = True
+            puntos = self.cerebro.casillas(r, fc, plano, torch.tensor([indice]))[0].masked_fill(~legales[0], -1e9)
+            lp = torch.log_softmax(puntos, -1)
+            casilla = int(torch.multinomial(lp.exp(), 1))
+            logp += float(lc[indice] + lp[casilla])
+            accion = (indice, casilla)
+            jugada = self._apuntar(self.mazo[indice], Play(posicion, casilla % F.W, casilla // F.W), state, t)
+            self.pausa_hasta = t + self.pausa
+        ei, ed, mi, md, er, mr = torres
+        self.diario.append({"t": t, "x": x, "puede": puede, "legales": legales, "accion": accion, "logp": logp,
+                            "valor": float(torch.tanh(self.cerebro.valor(r)[0, 0] / 2)),
+                            "torres": (mi + md + 2 * mr - ei - ed - 2 * er) / 4})
         return jugada
