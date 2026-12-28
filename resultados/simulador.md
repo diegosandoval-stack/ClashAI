@@ -14,6 +14,18 @@ El cerebro sabía jugar; el puente le contaba mal la partida. Mismas 80 partidas
 Después se añadió, aún sin medir en victorias: recordar a los invisibles, distinguir cartas que sacan la misma tropa (Ejército de
 esqueletos, Horda, Barril, Pandilla) y echar del mazo del rival la carta mal leída.
 
+Con todo lo anterior y semillas sin usar (Hog 2.6, 15 partidas por mazo, sin evoluciones):
+
+| Prueba | Gana |
+| --- | --- |
+| Ariete, las mismas 80 partidas de antes (52-28) | 74-6, 92,5 % [85-97] |
+| 8 mazos populares, contra fase 2 | 114-6, 95 % [90-98] |
+| Lo mismo viendo mal (pierde y desvía el 20 %, lee mal el 5 %, 0,2 s tarde) | 110-10, 92 % [85-95] |
+| Mazos al azar en los dos lados, contra fase 2 (23 partidas) | 20-3 |
+
+Pensar 8 jugadas contra no pensar (los dos con el mismo mazo): Hog 37-23, cartas iniciales 28-12, Hog viendo mal 35-25. Juntas,
+100-60, 62,5 % [55-70]. Se repite con evoluciones antes de encenderlo.
+
 ## Cerebro de CR-Kata con nuestro puente (28-12-2026)
 
 Rival: **la versión de la fase 2**. CR-Kata ve solo lo que daría la pantalla y lleva su tablero espejo (`juego/kata.py`). Tampoco usa

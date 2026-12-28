@@ -336,3 +336,19 @@ def test_reconoce_al_fenix(espejo, tropa):
     espejo.avanza_hasta(espejo.tick + 2)
     _, pareja = espejo.alinear([], [ve(tropa, 9, 24)])
     assert pareja.all() and len(tropas(espejo, 0)) == 1
+
+
+@pytest.mark.parametrize("tropa, antes, despues, cartas", [
+    ("PRINCESS", (4, 14), (9, 25), 2),       # murió en el puente y la repite atrás
+    ("PRINCESS", (4, 18), (4, 15), 1),       # la misma, que avanzó mientras no se veía
+    ("PRINCESS", (4, 14), (5, 16), 1),       # la misma, empujada
+    ("CANNON", (9, 22), (4, 21), 2),         # un edificio en otro sitio es otro
+    ("CANNON", (9, 22), (10, 21), 1)])
+def test_nota_que_repite_una_carta_enseguida(tropa, antes, despues, cartas):
+    from types import SimpleNamespace
+    from juego.politica import PoliticaCerebro
+    p = PoliticaCerebro(HOG, cerebro=object(), reloj=lambda: 0)
+    p._nueva_partida()
+    for t, sitio in ((10.0, antes), (12.5, antes), (15.0, antes), (17.0, despues), (17.2, despues)):
+        p._ver_rival(SimpleNamespace(enemies=[ve(tropa, *sitio)]), t)
+    assert len(p.eventos) == cartas

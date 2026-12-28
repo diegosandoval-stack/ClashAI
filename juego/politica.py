@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from clashroyalebuildabot.bot.plays import Play, affordable_hand, tiles_for
+from clashroyalebuildabot.game import game_data
 from clashroyalebuildabot.game.cards import Cards
 
 from cerebro import features as F
@@ -87,6 +88,9 @@ def carta_de_grupo(nombre, n, sitios, lanzas=()) -> int:
     return F.carta_id(carta) if carta else TROPA_A_CARTA.get(nombre, 0)
 
 
+RETROCEDE = 3         # casillas: más de lo que empuja un golpe
+_CASAS = {F.normal(n) for n, d in game_data.data()["units"].items() if d["building"]}
+EDIFICIOS = {c for tropa, c in TROPA_A_CARTA.items() if tropa in _CASAS}
 MEMORIA_VISTA = 4.0   # el detector pierde tropas a ratos; no es una jugada nueva si vuelve pronto
 
 
@@ -114,7 +118,8 @@ class PoliticaCerebro:
         self.pausa_hasta = -9.0
         self.presentes: dict[str, float] = {}      # tropa rival -> último segundo en que se vio
         self.dudas: dict[int, tuple] = {}          # carta -> (desde cuándo, miradas, cuántas tropas)
-        self.vistas: dict[int, list[tuple[float, int]]] = {}   # carta -> [(segundo, cuántas)]
+        self.vistas: dict[int, list[tuple[float, int]]] = {}
+        self.sitios = {}                                   # carta -> dónde se vio en los últimos segundos
         self.pendiente = None         # (id, x, y, elixir_antes, t)
 
     def segundo_de_partida(self, state) -> float:
@@ -157,7 +162,8 @@ class PoliticaCerebro:
         for cid in sorted(ahora, key=lambda c: F.NOMBRES[c - 1] == "spear_goblins"):       # la Pandilla se decide por los duendes
             n, (nombre, sitios) = ahora[cid], sitio[cid]
             antes = [(tv, nv) for tv, nv in self.vistas.get(cid, []) if t - tv < MEMORIA_VISTA]
-            if n > max((nv for _, nv in antes), default=0):
+            otra = nombre not in GRUPOS and self._aparece_atras(cid, sitios, t)
+            if n > max((nv for _, nv in antes), default=0) or otra:
                 if nombre in GRUPOS:                       # varias cartas la sacan: se cuenta en dos miradas antes de decidir
                     t0, veces, mas = self.dudas.get(cid, (t, 0, 0))
                     if t - t0 > 1:
@@ -175,7 +181,17 @@ class PoliticaCerebro:
                 if carta and (ultima is None or t - ultima[0] >= 6 or (ultima[1] == cid != carta and t - ultima[0] < 2)):
                     x, y = sitios[-1]
                     self.eventos.append((t, carta, False, int(np.clip(x, 0, F.W - 1)), int(np.clip(y, 0, F.H - 1))))
-            self.vistas[cid] = [*antes, (t, n)]
+            self.vistas[cid] = [(t, n)] if otra else [*antes, (t, n)]
+            self.sitios[cid] = [] if otra else [s for s in self.sitios.get(cid, []) if t - s[0] < MEMORIA_VISTA]
+            self.sitios[cid] += [(t, x, y) for x, y in sitios]
+
+    def _aparece_atras(self, cid, sitios, t):
+        """¿Hay una lejos y por detrás de donde se vio la última? Las tropas no retroceden: murió aquella y repitió la carta."""
+        antes = [(x, y) for tv, x, y in self.sitios.get(cid, []) if t - tv < MEMORIA_VISTA]
+        if cid in EDIFICIOS:                               # no se mueven: en otro sitio, es otro
+            return bool(antes) and any(all(max(abs(x - a), abs(y - b)) >= RETROCEDE for a, b in antes) for x, y in sitios)
+        return bool(antes) and any(all(y > b + RETROCEDE or (y >= b and abs(x - a) > 2 * RETROCEDE) for a, b in antes)
+                                   for x, y in sitios)
 
     def _confirmar(self, state, t):
         """Mi carta solo entra al historial cuando la pantalla muestra que salió."""
