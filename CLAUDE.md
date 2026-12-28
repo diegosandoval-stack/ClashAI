@@ -152,6 +152,9 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   Barril (56-8) y Mortero (44-20) le van mejor (`resultados/simulador.md`), pero **el mazo lo decide el dueño**.
 - CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede
   seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.
+- `input tap` abre un programa por toque: 2,5 s cada uno en el Android 13 lento de la nube. `juego/toques.py` deja uno abierto
+  (`juego/lector/Toques.java`) y manda la jugada entera en 0,1-0,6 s. `/estado` dice lo que tarda. Falta verlo en el TCL.
+- El detector no ve los hechizos del rival: la copia de la partida cree que conserva ese elixir y esa carta.
 - El bot no vuelve a tocar una carta hasta 2,5 s después si no la ve salir (`ESPERA_TOQUE`): con 1 s, si el celular iba lento, el segundo toque
   tiraba la carta que ya había ocupado ese hueco (19 de cada 100 en el simulador; ahora 0).
 - Lo que deduce del rival (`Espejo.del_rival`, viendo mal un 10 %): acierta su mano entre 81 y 89 de cada 100 veces, y falla su elixir por 1-2.

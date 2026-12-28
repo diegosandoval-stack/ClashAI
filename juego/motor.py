@@ -11,6 +11,7 @@ from juego import mazo as M
 from juego.grabar import Grabadora
 from juego.kata import PoliticaKata
 from juego.pantalla import adaptar_medidas, usar_lector_propio
+from juego.toques import preparar, usar_toques_propios
 from simulador.nombres import separa
 
 
@@ -106,6 +107,7 @@ class Motor:
 
         torres_16()
         usar_lector_propio()
+        usar_toques_propios()
         config = load_config()
         config.adb.device_serial = self.serial
         config.bot.auto_start_game = buscar_partidas
@@ -119,6 +121,7 @@ class Motor:
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
         adaptar_medidas(self.bot.state_reader)
         M.leer_mano_libre(self.bot.state_reader, self._sabe)
+        preparar(self.bot.emulator)
 
     def apagar(self) -> None:
         if self.bot is not None:
@@ -145,4 +148,5 @@ class Motor:
         return f"Encendido. Pantalla: {pantalla}{extra}. Cartas jugadas: {self.politica.jugadas}." + (
             f" Fallos al decidir: {self.politica.fallos['error']} ({self.politica.ultimo_error})."
             if self.politica.fallos.get("error") else "") + (
-            f" Retraso de la pantalla: {np.median(self.politica.retrasos) / 20:.1f} s." if len(self.politica.retrasos) >= 3 else "") + mazo
+            f" Retraso de la pantalla: {np.median(self.politica.retrasos) / 20:.1f} s." if len(self.politica.retrasos) >= 3 else "") + (
+            f" Cada jugada tarda {np.median(ms) / 1000:.2f} s en tocar." if (ms := getattr(getattr(self.bot, "emulator", None), "toques_ms", None)) else "") + mazo
