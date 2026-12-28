@@ -230,7 +230,7 @@ def test_un_token_malo_avisa_con_su_codigo(monkeypatch):
             raise discord.LoginFailure("no")
 
     class Apagado:
-        def __init__(self, *a):
+        def __init__(self, *a, **k):
             pass
 
         def apagar(self):

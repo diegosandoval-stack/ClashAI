@@ -6,6 +6,9 @@ import threading
 from juego.kata import PoliticaKata
 
 
+TARDANZA = 0.35       # segundos: si pensar una jugada tarda más en este PC, prueba menos jugadas
+
+
 def clase_bot():
     """El ``Bot`` del framework pulsa "jugar otra vez" al terminar aunque no deba buscar rivales. Aquí no."""
     from clashroyalebuildabot.bot.bot import Bot
@@ -29,8 +32,8 @@ def torres_16():
 
 
 class Motor:
-    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0):
-        self.mazo, self.serial, self.ganas = mazo, serial, ganas
+    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0):
+        self.mazo, self.serial, self.ganas, self.piensa = mazo, serial, ganas, piensa
         self.bot = None
         self.hilo: threading.Thread | None = None
         self.politica: PoliticaKata | None = None
@@ -54,7 +57,7 @@ class Motor:
         config.bot.load_deck = False
         config.bot.log_level = "INFO"
         acciones = actions_for_deck(self.mazo)
-        self.politica = PoliticaKata(self.mazo, ganas=self.ganas)
+        self.politica = PoliticaKata(self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA)
         self.bot = clase_bot()(acciones, config, policy=self.politica)
         self.error = None
 

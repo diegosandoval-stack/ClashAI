@@ -46,6 +46,8 @@ def _carta_de_cada_tropa() -> dict[str, int]:
 
 TROPA_A_CARTA = _carta_de_cada_tropa()
 CRIA_ESQUELETOS = {"witch", "tombstone", "nightwitch"}
+# Salen de otra tropa, no de la mano: verlas no es una carta nueva.
+CRIAS = {"hog", "golemite", "lavapup", "phoenixegg", "phoenixsmall", "elixirgolemmedium", "elixirgolemsmall", "royalguardian"}
 MEMORIA_VISTA = 4.0   # el detector pierde tropas a ratos; no es una jugada nueva si vuelve pronto
 
 
@@ -107,7 +109,7 @@ class PoliticaCerebro:
             if nombre == "skeleton" and nombres & CRIA_ESQUELETOS:
                 continue
             cid = TROPA_A_CARTA.get(nombre)
-            if cid:
+            if cid and nombre not in CRIAS:
                 ahora[cid] += 1
                 sitio[cid] = (d.position.tile_x, d.position.tile_y)
         for cid, n in ahora.items():

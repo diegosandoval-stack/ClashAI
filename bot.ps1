@@ -1,5 +1,5 @@
 ﻿# Instala, actualiza y enciende el bot en Windows 11. Ejecutalo cada vez que quieras usarlo.
-# La primera vez baja unos 500 MB. Si se corta el internet o cierras la ventana, vuelve a ejecutarlo: sigue donde iba.
+# La primera vez baja unos 580 MB. Si se corta el internet o cierras la ventana, vuelve a ejecutarlo: sigue donde iba.
 param([string]$Carpeta = "$env:SystemDrive\ClashAI", [switch]$SinEncender)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -54,6 +54,10 @@ if ($LASTEXITCODE -eq 0) {
 # 2. El cerebro de CR-Kata, de la pagina de su autor.
 Bajar '2 de 5: cerebro (75 MB)' 'https://github.com/chen-006/CR-Kata-v2/releases/download/v1.2.0/enhanced_actor.npz' `
     (Join-Path $Carpeta 'kata/weights/enhanced_actor.npz') 78909442 '481a3f3a082368352cbbbbb829aeac351ab31f3057e95e0b6b1c6e5506adfb64'
+Bajar '2 de 5: la parte que piensa antes de tirar (76 MB)' 'https://github.com/chen-006/CR-Kata-v2/releases/download/v1.1.0/actor_u008100.npz' `
+    (Join-Path $Carpeta 'kata/weights/actor_u008100.npz') 78909442 'f6cdb92923ff4c8d8013bd33b068d7bab02b3f059f8dff25cedc08b87f3b539e'
+Bajar '2 de 5: la parte que piensa antes de tirar (1 MB)' 'https://github.com/chen-006/CR-Kata-v2/releases/download/v1.1.0/aux_heads_u008100.npz' `
+    (Join-Path $Carpeta 'kata/weights/aux_heads_u008100.npz') 705342 '45ccf4bc1cc3cd9eb592af1fd4420db6cdf584e7f04ffad1ec4526b2a3a551c6'
 
 # 3. Python y sus piezas, dentro de la carpeta: no toca nada mas del PC.
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Carpeta 'python'

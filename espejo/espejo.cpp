@@ -8,6 +8,7 @@ struct Espejo : PublicTree {
     int mi_mazo[8]{};
     int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
     int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
+    static constexpr int AGUANTE = 1000000;
     int herida_de = -1, herida_id = 0, herida_hasta = 0;     // lo próximo que salga de ese bando sale malherido
     std::unique_ptr<CrSimV2Battle> antes;                    // cómo estaba en la mirada anterior
     explicit Espejo(const CrSimV2Tables* t) : PublicTree(t), antes(crsim_v2_battle_create(t)) {}
@@ -47,6 +48,33 @@ struct Espejo : PublicTree {
             ya = true;
         });
         if (ya || root->state.tick > herida_hasta) herida_de = -1;
+        return rc;
+    }
+
+    void ranuras_torres(int (&s)[6]) {
+        TowerReadout tw{};
+        read_detailed_towers(*root->engine, root->state, tw);
+        const TowerSlots t(tw);
+        std::copy_n(t.slot, 6, s);
+    }
+
+    // Una torre solo cae en el espejo si la pantalla lo dice (``vida`` 0). Si no, la partida se daría por acabada antes de
+    // tiempo. Mientras se avanza no pueden caer; ``torres`` les pone después la vida que se lee.
+    int avanza(int ticks, int n, const int* vistas, const int* clase_de, const float* vida) {
+        if (!vida) return avanza(ticks, n, vistas, clase_de);
+        int s[6], tenia[6];
+        ranuras_torres(s);
+        auto& st = root->state;
+        for (int i = 0; i < 6; ++i) {
+            if (s[i] < 0 || !st.characters[s[i]].alive || vida[i] == 0) { s[i] = -1; continue; }
+            auto& hp = st.characters[s[i]].hp;
+            tenia[i] = hp.hit_points;
+            hp.hit_points += AGUANTE;
+        }
+        const int rc = avanza(ticks, n, vistas, clase_de);
+        for (int i = 0; i < 6; ++i)
+            if (s[i] >= 0 && st.characters[s[i]].alive)
+                st.characters[s[i]].hp.hit_points = std::clamp(st.characters[s[i]].hp.hit_points - AGUANTE, 1, tenia[i]);
         return rc;
     }
 
@@ -103,7 +131,7 @@ struct Espejo : PublicTree {
         return rc;
     }
 
-    int prometido() { return root->engine->promised_elixir(root->state, 0); }
+    int prometido() { return root->engine->promised_elixir(root->state, 0) * ELIXIR_SCALE; }
 
     // Mi mano (4 cartas, 0 = no se lee), la siguiente y mi elixir entero, como salen en pantalla.
     int mano(const int* cartas, int sigue, int elixir) {
@@ -284,8 +312,8 @@ CRSIM_V2_API void espejo_libre(Espejo* e) { delete e; }
 CRSIM_V2_API int espejo_inicio(Espejo* e, const int* mazo) { return e->inicio(mazo) ? 0 : -1; }
 CRSIM_V2_API int espejo_tick(Espejo* e) { return e->root->state.tick; }
 CRSIM_V2_API int espejo_acabada(Espejo* e) { return e->root->have_terminal; }
-CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks, int n, const int* v, const int* clase) {
-    return e->avanza(ticks, n, v, clase);
+CRSIM_V2_API int espejo_avanza(Espejo* e, int ticks, int n, const int* v, const int* clase, const float* vida) {
+    return e->avanza(ticks, n, v, clase, vida);
 }
 CRSIM_V2_API int espejo_mano(Espejo* e, const int* c, int sigue, int elixir) { return e->mano(c, sigue, elixir); }
 CRSIM_V2_API int espejo_mia(Espejo* e, int hueco, int casilla) { return e->mia(hueco, casilla); }

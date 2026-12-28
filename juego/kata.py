@@ -26,12 +26,13 @@ from loguru import logger
 from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
-from juego.politica import CRIA_ESQUELETOS, TROPA_A_CARTA, PoliticaCerebro
+from juego.politica import CRIA_ESQUELETOS, CRIAS, TROPA_A_CARTA, PoliticaCerebro
 
 RAIZ = Path(__file__).resolve().parents[1]
 _NUBE = Path("/home/user/chen-006/cr-kata-v2")
 KATA = Path(os.environ.get("KATA") or (_NUBE if _NUBE.exists() else RAIZ / "kata"))
 BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
+VALORADOR = KATA / "weights" / "actor_u008100.npz"
 TICKS_S = 20
 PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
@@ -67,7 +68,7 @@ class Tablas:
                 ("crsim_v2_tables_load", C.c_void_p, C.c_char_p, _PI, _PI, _PI),
                 ("espejo_crear", C.c_void_p, C.c_void_p), ("espejo_libre", None, C.c_void_p),
                 ("espejo_inicio", C.c_int, C.c_void_p, _PI), ("espejo_tick", C.c_int, C.c_void_p),
-                ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int, C.c_int, _PI, _PI),
+                ("espejo_acabada", C.c_int, C.c_void_p), ("espejo_avanza", C.c_int, C.c_void_p, C.c_int, C.c_int, _PI, _PI, C.c_void_p),
                 ("espejo_mano", C.c_int, C.c_void_p, _PI, C.c_int, C.c_int),
                 ("espejo_mia", C.c_int, C.c_void_p, C.c_int, C.c_int),
                 ("espejo_rival", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int),
@@ -142,11 +143,12 @@ class Espejo:
                          for mia, lista in ((1, aliadas), (0, enemigas)) for d in lista if d.unit.name in T.TIPOS],
                         np.int32).reshape(-1, 4)
 
-    def avanza_hasta(self, tick, vistas=None):
-        """Con ``vistas`` (lo que se ve en ``tick``), las tropas que siguen en pantalla no se mueren en el espejo."""
+    def avanza_hasta(self, tick, vistas=None, vidas=None):
+        """Con ``vistas`` y ``vidas`` (lo que se ve en ``tick``), lo que sigue en pantalla no se muere en el espejo."""
         if (n := tick - self.tick) > 0:
             v = np.zeros((0, 4), np.int32) if vistas is None else vistas
-            self.lib.espejo_avanza(self.ptr, n, len(v), _p(v, _PI), _p(self.t.clases, _PI))
+            self.lib.espejo_avanza(self.ptr, n, len(v), _p(v, _PI), _p(self.t.clases, _PI),
+                                   None if vidas is None else self._torres(vidas))
 
     def mano(self, cartas, sigue, elixir):
         c = self.t.carta
@@ -166,10 +168,14 @@ class Espejo:
         self.lib.espejo_alinear(self.ptr, len(v), _p(v, _PI), _p(self.t.clases, _PI), paciencia, _p(pareja, _PI))
         return v, pareja[:-1].astype(bool)
 
-    def torres(self, vidas):
+    @staticmethod
+    def _torres(vidas):
         """Orden de ``Torres.leer``: suya izq., suya der., mía izq., mía der., rey suyo, rey mío."""
         si, sd, mi, md, sr, mr = vidas
-        self.lib.espejo_torres(self.ptr, (C.c_float * 6)(mi, md, mr, si, sd, sr))
+        return (C.c_float * 6)(mi, md, mr, si, sd, sr)
+
+    def torres(self, vidas):
+        self.lib.espejo_torres(self.ptr, self._torres(vidas))
 
     def ver(self):
         mal = self.lib.espejo_ver(self.ptr, _p(self.palabras, _PU), _p(self.efectos, _PU))
@@ -245,7 +251,9 @@ class PoliticaKata(PoliticaCerebro):
         self.ajustar(ganas)
         self.salva = salva                                 # 0: como antes, para comparar
         self.piensa, self.limite = None, limite
-        if piensa >= 2:
+        if piensa >= 2 and not VALORADOR.exists():
+            logger.warning("Falta la red que valora la partida: juega sin pensar por adelantado")
+        elif piensa >= 2:
             from runtime.kata_search import SearchConfig
             self.piensa = SearchConfig(evals=piensa, ticks=adelanta, reply_ticks=adelanta)
             self.k.valor                                   # se abre ahora, no en plena partida
@@ -287,14 +295,15 @@ class PoliticaKata(PoliticaCerebro):
         if self.espejo is None:
             self.espejo = Espejo(self.k.tablas, self.mazo)
         e = self.espejo
-        e.avanza_hasta(tick, e.filas(state.allies, state.enemies) if self.salva else None)
+        vidas = self.torres.leer(state.towers)
+        e.avanza_hasta(tick, *((e.filas(state.allies, state.enemies), vidas) if self.salva else ()))
         self._ver_rival(state, t)
         for _, cid, _, x, y in self.eventos[self.vistos:]:
             self._mete(cid, 0, x, y, tick)
         self.vistos = len(self.eventos)
         cartas = [F.carta_id(c.name) if c else 0 for c in state.cards]
         e.mano(cartas[1:], cartas[0], int(state.elixir))
-        e.torres(self.torres.leer(state.towers))
+        e.torres(vidas)
         self.vivas.update(((int(self.k.tablas.clases[u]), m), tick) for u, m, *_ in e.lista().tolist())
         self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia), tick)
         if tick - self.ultimo_tick < self.cada:
@@ -370,7 +379,7 @@ class PoliticaKata(PoliticaCerebro):
         for (clase, mia), veces in self.huerfanas.items():
             nombre = F.normal(NOMBRE_TROPA[clase])
             cid = TROPA_A_CARTA.get(nombre)
-            if veces < 2 or not cid or tick - self.metida.get((cid, mia), -999) < self.espera(nombre):
+            if veces < 2 or not cid or nombre in CRIAS or tick - self.metida.get((cid, mia), -999) < self.espera(nombre):
                 continue
             if nombre == "skeleton" and any(F.normal(NOMBRE_TROPA[c]) in CRIA_ESQUELETOS for c, m in con if m == mia):
                 continue                                   # los pone su cría, no una carta

@@ -188,3 +188,43 @@ def test_la_que_vuelve_herida_no_se_cobra_ni_sale_entera(espejo):
     assert otro.sale(carta, 9, 20) == 0
     otro.avanza_hasta(otro.tick + 2)
     assert np.isclose(herida / otro.lista()[0][4], 0.3, atol=0.02)
+
+
+def test_mi_carta_con_el_elixir_justo_sale_tambien_en_el_espejo(espejo):
+    """La pantalla descuenta el elixir al tocar; el espejo, al salir la carta. No puede quedarse sin con qué pagarla."""
+    espejo.mano(ID[:4], ID[4], 4)
+    assert espejo.mia(0, 14 * 18 + 3) == 0
+    for elixir in (0, 0, 0, 0, 1, 1):
+        espejo.avanza_hasta(espejo.tick + 4)
+        espejo.mano([0] * 4, 0, elixir)
+    assert tropas(espejo, 1), "el espejo anuló mi carta"
+
+
+def test_una_cria_no_es_una_carta_nueva():
+    import numpy as np
+    from juego.politica import CRIAS, TROPA_A_CARTA
+    assert CRIAS <= set(TROPA_A_CARTA)
+    p = K.PoliticaKata(HOG, reloj=lambda: 0)
+    p._nueva_partida()
+    metidas = []
+    p._mete = lambda cid, *a: metidas.append(F.NOMBRES[cid - 1])
+    clase = {F.normal(n): c for c, n in K.NOMBRE_TROPA.items()}
+    for tick in (100, 104, 108):
+        p._recupera(np.array([[clase["hog"], 0, 8500, 20500], [clase["knight"], 0, 3500, 20500]]), [False, False], tick)
+    assert set(metidas) == {"knight"}
+
+
+def test_una_torre_solo_cae_si_la_pantalla_lo_dice(espejo):
+    """Al rey de 1 de vida le pega el Montapuercos: en pantalla aguanta, así que la partida sigue."""
+    espejo.torres((0, 0, 1, 1, 1e-9, 1))
+    assert espejo.sale(F.carta_id("hog_rider"), 3, 14, mia=True) == 0
+    for _ in range(150):
+        espejo.avanza_hasta(espejo.tick + 4, vidas=(0, 0, 1, 1, 1e-9, 1))
+        espejo.torres((0, 0, 1, 1, 1e-9, 1))
+    assert espejo.vive
+    assert espejo.sale(F.carta_id("hog_rider"), 3, 14, mia=True) == 0       # la primera ya murió
+    for _ in range(150):
+        espejo.avanza_hasta(espejo.tick + 4)
+        if espejo.vive:
+            espejo.torres((0, 0, 1, 1, 1e-9, 1))
+    assert not espejo.vive, "sin mirar la pantalla el rey debía caer: la prueba no prueba nada"
