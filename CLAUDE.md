@@ -11,8 +11,9 @@ instalar el bot, y comprobar que lee bien la pantalla real.
 **Bloqueo:** Clash Royale (17.456.261206) se cierra al abrirlo en el emulador de Google. Informe del PC del 28-12-2026: a los 0,2 s, antes
 de dibujar nada, el código de protección del juego (`gfsqezd`, en `CoreComponentFactory`) mira datos del sistema y lanza el error `02`. No es
 memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en wesmar/wsa-next, 266), aunque `02` no está documentado.
-**No saltarse esa protección** (ni root, ni ocultar el emulador, ni modificar el juego). Salidas: celular con Android 14 o más por USB, u otra
-forma de jugar en PC donde el juego abra sin trucos (MuMu trae Android 12: habría que leer la pantalla de otra forma).
+**No saltarse esa protección** (ni root, ni ocultar el emulador, ni modificar el juego). Salidas: celular con Android 14 o más por USB, u otro
+emulador donde el juego abra sin trucos. Candidatos sin probar: LDPlayer 14 (Android 14) y MuMu 6 (Android 15 en Windows). GeeLark dice que
+el juego abrió en los dos, pero no con qué versiones. Lo prueba el Claude del PC del dueño, que trae el informe por el portapapeles.
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** El cerebro es el de
 CR-Kata-v2 (MIT) y nuestro trabajo es el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación.
 Nuestra red `Vidente` queda como plan B.
