@@ -17,18 +17,22 @@ from torch.nn import functional as Fn
 
 from cerebro import features as F
 from cerebro.vidente import Vidente, cargar, guardar
+from entrenamiento import calidad
 
 VENTANA = 1.0                 # "¿juega en el próximo segundo?"
-CAMPOS = ("tropas", "h_ids", "h_feat", "esc", "mazo", "mano", "sigue", "y_carta", "y_casilla", "falta", "gana")
+CAMPOS = ("tropas", "h_ids", "h_feat", "esc", "mazo", "mano", "sigue", "y_carta", "y_casilla", "falta", "gana", "bueno")
 HECHIZO = torch.tensor([False] + [F.CARTAS[n]["tipo"] == "spell" for n in F.NOMBRES])
 
 
-def leer(archivos, mazo=None, tope=None):
-    """Junta partes en memoria. ``mazo``: solo quien juega esas 8 cartas."""
+def leer(archivos, mazo=None, tope=None, solo_buenos=False):
+    """Junta partes en memoria. ``mazo``: solo quien juega esas 8 cartas. ``bueno``: ver ``calidad.py``."""
     partes = []
     for a in archivos:
         z = np.load(a)
-        d = {k: z[k] for k in CAMPOS}
+        d = {k: z[k] for k in CAMPOS if k != "bueno"}
+        d["bueno"] = calidad.de(int(Path(a).stem), z["partida"], d["mazo"], d["gana"])
+        if solo_buenos:
+            d = {k: v[d["bueno"]] for k, v in d.items()}
         if mazo is not None:
             si = (d["mazo"] == np.array(sorted(F.carta_id(c) for c in mazo))).all(1)
             d = {k: v[si] for k, v in d.items()}
@@ -58,18 +62,19 @@ def lote(d, i, g=None, pierde=0.1):
         h_ids = torch.where(borra, 0, h_ids)
         h_feat = h_feat * (~borra)[..., None]
     x = (tropas, h_ids, h_feat, esc, b["mazo"].long(), b["mano"], b["sigue"].long())
-    return x, b["y_carta"].long(), casilla, b["falta"].float(), b["gana"].float()
+    return x, b["y_carta"].long(), casilla, b["falta"].float(), b["gana"].float(), b["bueno"]
 
 
-def perdida(m, x, y_carta, casilla, falta, gana, ganador=1.5):
+def perdida(m, x, y_carta, casilla, falta, gana, bueno, peso_bueno=3.0):
     r, fc, plano = m(*x)
     j = y_carta >= 0
-    peso = torch.where(gana > 0, ganador, 1.0)
+    peso = torch.where(bueno, peso_bueno, torch.where(gana > 0, 1.5, 1.0))
     pj = peso[j] / peso[j].mean()
     l_carta = (Fn.cross_entropy(m.cartas(fc[j], x[5][j]), y_carta[j], reduction="none") * pj).mean()
     l_casilla = (Fn.cross_entropy(m.casillas(r[j], fc[j], plano[j], y_carta[j]), casilla[j], reduction="none") * pj).mean()
     a = ~j
-    l_cuando = Fn.binary_cross_entropy_with_logits(m.cuando(r[a]).squeeze(-1), (falta[a] < VENTANA).float())
+    pa = peso[a] / peso[a].mean()
+    l_cuando = Fn.binary_cross_entropy_with_logits(m.cuando(r[a]).squeeze(-1), (falta[a] < VENTANA).float(), pa)
     l_valor = Fn.binary_cross_entropy_with_logits(m.valor(r[a]).squeeze(-1), (gana[a] + 1) / 2)
     return l_carta, l_casilla, l_cuando, l_valor
 
@@ -88,7 +93,7 @@ def evaluar(m, d, n=30_000):
     c1 = cas = cerca = nj = 0
     pc, yc, pv, yv = [], [], [], []
     for i in torch.randperm(len(d["gana"]), generator=torch.Generator().manual_seed(0))[:n].split(2048):
-        x, y_carta, casilla, falta, gana = lote(d, i)
+        x, y_carta, casilla, falta, gana, _ = lote(d, i)
         r, fc, plano = m(*x)
         j = y_carta >= 0
         c1 += int((m.cartas(fc[j], x[5][j]).argmax(1) == y_carta[j]).sum())
@@ -115,6 +120,7 @@ def main():
     ap.add_argument("--salida", required=True)
     ap.add_argument("--desde", help="red de la que partir")
     ap.add_argument("--mazo", help="afinar solo con este mazo de simulador/mazos.json")
+    ap.add_argument("--solo-buenos", action="store_true", help="solo jugadas de quien jugó bien y ganó")
     ap.add_argument("--horas", type=float, default=1.0)
     ap.add_argument("--lote", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=1.5e-3)
@@ -145,7 +151,7 @@ def main():
                 quedan = list(rng.permutation(todas))
             usar, quedan = quedan[:a.a_la_vez], quedan[a.a_la_vez:]
             d = None
-            d = leer(usar if mazo is None else todas, mazo)
+            d = leer(usar if mazo is None else todas, mazo, solo_buenos=a.solo_buenos)
         n = len(d["gana"])
         orden = torch.randperm(n, generator=g)
         for k in range(0, n - a.lote + 1, a.lote):

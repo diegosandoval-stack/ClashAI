@@ -138,7 +138,7 @@ def aprender(m, opt, d, humanos, g, a):
             if humanos is not None:
                 from entrenamiento.imitar import lote
                 k = torch.randint(0, len(humanos["gana"]), (a.lote // 4,), generator=g)
-                hx, y, casilla, _, _ = lote(humanos, k, g)
+                hx, y, casilla, *_ = lote(humanos, k, g)
                 r, fc, plano = m(*hx)
                 repaso = (Fn.cross_entropy(m.cartas(fc, hx[5]), y)
                           + 0.5 * Fn.cross_entropy(m.casillas(r, fc, plano, y), casilla))
@@ -179,7 +179,7 @@ def main():
     humanos = None
     if a.humanos:
         from entrenamiento.imitar import leer
-        humanos = leer([Path("datos/tablero") / f"{p}.npz" for p in a.humanos.split(",")])
+        humanos = leer([Path("datos/tablero") / f"{p}.npz" for p in a.humanos.split(",")], solo_buenos=True)
         j = humanos["y_carta"] >= 0
         humanos = {k: v[j] for k, v in humanos.items()}
     carpeta = Path("runs") / Path(a.salida).stem
