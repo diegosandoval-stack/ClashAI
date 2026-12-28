@@ -115,7 +115,9 @@ Android en el PC del dueño: `emulador.ps1` (raíz) baja 2 GB, crea el teléfono
 nube con PowerShell y cortes de internet, no en Windows. El lector del framework exige Android 14.
 
 Celular del dueño: TCL 40 XL (T608M), Android 13, 720x1600, Helio G37, 4 GB. `juego/pantalla.py` cambia el lector del framework por
-`juego/lector/lector.jar`, que en Android 13 copia la pantalla con `SurfaceControl` (**sin probar aún en Android 13**).
+`juego/lector/lector.jar`, que en Android 13 copia la pantalla con `SurfaceControl` (probado en un Android 13 sin
+el juego, en la nube: imagen igual a la captura directa y los toques caen donde deben; falta el TCL). Emulador en la nube sin KVM:
+`ANDROID_I_WANT_MY_TCG=yes` y `-accel off`, unos 10 minutos en arrancar.
 
 ## Datos que cuesta redescubrir
 

@@ -124,9 +124,11 @@ Todo con Hog 2.6 y `--formas`.
 | --- | --- | --- |
 | Barril | 56-8 | 87,5 [77-94] |
 | Mortero | 44-20 | 68,8 [57-79] |
+| Ariete | 34-30 | 53,1 [41-65] |
 | Gigante con Chispitas | 29-35 | 45,3 [34-57] |
 | Hog 2.6 | 27-37 | 42,2 [31-54] |
 | Globo | 26-38 | 40,6 [29-53] |
 | Excavadora | 20-44 | 31,2 [21-43] |
+| Gigante con Minero | 20-44 | 31,2 [21-43] |
 
-Faltan Gigante con Minero y Ariete, y confirmar Barril y Hog con otras semillas (540000) y pensando. Hog 2.6 pierde 0-8 contra Barril. El rival es siempre el mismo cerebro, no una persona.
+Falta confirmar Barril y Hog con otras semillas (540000) y pensando. Hog 2.6 pierde 0-8 contra Barril. El rival es siempre el mismo cerebro, no una persona.
