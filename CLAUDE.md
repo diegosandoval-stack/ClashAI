@@ -120,6 +120,11 @@ nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligator
   no simular.
 - Torre princesa de nivel 16: 4.858 de vida. La tabla del framework llega al nivel 15.
 - El framework solo tiene reglas propias para 14 cartas; las tropas sin regla solo se juegan con 10 de elixir.
+- **Amistosas: todo a nivel 11 en los dos lados** (Supercell lo dice y se cumple en 14.784 cartas de IL_Replay). La cuenta de prueba no
+  necesita subir cartas, solo desbloquearlas. El espejo usa nivel 11: en otras partidas (camino de trofeos) no cuadraría.
+- El cerebro se entrenó para decidir cada 5 ticks (0,25 s). En el simulador se mira cada 4, así que `cada=5` decide cada 8.
+- CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede
+  seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.
 - En el juego real el toque tarda en hacer efecto. RoyaleSim documenta 21-22 ticks (algo más de 1 s) y por defecto usa 0:
   activarlo al entrenar.
 
