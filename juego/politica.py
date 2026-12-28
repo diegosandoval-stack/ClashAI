@@ -52,7 +52,7 @@ CRIAS = {"hog", "golemite", "lavapup", "phoenixegg", "phoenixsmall", "elixirgole
 PADRES = {
     "skeleton": {"witch", "tombstone", "nightwitch", "skeletonbarrel", "skeletonking", "graveyard"},
     "goblin": {"goblindrill", "suspiciousbush"}, "speargoblin": {"goblinhut", "goblingiant"},
-    "barbarian": {"battleram", "barbarianhut"}, "bat": {"nightwitch"},
+    "barbarian": {"battleram", "barbarianhut"}, "bat": {"nightwitch"}, "firespirit": {"furnace"},
 }
 # Estas las sacan de una en una (el Mortero evolucionado dispara duendes); si aparecen varias de golpe, es una carta.
 PADRES_DE_UNO = {"goblin": {"mortar"}}

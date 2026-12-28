@@ -313,6 +313,37 @@ struct Espejo : PublicTree {
         return false;
     }
 
+    // La Tesla se mete en el suelo cuando no dispara: a 0 está fuera; si no, bajando, abajo o subiendo.
+    bool se_esconde(const CharacterSlot& c) { return ct.tables.units[size_t(c.unit_id)].hides_when_not_attacking; }
+
+    // Gólem, Sabueso, Lápida...: dejan tropas al morir. Si ya no se ve y al lado hay crías que el espejo no tiene, allí ya murió.
+    bool se_ven_sus_crias(const CharacterSlot& c, int n, const int* vistas, const int* clase_de, int* pareja) {
+        const auto& u = ct.tables.units[size_t(c.unit_id)];
+        bool hay = false;
+        for (const int cria : {u.death_spawn_character_unit_id, u.death_spawn_character2_unit_id}) {
+            if (cria < 0 || clase_de[cria] < 0) continue;
+            for (int v = 0; v < n; ++v) {
+                const int* f = vistas + 4 * v;
+                const int dx = c.x - f[2], dy = c.y - f[3];
+                if (pareja[v] || f[0] != clase_de[cria] || f[1] != int((c.side & 1) == 0) || dx * dx + dy * dy > 4000 * 4000) continue;
+                pareja[v] = 1;
+                hay = true;
+            }
+        }
+        return hay;
+    }
+
+    // Muerte de verdad: la próxima vez que avance el espejo, deja lo que tenga que dejar.
+    void muere(CharacterSlot& c) {
+        auto& cola = root->state.hit_queue;
+        if (cola.hit_count >= BW_MAX_HIT_QUEUE) return;
+        auto& q = cola.hits[cola.hit_count++];
+        q = QueuedHit{};
+        q.kind = QueuedHitKind::DRAIN;
+        q.target_id = c.id;
+        q.amount = c.hp.hit_points + c.hp.shield;
+    }
+
     // vistas: n filas [clase, mía, x, y]. clase_de: a qué clase de la visión pertenece cada tropa del simulador (-1 = no se
     // reconoce). Recoloca las que coinciden, borra las que llevan ``paciencia`` miradas sin verse y marca en ``pareja`` las
     // vistas que el espejo no tiene.
@@ -383,8 +414,15 @@ struct Espejo : PublicTree {
             const auto& er = st.holder.live[ranuras[e]];
             auto& c = st.characters[er.slot];
             // Una suya invisible (Fantasma Real) no se ve, pero sigue ahí: se recuerda hasta que pegue en el espejo o pase un buen rato.
+            if (cuenta(er.id, true) >= 1 && se_ven_sus_crias(c, n, vistas, clase_de, pareja)) {
+                muere(c);
+                ++borradas;
+                continue;
+            }
             const bool oculta = (c.side & 1) && invisible(c);
-            if (++cuenta(er.id, true) < (oculta ? 20 * paciencia : paciencia) || !c.has_hit_points) continue;
+            const bool tesla = (c.side & 1) && se_esconde(c);
+            if (tesla && c.timers.hide_counter_ms != 0) { cuenta(er.id, false) = 0; continue; }      // ahí sigue, hasta que se le acabe el tiempo
+            if (++cuenta(er.id, true) < (oculta ? 20 * paciencia : tesla ? 2 * paciencia : paciencia) || !c.has_hit_points) continue;
             c.hp.hit_points = 0;
             c.alive = false;
             c.timers.removal_requested = true;

@@ -461,3 +461,39 @@ def test_un_toque_que_no_llega_no_cuenta_como_retraso():
     for tick in range(104, 140, 4):
         p._mide(tick, 6)
     assert p.midiendo is None and not p.retrasos and p.adelanto == 0
+
+
+def test_la_tesla_escondida_sigue_ahi(espejo):
+    """Sin nadie cerca se mete en el suelo y deja de verse: no es que haya caído."""
+    espejo.sale(F.carta_id("tesla"), 9, 21)
+    for i in range(40):
+        espejo.avanza_hasta(espejo.tick + 4)
+        espejo.alinear([], [ve("TESLA", 9, 21)] if i < 7 else [])
+    assert tropas(espejo, 0) == [("Tesla", 9, 21)]
+
+
+def test_la_tesla_que_dispara_y_no_se_ve_ha_caido(espejo):
+    espejo.sale(F.carta_id("tesla"), 9, 21)
+    for i in range(40):
+        if i == 6:
+            espejo.sale(F.carta_id("musketeer"), 9, 14, mia=True)
+        espejo.avanza_hasta(espejo.tick + 4)
+        espejo.alinear([ve("MUSKETEER", 9, 14)] if i > 6 else [], [ve("TESLA", 9, 21)] if i < 14 else [])
+    assert not tropas(espejo, 0)
+
+
+def test_si_se_ven_las_crias_la_madre_ha_muerto_y_quedan_en_el_espejo(espejo):
+    """El Gólem de elixir muere antes en el juego que en el espejo: allí tiene que partirse también."""
+    espejo.sale(F.carta_id("elixir_golem"), 9, 21)
+    for _ in range(10):
+        espejo.avanza_hasta(espejo.tick + 4)
+        espejo.alinear([], [ve("ELIXIR_GOLEM_LARGE", 9, 21)])
+    for _ in range(8):
+        espejo.avanza_hasta(espejo.tick + 4)
+        _, pareja = espejo.alinear([], [ve("ELIXIR_GOLEM_MEDIUM", 8, 21), ve("ELIXIR_GOLEM_MEDIUM", 10, 21)])
+    assert pareja.all() and len(tropas(espejo, 0)) == 2
+
+
+def test_los_espiritus_del_horno_no_son_cartas():
+    assert cartas_vistas([(0, [("FURNACE", 9, 21)]), (2, [("FURNACE", 9, 21), ("FIRE_SPIRIT", 9, 19)]),
+                          (4, [("FURNACE", 9, 20), ("FIRE_SPIRIT", 9, 17)])]) == ["furnace"]
