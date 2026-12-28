@@ -85,3 +85,16 @@ La pantalla no dice qué hechizos tira el rival. Una versión de laboratorio que
 34000 y `--formas`: Hog 39-21, Gigante con Minero 30-30. Juntas 69-51, 57 % [49-66]. Es el **tope**, con información perfecta. En 3
 partidas de Gigante con Minero, 11 de 20 hechizos cayeron cerca de una torre mía, que es donde el daño podría delatarlos, y se mezcla con
 el de las tropas. **Aplazado**: mucho trabajo para una ventaja que ni sabiéndolo todo es segura.
+
+### Última cola de la madrugada (28-12-2026)
+
+Todo con Hog 2.6 y `--formas`.
+
+- **Suponer evoluciones cuando el bot piensa** (`kata:piensa=8` contra `kata:piensa=8,adivina=0`, semilla 35000): 32-48, 40 % [30-51]. Sin
+  pensar era empate; pensando apunta a que estorba. **Apagado** (`adivina=0` por defecto). `adivina=0` quita también las evoluciones mías;
+  `adivina=2` deja solo las mías, sin medir.
+- **Decidir con el espejo adelantado** (`futuro=8`, imagen con 0,4 s de retraso en los dos, semilla 21000, sin pensar): 57-23, 71 % [61-80].
+  Falta medirlo junto con pensar, y sin retraso, antes de encenderlo.
+- **La versión que piensa contra los 8 mazos populares** (contra `fase2`, semilla 520000, 15 por mazo): 116-4, 96,7 % [92-99]. Siete mazos
+  15-0; Excavadora 11-4.
+- **Decidir cada 4 ticks** (`cada=4`, semilla 23000, sin pensar): 45-35. Con las 80 de antes, 89-71, 55,6 % [48-63]: sigue sin bastar.

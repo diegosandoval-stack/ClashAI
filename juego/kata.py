@@ -260,17 +260,18 @@ class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
-                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 1):
+                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
-        ``adivina``: tener en cuenta evoluciones y héroes, los míos (``formas``) y los que se suponen al rival.
+        ``adivina``: evoluciones y héroes. 0: ninguno (lo que más gana al pensar); 1: los míos (``formas``) y los que se suponen al
+        rival; 2: solo los míos.
         ``futuro``: la imagen llega tarde; decide con el espejo adelantado esos ticks.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
         """
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
-        self.futuro, self.adivina, self.formas = futuro, bool(adivina), None
+        self.futuro, self.adivina, self.formas = futuro, adivina, None
         self.salva = salva                                 # 0: como antes, para comparar
         self.piensa, self.limite = None, limite
         if piensa >= 2 and not VALORADOR.exists():
@@ -317,7 +318,7 @@ class PoliticaKata(PoliticaCerebro):
         t = self.segundo_de_partida(state)
         tick = round(t * TICKS_S)
         if self.espejo is None:
-            self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina)
+            self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina == 1)
         e = self.espejo
         vidas = self.torres.leer(state.towers)
         self.montada = {mia for mia, us in ((True, state.allies), (False, state.enemies)) for u in us if u.unit.name == MONTADA}
