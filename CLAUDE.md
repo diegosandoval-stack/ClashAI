@@ -131,7 +131,8 @@ nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligator
 - El framework solo tiene reglas propias para 14 cartas; las tropas sin regla solo se juegan con 10 de elixir.
 - **Amistosas: todo a nivel 11 en los dos lados** (Supercell lo dice y se cumple en 14.784 cartas de IL_Replay). La cuenta de prueba no
   necesita subir cartas, solo desbloquearlas. El espejo usa nivel 11: en otras partidas (camino de trofeos) no cuadraría.
-- **El 96 % de los mazos de amistosas (1.148 de 1.200) llevan evoluciones o héroes.** El espejo supone las del rival con
+- **El 96 % de los mazos de amistosas (1.148 de 1.200) llevan evoluciones o héroes.** Con `adivina=1` (apagado desde el 28-12-2026: al
+  pensar ganaba menos, 32-48) el espejo supone las del rival con
   `juego/formas.npz` (`entrenamiento/formas.py`): mira qué cartas se acompañan. En mazos de amistosas no usados al aprender acierta el 87 %
   de las que dice y encuentra el 89 %; el mazo entero, 69 de cada 100. Cuenta los usos para saber cuándo sale evolucionada.
   El Fantasma Real que reaparece en mi lado no cuenta como otro uso.
