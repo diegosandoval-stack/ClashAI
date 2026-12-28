@@ -45,8 +45,29 @@ def _red(ruta):
     return _g["redes"][ruta]
 
 
+def _lecciones(diario, gana, fin):
+    """Las decisiones de un jugador con su ventaja: cuánto mejor salió de lo que él mismo esperaba."""
+    # Recompensa: ganar o perder, más una ayuda por la vida de las torres.
+    t = np.array([d["t"] for d in diario] + [fin])
+    torres = np.array([d["torres"] for d in diario] + [diario[-1]["torres"]])
+    v = np.array([d["valor"] for d in diario] + [0.0])
+    premio = 0.5 * np.diff(torres)
+    premio[-1] += gana
+    gamma = OLVIDO ** np.diff(t)
+    adv, suma = np.zeros(len(diario), np.float32), 0.0
+    for i in range(len(diario) - 1, -1, -1):
+        suma = premio[i] + gamma[i] * v[i + 1] - v[i] + gamma[i] * LAMBDA * suma
+        adv[i] = suma
+    x = [torch.cat([d["x"][k] for d in diario]) for k in range(7)]
+    x = [a.to(torch.uint8) if k in (0, 1, 4, 6) else a for k, a in enumerate(x)]
+    return (*x, torch.tensor([d["accion"] for d in diario], dtype=torch.int32),
+            torch.tensor([d["logp"] for d in diario]), torch.from_numpy(adv),
+            torch.from_numpy(adv + v[:-1].astype(np.float32)),
+            torch.cat([d["puede"] for d in diario]), torch.cat([d["legales"] for d in diario]))
+
+
 def _partidas(tarea):
-    """Juega unas partidas y devuelve las decisiones del aprendiz, con su ventaja ya calculada."""
+    """Juega unas partidas y devuelve las decisiones de la red actual (de los dos lados si juega contra sí misma)."""
     from evaluacion.bots import crear
     from juego.vidente import PoliticaVidente
     from simulador.partida import jugar
@@ -57,14 +78,14 @@ def _partidas(tarea):
         torch.manual_seed(semilla)
         propio = r.choices([m for m, _ in PROPIOS], [p for _, p in PROPIOS])[0] or r.choice(list(MAZOS))
         rival, mazo_rival = r.choice(rivales), r.choice(list(MAZOS))
-        diario = []
+        diario, diario_rival = [], []
 
         def aprendiz(mazo, reloj):
             return PoliticaVidente(mazo, red=_red(actual), reloj=reloj, diario=diario)
 
         def otro(mazo, reloj):
             if rival.endswith(".pt"):
-                return PoliticaVidente(mazo, red=_red(rival), reloj=reloj, diario=[])
+                return PoliticaVidente(mazo, red=_red(rival), reloj=reloj, diario=diario_rival)
             return crear(rival)(mazo, reloj)
 
         lado = semilla % 2
@@ -75,25 +96,10 @@ def _partidas(tarea):
         res = jugar(_g["motor"], bots, mazos, semilla)
         gana = 0 if res.ganador < 0 else 1 if res.ganador == lado else -1
         cuenta.append((rival if not rival.endswith(".pt") else "yo" if rival == actual else "viejo", gana))
-        if len(diario) < 5:
-            continue
-        # Recompensa: ganar o perder, más una ayuda por la vida de las torres.
-        t = np.array([d["t"] for d in diario] + [res.segundos])
-        ventaja = np.array([d["torres"] for d in diario] + [diario[-1]["torres"]])
-        v = np.array([d["valor"] for d in diario] + [0.0])
-        premio = 0.5 * np.diff(ventaja)
-        premio[-1] += gana
-        gamma = OLVIDO ** np.diff(t)
-        adv, suma = np.zeros(len(diario), np.float32), 0.0
-        for i in range(len(diario) - 1, -1, -1):
-            suma = premio[i] + gamma[i] * v[i + 1] - v[i] + gamma[i] * LAMBDA * suma
-            adv[i] = suma
-        x = [torch.cat([d["x"][k] for d in diario]) for k in range(7)]
-        x = [a.to(torch.uint8) if k in (0, 1, 4, 6) else a for k, a in enumerate(x)]
-        lotes.append((*x, torch.tensor([d["accion"] for d in diario], dtype=torch.int32),
-                      torch.tensor([d["logp"] for d in diario]), torch.from_numpy(adv),
-                      torch.from_numpy(adv + v[:-1].astype(np.float32)),
-                      torch.cat([d["puede"] for d in diario]), torch.cat([d["legales"] for d in diario])))
+        if len(diario) >= 5:
+            lotes.append(_lecciones(diario, gana, res.segundos))
+        if rival == actual and len(diario_rival) >= 5:
+            lotes.append(_lecciones(diario_rival, -gana, res.segundos))
     return [torch.cat(c).numpy() for c in zip(*lotes)] if lotes else None, cuenta
 
 
