@@ -57,3 +57,10 @@ def test_la_vista_se_puede_empeorar():
     m.desvia = 0.0
     exactas = m.estado(s, 0).allies
     assert exactas and all(abs(a.position.tile_y - b.position.tile_y) == 1 for a, b in zip(corridas, exactas))
+
+
+def test_el_fenix_entero_no_se_confunde_con_el_que_renace():
+    from simulador.partida import Motor
+    m = Motor()
+    nombre = {t: u.name for t, u in zip(m.tipos, m.tropa_de) if u}
+    assert nombre["Phoenix"] == "phoenix_large" and nombre["PhoenixNoRespawn"] == "phoenix_small"

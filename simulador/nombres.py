@@ -12,7 +12,7 @@ MOTOR_A_TROPA = {
     "BushGoblin": "goblin", "SpearGoblinGiant": "spear_goblin", "Graveyard_rework_Skeleton": "skeleton",
     "SkeletonKingSkeleton": "skeleton", "DeliveryRecruit": "royal_recruit", "goblinstein": "goblinstein",
     "goblinstein_doctor": "goblinstein_doctor", "MergeMaiden_Normal": "spirit_empress",
-    "MergeMaiden_Mounted": "spirit_empress_mounted", "PhoenixNoRespawn": "phoenix_small",
+    "MergeMaiden_Mounted": "spirit_empress_mounted", "Phoenix": "phoenix_large", "PhoenixNoRespawn": "phoenix_small",
     "ThreeMusketeer_Rework_Character_1": "musketeer", "ThreeMusketeer_Rework_Character_2": "musketeer",
     "ThreeMusketeer_Rework_Character_3": "musketeer",
 }

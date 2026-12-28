@@ -111,7 +111,8 @@ class Tablas:
         for i in range(lib.espejo_tropas(self.ptr)):
             lib.espejo_nombre(self.ptr, i, nombre, 80)
             self.nombres.append(nombre.value.decode())
-            clases.append(T.TIPOS.get(por_motor.get(tropa_base(self.nombres[-1])), -1))
+            suya = por_motor.get(tropa_base(self.nombres[-1]))
+            clases.append(T.TIPOS.get(IGUALES.get(suya, suya), -1))
         self.clases = np.array(clases, np.int32)
         # Lo aprende entrenamiento/formas.py; aquí se pasa a la numeración de CR-Kata.
         self.costumbre = np.zeros((125, 2, 126), np.float32)
