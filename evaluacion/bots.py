@@ -44,6 +44,12 @@ def mastermind(mazo, reloj, **ajustes):
     return PoliticaMastermind(mazo, reloj=reloj, **{k: int(v) for k, v in ajustes.items()})
 
 
+def consejo(mazo, reloj, **ajustes):
+    """Mastermind y Ss-babaaini decidiendo juntos. ``peso``: lo que cuenta Mastermind."""
+    from juego.consejo import PoliticaConsejo
+    return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k == "peso" else int(v) for k, v in ajustes.items()})
+
+
 class _Azar:
     """Cartas al azar en sitios al azar. Cualquier bot decente tiene que ganarle casi siempre."""
 
@@ -69,4 +75,4 @@ def crear(nombre: str):
     return functools.partial(BOTS[base], **ajustes) if ajustes else BOTS[base]
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "azar": azar}

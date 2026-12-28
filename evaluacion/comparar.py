@@ -60,12 +60,12 @@ def _una(t):
     return mazo_b, gana, r.coronas[lado] - r.coronas[1 - lado], r.rechazadas[lado]
 
 
-def comparar(a, b, mazo="hog_26", rivales=None, partidas=400, semilla=0, procesos=4, pierde=0.0, desvia=0.0, lee_mal=0.0, tarde=0, formas=False) -> dict:
+def comparar(a, b, mazo="hog_26", rivales=None, partidas=400, semilla=0, procesos=4, pierde=0.0, desvia=0.0, lee_mal=0.0, tarde=0, formas=False, toque=0) -> dict:
     """``partidas`` por pareja de mazos. Cada semilla se juega dos veces, una por lado."""
     rivales = rivales or [mazo]
     tareas = [(a, b, mazo, m, semilla + i // 2, i % 2, formas) for m in rivales for i in range(partidas)]
     cuenta = {m: [0, 0, 0, 0, 0] for m in rivales}
-    with Pool(procesos, _preparar, (pierde, desvia, lee_mal, tarde)) as pool:
+    with Pool(procesos, _preparar, (pierde, desvia, lee_mal, tarde, toque)) as pool:
         for m, gana, coronas, mal in pool.imap_unordered(_una, tareas, chunksize=4):
             c = cuenta[m]
             c[{1: 0, -1: 1, 0: 2}[gana]] += 1
@@ -93,12 +93,13 @@ def main():
     ap.add_argument("--desvia", type=float, default=0.0, help="probabilidad de ver una tropa corrida una casilla")
     ap.add_argument("--lee_mal", type=float, default=0.0, help="probabilidad de leer mal cada carta de la mano y el elixir")
     ap.add_argument("--tarde", type=int, default=0, help="retraso de la imagen, en miradas de 0,2 s")
+    ap.add_argument("--toque", type=int, default=0, help="lo que tarda el toque en llegar al juego, en miradas de 0,2 s")
     ap.add_argument("--formas", action="store_true", help="con las evoluciones y héroes habituales de cada mazo")
     o = ap.parse_args()
     t = time.time()
     rivales = RIVALES if o.rivales == ["todos"] else o.rivales
     r = comparar(o.a, o.b, o.mazo, rivales, o.partidas, o.semilla, pierde=o.pierde, desvia=o.desvia,
-                 lee_mal=o.lee_mal, tarde=o.tarde, formas=o.formas)
+                 lee_mal=o.lee_mal, tarde=o.tarde, formas=o.formas, toque=o.toque)
     print(f"{o.a} ({o.mazo}) contra {o.b}")
     for m, c in r.items():
         print(linea(m, c))

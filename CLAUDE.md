@@ -154,6 +154,9 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   Barril (56-8) y Mortero (44-20) le van mejor (`resultados/simulador.md`), pero **el mazo lo decide el dueño**.
 - Ss-babaaini y Mastermind leen el formato público de crforge (`espejo/v4.hpp`, `juego/esquema_v4.json`). Carpetas: `BABAAINI` y `MASTERMIND`
   (por defecto, en la raíz). Babaaini aprendió con cartas de nivel 16 (`nivel, escala = 16, 1.6`); Mastermind, con nivel 11.
+- El dueño quiere **un solo bot que domine con cualquier mazo**, no uno por mazo. Medir con `evaluacion/variado.py`: mazos reales de liga
+  alta (`datos/mazos_liga.json`, fuera de git), distintos en cada pareja de partidas. `cerebro: consejo` junta a Mastermind y Ss-babaaini.
+- Ss-babaaini tira 3 de cada 10 Barriles de duendes al rincón, tras la torre: 250 de daño frente a 875 a la torre, sin defensa.
 - El autor de Mastermind calcula velocidades solo si pasan 5 ticks justos: `_velocidades` se las da a nuestro ritmo.
 - Saber los hechizos que tira el rival no hace ganar más (16-18): no deducirlos.
 - CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede

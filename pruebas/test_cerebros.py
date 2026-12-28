@@ -12,10 +12,13 @@ from juego import babaaini, mastermind  # noqa: E402
 from simulador.partida import Motor, jugar  # noqa: E402
 
 hay_mastermind = pytest.mark.skipif(not (mastermind.CARPETA / "bot.py").exists(), reason="falta Mastermind")
+hay_los_dos = pytest.mark.skipif(not ((mastermind.CARPETA / "bot.py").exists() and (babaaini.CARPETA / "Ss-babaaini.onnx").exists()),
+                                 reason="falta Mastermind o Ss-babaaini")
 hay_babaaini = pytest.mark.skipif(not (babaaini.CARPETA / "Ss-babaaini.onnx").exists(), reason="falta Ss-babaaini")
 
 
-@pytest.mark.parametrize("cual", [pytest.param("mastermind", marks=hay_mastermind), pytest.param("babaaini", marks=hay_babaaini)])
+@pytest.mark.parametrize("cual", [pytest.param("mastermind", marks=hay_mastermind), pytest.param("babaaini", marks=hay_babaaini),
+                                  pytest.param("consejo", marks=hay_los_dos)])
 def test_juega_una_partida_sin_saber_su_mazo(cual):
     ellos = []
 
@@ -45,3 +48,16 @@ def test_si_falta_el_cerebro_nuevo_juega_el_de_siempre(cual, modulo, guardado, m
     p = K.abrir(cual, MAZOS["hog_26"])
     guardado.cache_clear()
     assert type(p) is K.PoliticaKata
+
+
+@hay_los_dos
+@pytest.mark.parametrize("peso, manda", [(1.0, "mastermind"), (0.0, "babaaini")])
+def test_el_consejo_con_todo_el_peso_en_uno_opina_como_el(peso, manda):
+    """Con peso 1 juega la partida idéntica a la de Mastermind; con peso 0 no le hace ningún caso."""
+    def partida(cual):
+        hechas = []
+        r = jugar(Motor(), [crear(cual), crear("azar")], [MAZOS["hog_26"]] * 2, 5,
+                  al_mirar=lambda s: hechas.append(s["players"][0]["elixir_milli"]) if s["tick"] < 1200 else None)
+        return hechas, r
+    igual = partida(f"consejo:peso={peso}")[0] == partida("mastermind")[0]
+    assert igual == (manda == "mastermind")

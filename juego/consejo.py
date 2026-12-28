@@ -1,0 +1,56 @@
+"""Un solo bot con dos cerebros: Mastermind y Ss-babaaini deciden juntos cada jugada (tirar o esperar, qué carta y dónde).
+
+Cada uno opina con sus probabilidades y se promedian. Así no hay que elegir cerebro según el mazo.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .babaaini import PoliticaBabaaini, red
+from .mastermind import PoliticaMastermind, codigo
+
+
+class PoliticaConsejo(PoliticaMastermind):
+    def __init__(self, *args, peso: float = 0.5, **ajustes):
+        """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini."""
+        super().__init__(*args, **ajustes)
+        self.peso, self.otra = peso, red()
+
+    def _mirar_otro(self):
+        yo = self.nivel, self.escala
+        self.nivel, self.escala = PoliticaBabaaini.nivel, PoliticaBabaaini.escala
+        try:
+            return self.mirar()
+        finally:
+            self.nivel, self.escala = yo
+
+    def _accion(self, o, m):
+        if not m[1:2305].any():
+            return super()._accion(o, m)
+        otro, _ = self._mirar_otro()
+        primero, casillas = self.otra(otro, m)
+        espera = float(np.clip(np.exp(min(0.0, float(primero[0]))), 1e-4, 1 - 1e-4))
+        suyo, sortea, paso, elegida = codigo(), codigo()._draw_masked, 0, None
+
+        def juntos(logits, legal, temp, top_p, rng):
+            """El código de Mastermind sortea tres veces por decisión: esperar o tirar, la carta y la casilla."""
+            nonlocal paso, elegida
+            paso += 1
+            z = np.asarray(logits, np.float64) / max(temp, 1e-6)
+            if paso == 1:
+                b = np.array([0.0, np.log((1 - espera) / espera)])
+            elif paso == 2:
+                b = np.concatenate([np.asarray(primero[1:5], np.float64) / self.calma, np.full(len(z) - 4, -1e6)])
+            else:
+                b = np.asarray(casillas[elegida], np.float64) / self.calma
+            vale = np.ones(len(z), bool) if legal is None else np.asarray(legal, bool)
+            z, b = (np.maximum(v - v[vale].max(), -60) if vale.any() else v for v in (z, b))
+            r = sortea(self.peso * z + (1 - self.peso) * b, legal, 1.0, top_p, rng)
+            if paso == 2:
+                elegida = r
+            return r
+        suyo._draw_masked = juntos
+        try:
+            return super()._accion(o, m)
+        finally:
+            suyo._draw_masked = sortea

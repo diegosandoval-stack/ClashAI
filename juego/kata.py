@@ -12,6 +12,7 @@ from __future__ import annotations
 import ctypes as C
 import dataclasses
 import functools
+import importlib
 import json
 import os
 import sys
@@ -278,11 +279,10 @@ kata = functools.cache(Kata)
 
 def abrir(cerebro, mazo, piensa=0, **ajustes):
     """El bot con el cerebro de ``ajustes.yaml``. Si el nuevo no está bien instalado, juega con el de CR-Kata."""
-    if cerebro in ("mastermind", "babaaini"):
+    if cerebro in ("consejo", "mastermind", "babaaini"):
         try:
-            from . import babaaini, mastermind
-            otro = mastermind.PoliticaMastermind if cerebro == "mastermind" else babaaini.PoliticaBabaaini
-            return otro(mazo, **ajustes)
+            modulo = importlib.import_module(f"juego.{cerebro}")
+            return getattr(modulo, f"Politica{cerebro.capitalize()}")(mazo, **ajustes)
         except Exception:
             logger.exception(f"No se pudo abrir {cerebro}: juega CR-Kata")
     return PoliticaKata(mazo, piensa=piensa, **ajustes)

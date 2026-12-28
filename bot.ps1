@@ -61,7 +61,7 @@ Bajar '2 de 5: la parte que piensa antes de tirar (1 MB)' 'https://github.com/ch
 
 # El cerebro Mastermind v1, tambien de la pagina de su autor (licencia AGPL-3.0, que se baja con el).
 # Solo si es el elegido en ajustes.yaml.
-if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*mastermind') {
+if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*(mastermind|consejo)') {
 $autor = 'https://raw.githubusercontent.com/Mr-Badass2/mastermind-v1/ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8'
 $mm = Join-Path $Carpeta 'mastermind-v1'
 New-Item -ItemType Directory -Force $mm, "$mm/mastermind/data", "$mm/weights" | Out-Null
@@ -80,7 +80,7 @@ foreach ($a in @(
 }
 
 # El cerebro Ss-babaaini, de la pagina de su autor (licencia CC BY-NC 4.0: sin uso comercial). Solo si es el elegido.
-if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*babaaini') {
+if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*(babaaini|consejo)') {
 $autor = 'https://raw.githubusercontent.com/Ssbban/CR-General-Model/6a5cb626bfd742f3cf5a7112300965b5a13aae35'
 $bb = Join-Path $Carpeta 'babaaini'
 New-Item -ItemType Directory -Force $bb | Out-Null
