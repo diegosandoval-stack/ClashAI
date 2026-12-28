@@ -265,3 +265,25 @@ def test_lee_las_torres_de_nivel_16():
     for _ in range(2):
         t = lector.run(np.zeros((1280, 720, 3), np.uint8))
     assert t.left_enemy_princess.hp == 4858 and t.enemy_king.hp == 7728 and t.enemy_king.level == 16
+
+
+@pytest.mark.parametrize("salida, dice", [
+    ("", "No veo ningún celular"),
+    ("R5CT\tunauthorized\n", "Permitir depuración"),
+    ("R5CT\toffline\n", "No veo ningún celular"),
+])
+def test_si_el_celular_no_esta_listo_lo_dice_claro(monkeypatch, salida, dice):
+    from types import SimpleNamespace
+
+    from juego import adb
+    monkeypatch.setattr(adb.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="List of devices attached\n" + salida))
+    with pytest.raises(RuntimeError, match=dice):
+        adb.Adb("emulator-5554", ruta="adb").comprobar()
+
+
+def test_usa_el_celular_conectado_aunque_no_sea_el_de_ajustes(monkeypatch):
+    from types import SimpleNamespace
+
+    from juego import adb
+    monkeypatch.setattr(adb.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="List of devices attached\nR5CT\tdevice\n\n"))
+    assert adb.Adb("emulator-5554", ruta="adb")._serial_real() == "R5CT"

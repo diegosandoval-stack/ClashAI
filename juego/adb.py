@@ -15,8 +15,18 @@ class Adb:
     def _serial_real(self) -> str:
         """Igual que el motor: si el serial de ajustes.yaml no está, usa el primer dispositivo conectado."""
         r = subprocess.run([self.ruta, "devices"], capture_output=True, text=True, timeout=20)
-        vivos = [p[0] for p in (l.split() for l in r.stdout.splitlines()[1:]) if len(p) == 2 and p[1] == "device"]
-        return self.serial if self.serial in vivos or not vivos else vivos[0]
+        estados = dict(p[:2] for p in (l.split() for l in r.stdout.splitlines()[1:]) if len(p) >= 2)
+        vivos = [s for s, e in estados.items() if e == "device"]
+        if not vivos:
+            raise RuntimeError(
+                "El celular está conectado pero no dio permiso. Desbloquéalo, acepta \"Permitir depuración por USB\" y repite."
+                if "unauthorized" in estados.values() else
+                "No veo ningún celular. Revisa que el cable esté bien puesto, que sirva para datos y que la depuración por USB esté activada.")
+        return self.serial if self.serial in vivos else vivos[0]
+
+    def comprobar(self) -> None:
+        """Lanza un error que se entienda si no hay celular o emulador listo."""
+        self._serial_real()
 
     def _correr(self, *args: str, timeout: float = 20) -> bytes:
         r = subprocess.run([self.ruta, "-s", self._serial_real(), *args], capture_output=True, timeout=timeout)

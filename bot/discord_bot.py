@@ -70,7 +70,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
                 else:
                     await i.followup.send(r or "Listo.")
         except Exception as e:
-            await i.followup.send(f"Falló: {type(e).__name__}: {e}"[:1900])
+            await i.followup.send(f"Falló: {e}"[:1900] if type(e) is RuntimeError else f"Falló: {type(e).__name__}: {e}"[:1900])
 
     @comando("estado", "¿Qué está haciendo el bot?")
     async def estado(i: discord.Interaction):
@@ -79,6 +79,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
     @comando("jugar", "Enciende el bot: juega la partida que tú empieces (no busca rivales)")
     async def jugar(i: discord.Interaction):
         def f():
+            adb.comprobar()
             motor.encender(buscar_partidas=False)
             return "Encendido. Empieza una partida de **entrenamiento** (usa /captura y /tocar)."
         await hacer(i, f)
@@ -91,6 +92,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
             return
 
         def f():
+            adb.comprobar()
             motor.encender(buscar_partidas=True)
             return "Encendido, buscando partida. Usa /parar para detenerlo."
         await hacer(i, f)
