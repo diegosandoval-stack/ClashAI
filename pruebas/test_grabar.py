@@ -1,4 +1,5 @@
 """La grabación de cada partida, que se repite en la nube tal como la vio el bot."""
+import functools
 import io
 
 import numpy as np
@@ -10,17 +11,21 @@ if not (K.BIBLIOTECA.exists() and (K.KATA / "weights" / "decision.json").exists(
 
 from evaluacion.comparar import con_formas  # noqa: E402
 from evaluacion.repasar import lee, repasa  # noqa: E402
+from juego import babaaini  # noqa: E402
 from juego.grabar import Grabadora, informe  # noqa: E402
 from simulador.nombres import separa  # noqa: E402
 
 
-def test_lo_grabado_se_repite_igual(tmp_path):
+@pytest.mark.parametrize("cerebro", ["kata", "babaaini"])
+def test_lo_grabado_se_repite_igual(cerebro, tmp_path):
+    if cerebro == "babaaini" and not (babaaini.CARPETA / "Ss-babaaini.onnx").exists():
+        pytest.skip("falta Ss-babaaini")
     from simulador.partida import Motor
     motor, mazo = Motor(), con_formas("hog_26")
     motor.empezar([mazo] * 2, 5)
     s = motor.foto()
     cartas, formas = separa(mazo)
-    p = K.PoliticaKata(cartas, reloj=lambda: s["tick"] / 20)
+    p = K.abrir(cerebro, cartas, reloj=lambda: s["tick"] / 20)
     p.formas = formas
     g = Grabadora(p, mazo, tmp_path, reloj=lambda: s["tick"] / 20)
     jugadas = []
@@ -38,7 +43,7 @@ def test_lo_grabado_se_repite_igual(tmp_path):
     nombre, datos = informe(tmp_path, tmp_path / "m.jsonl")
     assert nombre.endswith(".zip") and len(datos) < 2_000_000
     guardado, miradas = lee(io.BytesIO(datos))
-    _, otra_vez = repasa(guardado, miradas)
+    _, otra_vez = repasa(guardado, miradas, functools.partial(K.abrir, cerebro))
     assert otra_vez == jugadas
 
 

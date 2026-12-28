@@ -17,4 +17,4 @@ dispositivo: emulator-5554
 piensa: 8
 # Quién decide: kata (CR-Kata), mastermind (Mastermind v1, 78 MB más) o babaaini (Ss-babaaini, 36 MB más).
 # Los dos últimos no usan "piensa".
-cerebro: kata
+cerebro: babaaini

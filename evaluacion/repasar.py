@@ -4,10 +4,12 @@
 """
 from __future__ import annotations
 
+import functools
 import json
 import sys
 import zipfile
 from collections import Counter
+from pathlib import Path
 
 from clashroyalebuildabot.game.cards import Cards
 from clashroyalebuildabot.game.screens import ScreenName
@@ -37,10 +39,15 @@ def estado(m: dict) -> State:
 
 def repasa(mazo, miradas, crear=None):
     """Vuelve a pasar la partida por el bot de ahora. Devuelve la política y sus jugadas: [segundo, jugada]."""
-    from juego.kata import PoliticaKata
+    import yaml
+
+    from juego.kata import abrir
     ahora = [0.0]
     cartas, formas = separa(mazo["mazo"])
-    p = (crear or PoliticaKata)(cartas, reloj=lambda: ahora[0])
+    if crear is None:
+        ajustes = yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8"))
+        crear = functools.partial(abrir, ajustes.get("cerebro", "kata"))
+    p = crear(cartas, reloj=lambda: ahora[0])
     p.formas = formas
     jugadas = []
     for m in miradas:

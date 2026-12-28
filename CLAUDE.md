@@ -14,8 +14,10 @@ memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en 
 **No saltarse esa protección** (ni root, ni ocultar el emulador, ni modificar el juego). Salidas: celular con Android 14 o más por USB, u otro
 emulador donde el juego abra sin trucos. Candidatos sin probar: LDPlayer 14 (Android 14) y MuMu 6 (Android 15 en Windows). GeeLark dice que
 el juego abrió en los dos, pero no con qué versiones. Lo prueba el Claude del PC del dueño, que trae el informe por el portapapeles.
-**Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** El cerebro es el de
-CR-Kata-v2 (MIT) y nuestro trabajo es el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación.
+**Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** Nuestro trabajo es
+el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación. **Quién decide (`cerebro:` en `ajustes.yaml`):** desde
+el 28-12-2026, Ss-babaaini (`juego/babaaini.py`, CC BY-NC: sin uso comercial). Con Barril gana Mastermind v1 (`juego/mastermind.py`, AGPL).
+CR-Kata (MIT) queda de reserva: si el elegido no abre, juega él. `bot.ps1` solo baja el elegido, de la página de su autor.
 Nuestra red `Vidente` queda como plan B.
 Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
@@ -150,6 +152,10 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - El cerebro se entrenó para decidir cada 5 ticks (0,25 s). En el simulador se mira cada 4, así que `cada=5` decide cada 8.
 - El cerebro casi nunca tira el Cañón con Hog 2.6 y así juega mejor: obligarlo baja de 40-80 a 15-105. Su autor no entrenó con ese mazo.
   Barril (56-8) y Mortero (44-20) le van mejor (`resultados/simulador.md`), pero **el mazo lo decide el dueño**.
+- Ss-babaaini y Mastermind leen el formato público de crforge (`espejo/v4.hpp`, `juego/esquema_v4.json`). Carpetas: `BABAAINI` y `MASTERMIND`
+  (por defecto, en la raíz). Babaaini aprendió con cartas de nivel 16 (`nivel, escala = 16, 1.6`); Mastermind, con nivel 11.
+- El autor de Mastermind calcula velocidades solo si pasan 5 ticks justos: `_velocidades` se las da a nuestro ritmo.
+- Saber los hechizos que tira el rival no hace ganar más (16-18): no deducirlos.
 - CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede
   seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.
 - `input tap` abre un programa por toque: 2,5 s cada uno en el Android 13 lento de la nube. `juego/toques.py` deja uno abierto

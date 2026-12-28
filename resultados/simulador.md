@@ -2,6 +2,20 @@
 
 Porcentaje de partidas ganadas y, entre corchetes, el margen del 95 %. **Nada de esto se ha probado con el juego real.**
 
+## Cerebros nuevos sobre el mismo espejo (28-12-2026)
+
+Los dos lados con el mismo mazo. "Viendo mal": no ve el 10 % de las tropas, corre el 15 % una casilla, lee mal el 2 % y ve 0,4 s tarde.
+
+| Prueba | Ss-babaaini | Mastermind v1 |
+| --- | --- | --- |
+| Contra CR-Kata pensando, Hog 2.6 | 23-1, 96 % [80-99] | 22-2, 92 % [74-98] |
+| Contra CR-Kata pensando, Barril | 14-10, 58 % [39-76] | 17-7, 71 % [51-85] |
+| Contra CR-Kata pensando, Hog 2.6 viendo mal | 20-4, 83 % [64-93] | 20-4, 83 % [64-93] |
+| Contra CR-Kata pensando, cartas iniciales viendo mal | sin medir | 18-6, 75 % [55-88] |
+
+Entre ellos (Ss-babaaini primero): Hog 2.6 24-16. Con semillas sin usar (570000 a 572000) y viendo mal: cartas iniciales 25-15,
+Hog 2.6 25-15, **Barril 11-29**. En total empatan, pero cada uno tiene su mazo. Queda Ss-babaaini porque la cuenta lleva las cartas iniciales.
+
 ## Arreglos del espejo (noche del 28-12-2026)
 
 El cerebro sabía jugar; el puente le contaba mal la partida. Mismas 80 partidas de Hog 2.6 contra Ariete (semillas 400000), rival fase 2:
