@@ -69,7 +69,8 @@ Qué se probó y se descartó (semillas 5000, 240 partidas cada una):
 
 El mismo bot contra sí mismo sin suponerlos (`kata` contra `kata:adivina=0`, `--formas`), con la primera suposición (carta por carta):
 Hog 32-28, Ariete 14-26, Globo 20-20, Mortero 23-17. **En total 89-91: no se nota.** Fallaba en Globo y Ariete: el Caballero y el Fantasma
-Real del rival casi siempre se creían normales. Ahora se mira el mazo entero y el Fantasma no gasta usos de más; falta medirlo.
+Real del rival casi siempre se creían normales. Con el mazo entero y el Fantasma bien contado (semilla 33000): Ariete 25-25, Globo 28-22,
+Hog 20-30, Mortero 31-19. **En total 104-96, 52 % [45-59]: tampoco se nota.**
 
 ### Pensar antes de tirar, encendido (28-12-2026, noche)
 
@@ -77,3 +78,10 @@ Real del rival casi siempre se creían normales. Ahora se mira el mazo entero y 
 [55-68]**: se enciende en `ajustes.yaml`. Decidir cada 4 ticks en vez de cada 8 (`cada=4`, semilla 20000): 44-36, 55 % [44-65]; no basta
 para cambiarlo.
 Ojo: en el simulador pensar no cuesta tiempo. En esta nube tarda unos 0,2 s por carta y en el PC está sin medir.
+
+### ¿Merece la pena deducir los hechizos del rival? (28-12-2026, noche)
+
+La pantalla no dice qué hechizos tira el rival. Una versión de laboratorio que los sabía (los leía del otro bot) contra la normal, semilla
+34000 y `--formas`: Hog 39-21, Gigante con Minero 30-30. Juntas 69-51, 57 % [49-66]. Es el **tope**, con información perfecta. En 3
+partidas de Gigante con Minero, 11 de 20 hechizos cayeron cerca de una torre mía, que es donde el daño podría delatarlos, y se mezcla con
+el de las tropas. **Aplazado**: mucho trabajo para una ventaja que ni sabiéndolo todo es segura.
