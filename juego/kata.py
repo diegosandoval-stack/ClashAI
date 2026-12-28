@@ -27,7 +27,7 @@ from loguru import logger
 from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
-from juego.politica import CRIAS, FAMILIA, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
+from juego.politica import CON_COPIAS, CRIAS, FAMILIA, MEMORIA_OCULTA, MITAD, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
 
 RAIZ = Path(__file__).resolve().parents[1]
 _NUBE = Path("/home/user/chen-006/cr-kata-v2")
@@ -111,10 +111,13 @@ class Tablas:
             self.nombres.append(nombre.value.decode())
             clases.append(T.TIPOS.get(por_motor.get(tropa_base(self.nombres[-1])), -1))
         self.clases = np.array(clases, np.int32)
-        self.costumbre = np.zeros((125, 2), np.float32)
-        for nombre, veces in json.loads((Path(__file__).parent / "formas.json").read_text(encoding="utf-8")).items():
-            if (suya := self.carta.get(F.carta_id(nombre))) is not None:
-                self.costumbre[suya] = veces
+        # Lo aprende entrenamiento/formas.py; aquí se pasa a la numeración de CR-Kata.
+        self.costumbre = np.zeros((125, 2, 126), np.float32)
+        with np.load(Path(__file__).parent / "formas.npz") as datos:
+            peso, base = datos["w"], datos["b"]
+        mias, suyas = np.array(list(self.carta.items())).T
+        self.costumbre[suyas[:, None, None], np.arange(2)[None, :, None], suyas[None, None, :]] = peso[mias][:, :, mias]
+        self.costumbre[suyas, :, 125] = base[mias]
 
 
 class Espejo:
@@ -417,7 +420,7 @@ class PoliticaKata(PoliticaCerebro):
             nombre = F.normal(NOMBRE_TROPA[clase])
             juntas = {F.normal(NOMBRE_TROPA[c]) for c, m in (*con, *solas) if m == mia}
             cid = TROPA_A_CARTA.get(nombre)
-            if veces < 2 or not cid or nombre in CRIAS or PADRES.get(nombre, set()) & juntas:
+            if veces < 2 or not cid or nombre in CRIAS or (nombre in CON_COPIAS and (clase, mia) in con) or PADRES.get(nombre, set()) & juntas:
                 continue
             if nombre in GRUPOS:
                 cid = self.de_mi_mazo(nombre) if mia else carta_de_grupo(nombre, len(solas[clase, mia]), solas[clase, mia])
@@ -425,6 +428,10 @@ class PoliticaKata(PoliticaCerebro):
                 continue
             # Si el espejo la tenía hace nada, no es una carta nueva: allí murió y aquí sobrevivió por poco.
             herida = bool(self.salva) and tick - self.vivas.get((clase, mia), -999) < 2 * TICKS_S
+            # El Fantasma que reaparece en mi lado es el de antes: no gasta otro uso.
+            ultima = max((te for te, c, m, _, _ in self.eventos if c == cid and not m), default=-99)
+            if nombre in CON_COPIAS and not mia and tick / TICKS_S - ultima < MEMORIA_OCULTA and all(y <= MITAD for _, y in solas[clase, mia]):
+                herida = 2
             self._mete(cid, mia, *solas[clase, mia][0], tick, herida)
             self.fallos["recuperada"] = self.fallos.get("recuperada", 0) + 1
 

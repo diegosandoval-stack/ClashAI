@@ -7,7 +7,9 @@ namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
     int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
-    float costumbre[125][2]{};                               // con qué frecuencia lleva la gente cada carta evolucionada o de héroe
+    // Para saber qué cartas lleva el rival evolucionadas (0) o de héroe (1): cuánto lo hace más probable cada una de las que
+    // acompañan (columnas 0-124) y cuánto lo es de partida (125). Nulo: no se supone nada.
+    const float* costumbre = nullptr;
     int veces[8]{}, ultima[8]{};                             // cuántas veces ha salido cada carta del rival, y la última
     int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
     static constexpr int AGUANTE = 1000000;
@@ -24,13 +26,25 @@ struct Espejo : PublicTree {
         int nueva[8]{}, evos = 0, heroes = 0;
         for (int i = 0; i < 8; ++i)
             if (known[i] && ct.tables.cards[ms.deck[i].card_id].champion_unit_id >= 0) ++heroes;
+        float prob[8][2]{};
+        for (int i = 0; i < 8 && costumbre; ++i) {
+            if (!known[i]) continue;
+            float z[2];
+            for (int f = 0; f < 2; ++f) {
+                const float* w = costumbre + (known[i] * 2 + f) * 126;
+                z[f] = w[125];
+                for (int k = 0; k < 8; ++k) if (known[k]) z[f] += w[known[k]];
+            }
+            const float suma = 1 + std::exp(z[0]) + std::exp(z[1]);
+            for (int f = 0; f < 2; ++f) prob[i][f] = std::exp(z[f]) / suma;
+        }
         while (evos + heroes < 3) {
             float mejor = 0.5f;
             int cual = -1, forma = 0;
             for (int i = 0; i < 8; ++i)
                 for (int f = 1; known[i] && !nueva[i] && f <= 2; ++f)
-                    if ((f == 1 ? evos : heroes) < 2 && costumbre[known[i]][f - 1] > mejor) {
-                        mejor = costumbre[known[i]][f - 1]; cual = i; forma = f;
+                    if ((f == 1 ? evos : heroes) < 2 && prob[i][f - 1] > mejor) {
+                        mejor = prob[i][f - 1]; cual = i; forma = f;
                     }
             if (cual < 0) break;
             nueva[cual] = forma;
@@ -205,7 +219,7 @@ struct Espejo : PublicTree {
     // Pone la carta ``i`` del bando en (x, y), o en la casilla permitida más cercana: la visión falla por una casilla y una
     // tropa vista tarde puede haber cruzado ya el río. ``alinear`` la lleva luego a donde se ve.
     // ``forma``: en las cartas con dos formas (Emperatriz Espiritual), lo que cuesta la que se vio.
-    int poner(int bando, int i, int x, int y, bool herida = false, int forma = 0) {
+    int poner(int bando, int i, int x, int y, int herida = 0, int forma = 0) {
         auto& st = root->state;
         auto& ms = st.match.sides[bando];
         const auto& mc = ms.deck[i];
@@ -233,7 +247,7 @@ struct Espejo : PublicTree {
             if (cual >= 0 && mejor > 0) { x = cual % 18 * 1000 + 500; y = cual / 18 * 1000 + 500; }
         }
         const int run = st.tick;
-        if (herida) {
+        if (herida == 1) {
             herida_de = bando;
             herida_id = 0;
             herida_hasta = run + 3;
@@ -244,8 +258,8 @@ struct Espejo : PublicTree {
         return root->engine->queue_play(st, std::max(0, run - 20), run, bando, mc.card_id, 11, x, y) ? 0 : -4;
     }
 
-    // Una carta que el rival acaba de sacar en (x, y).
-    int rival(int base, int x, int y, bool herida, int forma) {
+    // Una carta que el rival acaba de sacar en (x, y). herida: 1, ya estaba y le queda poca vida; 2, ya estaba y no se sabe.
+    int rival(int base, int x, int y, int herida, int forma) {
         if (base < 1 || base > 124 || ct.v2_card_to_table_card[base] < 0) return -1;
         // ``reveal`` da por normal la carta y le borra la cuenta: si le toca salir evolucionada, hay que decírselo.
         int forma_ya = 0;
@@ -270,7 +284,7 @@ struct Espejo : PublicTree {
     }
 
     // Una carta mía que se ve en el tablero y el espejo no tiene. El elixir y la mano se corrigen en la mirada siguiente.
-    int mia_vista(int base, int x, int y, bool herida, int forma) {
+    int mia_vista(int base, int x, int y, int herida, int forma) {
         auto& h = root->state.match.sides[0].hand;
         const int i = int(std::find(mi_mazo, mi_mazo + 8, base) - mi_mazo);
         if (i == 8) return -1;
@@ -348,9 +362,9 @@ struct Espejo : PublicTree {
             if (hecha[e]) continue;
             const auto& er = st.holder.live[ranuras[e]];
             auto& c = st.characters[er.slot];
-            // Una suya invisible (Fantasma Real) no se ve, pero sigue ahí: se recuerda unos segundos más.
+            // Una suya invisible (Fantasma Real) no se ve, pero sigue ahí: se recuerda hasta que pegue en el espejo o pase un buen rato.
             const bool oculta = (c.side & 1) && invisible(c);
-            if (++cuenta(er.id, true) < (oculta ? 6 * paciencia : paciencia) || !c.has_hit_points) continue;
+            if (++cuenta(er.id, true) < (oculta ? 20 * paciencia : paciencia) || !c.has_hit_points) continue;
             c.hp.hit_points = 0;
             c.alive = false;
             c.timers.removal_requested = true;
@@ -384,10 +398,9 @@ struct Espejo : PublicTree {
 extern "C" {
 CRSIM_V2_API Espejo* espejo_crear(const CrSimV2Tables* t) { return new Espejo(t); }
 CRSIM_V2_API void espejo_libre(Espejo* e) { delete e; }
-// formas: de mis 8 cartas, 0 normal, 1 evolución, 2 héroe. costumbre: por carta (0-124), qué parte la lleva de cada forma.
+// formas: de mis 8 cartas, 0 normal, 1 evolución, 2 héroe. costumbre: [125][2][126], tiene que durar lo que dure el espejo.
 CRSIM_V2_API int espejo_inicio(Espejo* e, const int* mazo, const int* formas, const float* costumbre) {
-    if (costumbre) std::copy_n(costumbre, 250, &e->costumbre[0][0]);
-    else std::fill_n(&e->costumbre[0][0], 250, 0.f);
+    e->costumbre = costumbre;
     return e->inicio(mazo, formas) ? 0 : -1;
 }
 CRSIM_V2_API int espejo_tick(Espejo* e) { return e->root->state.tick; }

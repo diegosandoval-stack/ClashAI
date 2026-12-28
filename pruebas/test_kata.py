@@ -352,3 +352,41 @@ def test_nota_que_repite_una_carta_enseguida(tropa, antes, despues, cartas):
     for t, sitio in ((10.0, antes), (12.5, antes), (15.0, antes), (17.0, despues), (17.2, despues)):
         p._ver_rival(SimpleNamespace(enemies=[ve(tropa, *sitio)]), t)
     assert len(p.eventos) == cartas
+
+
+def test_el_fantasma_que_reaparece_no_es_otra_carta():
+    from types import SimpleNamespace
+    from juego.politica import PoliticaCerebro
+    p = PoliticaCerebro(HOG, cerebro=object(), reloj=lambda: 0)
+    p._nueva_partida()
+    for t, x, y in [(1, 3, 23), (2, 3, 22), (11, 3, 9), (12, 3, 9), (40, 14, 23)]:
+        p._ver_rival(SimpleNamespace(enemies=[ve("ROYAL_GHOST", x, y)]), float(t))
+    assert [e[0] for e in p.eventos] == [1, 40]
+
+
+def test_reaparecer_no_gasta_un_uso(espejo):
+    """El Fantasma evoluciona cada tres usos: el que vuelve a verse no cuenta."""
+    acompanan = [F.carta_id(c) for c in ("battle_ram", "electro_wizard", "bandit")]
+    for c in acompanan:
+        assert espejo.sale(c, 9, 28) == 0
+    salieron = []
+    for herida in (False, 2, False, 2, False):
+        for _ in range(K.PACIENCIA + 1):
+            espejo.alinear([], [])
+            espejo.avanza_hasta(espejo.tick + 2)
+        assert espejo.sale(F.carta_id("royal_ghost"), 9, 28, herida=herida) == 0
+        espejo.avanza_hasta(espejo.tick + 4)
+        salieron.append("Ghost_EV1" in {n for n, *_ in tropas(espejo, 0)})
+    assert salieron == [False, False, False, False, True]
+
+
+def test_el_mazo_entero_decide_quien_va_evolucionado(tablas):
+    """Con pocas cartas vistas manda la costumbre; con las que la acompañan se afina."""
+    import numpy as np
+    assert tablas.costumbre.shape == (125, 2, 126) and np.isfinite(tablas.costumbre).all()
+    k = tablas.carta[F.carta_id("knight")]
+    def p(cartas):
+        z = tablas.costumbre[k, :, 125] + tablas.costumbre[k][:, [tablas.carta[F.carta_id(c)] for c in ("knight", *cartas)]].sum(1)
+        return np.exp(z) / (1 + np.exp(z).sum())
+    solo, globo = p(()), p(("balloon", "baby_dragon", "inferno_dragon", "bowler"))
+    assert globo[1] > solo[1] and globo[0] < 0.2

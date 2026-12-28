@@ -54,6 +54,8 @@ PADRES = {
     "goblin": {"goblindrill", "suspiciousbush"}, "speargoblin": {"goblinhut", "goblingiant"},
     "barbarian": {"battleram", "barbarianhut"}, "bat": {"nightwitch"},
 }
+# Evolucionado, saca copias suyas al pegar: no son otra carta.
+CON_COPIAS = {"royalghost"}
 # Tropas que salen de varias cartas: se distinguen por cuántas hay y dónde caen.
 GRUPOS = {"skeleton", "goblin", "speargoblin", "minion", "barbarian", "musketeer", "royalrecruit"}
 FAMILIA = {F.carta_id(otra): F.carta_id(base) for base, otras in {
@@ -92,6 +94,7 @@ RETROCEDE = 3         # casillas: más de lo que empuja un golpe
 _CASAS = {F.normal(n) for n, d in game_data.data()["units"].items() if d["building"]}
 EDIFICIOS = {c for tropa, c in TROPA_A_CARTA.items() if tropa in _CASAS}
 MEMORIA_VISTA = 4.0   # el detector pierde tropas a ratos; no es una jugada nueva si vuelve pronto
+MEMORIA_OCULTA = 20.0  # el Fantasma se esconde y reaparece en mi lado, donde el rival no puede sacar cartas
 
 
 class PoliticaCerebro:
@@ -161,7 +164,10 @@ class PoliticaCerebro:
                 sitio[cid] = nombre, sitios
         for cid in sorted(ahora, key=lambda c: F.NOMBRES[c - 1] == "spear_goblins"):       # la Pandilla se decide por los duendes
             n, (nombre, sitios) = ahora[cid], sitio[cid]
-            antes = [(tv, nv) for tv, nv in self.vistas.get(cid, []) if t - tv < MEMORIA_VISTA]
+            if nombre in CON_COPIAS:
+                n, sitios = 1, sitios[:1]
+            memoria = MEMORIA_OCULTA if nombre in CON_COPIAS and all(y <= MITAD for _, y in sitios) else MEMORIA_VISTA
+            antes = [(tv, nv) for tv, nv in self.vistas.get(cid, []) if t - tv < memoria]
             otra = nombre not in GRUPOS and self._aparece_atras(cid, sitios, t)
             if n > max((nv for _, nv in antes), default=0) or otra:
                 if nombre in GRUPOS:                       # varias cartas la sacan: se cuenta en dos miradas antes de decidir

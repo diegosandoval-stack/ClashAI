@@ -64,3 +64,9 @@ Qué se probó y se descartó (semillas 5000, 240 partidas cada una):
 - Guardar elixir al atacar: empeora (55 % → 49 % con 3 de reserva). Guardarlo solo si viene una tropa cara: no ayuda (53 %).
 - Poner más defensa: empeora (48 %). Menos: igual (55 %).
 - Valorar más a los duendes para tirarles el Tronco: empeora (50 %).
+
+### Evoluciones y héroes: ¿ayuda suponer los del rival? (28-12-2026, noche)
+
+El mismo bot contra sí mismo sin suponerlos (`kata` contra `kata:adivina=0`, `--formas`), con la primera suposición (carta por carta):
+Hog 32-28, Ariete 14-26, Globo 20-20, Mortero 23-17. **En total 89-91: no se nota.** Fallaba en Globo y Ariete: el Caballero y el Fantasma
+Real del rival casi siempre se creían normales. Ahora se mira el mazo entero y el Fantasma no gasta usos de más; falta medirlo.
