@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 
+from juego.defensa import Defensa
 from juego.politica import PoliticaCerebro
 
 
@@ -37,7 +38,6 @@ class Motor:
         if self.encendido:
             raise RuntimeError("ya está encendido")
         from clashroyalebuildabot.actions import actions_for_deck
-        from clashroyalebuildabot.bot.policy import ScoringPolicy
         from clashroyalebuildabot.config import load_config
 
         config = load_config()
@@ -46,7 +46,7 @@ class Motor:
         config.bot.load_deck = False
         config.bot.log_level = "INFO"
         acciones = actions_for_deck(self.mazo)
-        self.politica = PoliticaCerebro(self.mazo, umbral=self.umbral, reglas=ScoringPolicy(acciones))
+        self.politica = PoliticaCerebro(self.mazo, umbral=self.umbral, reglas=Defensa())
         self.bot = clase_bot()(acciones, config, policy=self.politica)
         self.error = None
 

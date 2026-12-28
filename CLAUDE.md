@@ -5,13 +5,17 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 
 ## Estado
 
-Fase actual: **antes de la fase 1** (plan propuesto, pendiente de aprobación). Actualizar esta línea al cambiar de fase.
-El código es el prototipo copiado sin cambios; sus fallos conocidos están en `docs/REVISION.md`.
+Fase actual: **fase 3** (plan aprobado; fase 2 superada en el simulador el 28-12-2026). Actualizar al cambiar de fase.
+La fase 1 espera: el dueño aún no tiene ni la cuenta de prueba ni el emulador, así que las amistosas quedan para después.
+Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 
 ## Reglas que no se rompen
 
-- **Solo amistosas** contra el dueño o partidas de entrenamiento. Nada que busque desconocidos.
+- **`/batalla` se queda**, con la confirmación de "SI". Lo decidió el dueño. No hacer que el bot busque rivales por su cuenta.
+- **Preguntar antes de decidir algo por el dueño.** Lo técnico se decide con partidas, no hace falta preguntarlo.
+- **Mazo:** la cuenta empieza con las cartas iniciales y pasa a Hog 2.6 cuando las desbloquee. El bot debe servir para ambos.
+- **Entrenamiento largo autorizado**: el que haga falta, aunque sean días.
 - **Nunca pedir contraseñas.** El token de Discord va solo en `.env`, en el PC del dueño, fuera de git. No pedir que lo
   pegue en el chat.
 - **Todo gratis.** Sin APIs de pago.
@@ -37,8 +41,8 @@ Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 | `cerebro/` | La red y lo que recibe. El mismo código al entrenar y al jugar |
 | `modelo/` | Red entrenada que se instala en el PC, con sus cifras en el `.json` |
 | `entrenamiento/` | Preparar datos y entrenar (nube) |
-| `simulador/` | Jugar con RoyaleSim (nube). Vacía hasta la fase 2 |
-| `evaluacion/` | Comparar versiones con margen de error (nube). Vacía hasta la fase 2 |
+| `simulador/` | Jugar en RoyaleSim con el mismo código del PC (nube). `mazos.json`: mazos propios y rivales |
+| `evaluacion/` | Comparar versiones con margen de error (nube) |
 | `resultados/` | Historial de amistosas y comparaciones. Sí va en git |
 | `pruebas/` | Pruebas sin juego ni Discord |
 | `docs/` | Plan, revisión y manual del prototipo |
@@ -52,13 +56,13 @@ Python 3.12 exacto (lo exige el framework).
 ```
 uv venv -p 3.12 .venv
 uv pip install -p .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
-uv pip install -p .venv/bin/python -r requirements.txt pytest
+uv pip install -p .venv/bin/python -r requirements.txt pytest royalesim==0.1.75 polars
 .venv/bin/clashroyalebuildabot install      # modelos de visión y ADB
 .venv/bin/python -m pytest -q pruebas
+.venv/bin/python -m evaluacion.comparar fase2 prototipo --rivales todos --partidas 50   # ~85 s
 ```
 
-Simulador, en otro entorno para no mezclar versiones con el framework: primero el mismo PyTorch de CPU y luego
-`uv pip install "royalegym[all]"` (sin ese orden baja varios GB de NVIDIA que aquí no sirven).
+Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 
 ## Datos que cuesta redescubrir
 

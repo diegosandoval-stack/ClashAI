@@ -19,7 +19,7 @@ Es la fase con más dudas: nadie ha probado el emulador en tu PC ni la visión c
 
 - Instalador que se puede cortar y reanudar, sin Android Studio ni PyTorch.
 - Primero, una prueba de 30 minutos: ¿el emulador mueve Clash Royale con fluidez en la Iris Xe?
-- Aceptar tu amistosa desde Discord. Quitar `/batalla`. Leer torres de nivel 16.
+- Aceptar tu amistosa desde Discord. `/batalla` se queda, con su "SI". Leer torres de nivel 16.
 - Guardar capturas de cada partida (en tu PC) para corregir la visión con imágenes reales.
 
 **Medida:** 10 partidas de entrenamiento seguidas sin intervenir; al menos 95 % de las cartas que intenta jugar
@@ -35,7 +35,7 @@ No necesita tu PC, así que avanza en la nube a la vez que la fase 1.
 - Reglas de defensa propias para las 8 cartas de Hog 2.6.
 
 **Medida:** el bot con defensa gana al prototipo con el margen inferior por encima del 50 % en 400 partidas.
-**Primera serie contra ti:** 20 amistosas. Es el punto de partida, aunque salga 0 de 20.
+**Primera serie contra ti:** 20 amistosas, cuando existan la cuenta y el emulador.
 
 ## Fase 3. Que la red vea el tablero
 
@@ -77,7 +77,7 @@ El top 100 es una aspiración: ninguna referencia lo ha demostrado y no se prome
 
 | Riesgo | Qué hacemos |
 | --- | --- |
-| Supercell prohíbe los bots y puede cerrar la cuenta | Cuenta de prueba que no te importe perder y solo amistosas contra ti. No puedo garantizar que tu cuenta principal quede al margen |
+| Supercell prohíbe los bots y puede cerrar la cuenta | Cuenta de prueba que no te importe perder. `/batalla` es lo que más la arriesga. No puedo garantizar que tu cuenta principal quede al margen |
 | La cuenta de prueba no tiene las cartas o los niveles | Comprobarlo antes de nada; si no, empezar con el mazo que tenga |
 | El simulador no es idéntico al juego | Las amistosas deciden |
 | Falta potencia gratis para el autojuego | Sacar todo lo posible de imitar a humanos (fase 3), que es mucho más barato |

@@ -1,0 +1,46 @@
+"""El puente con RoyaleSim. Se salta si no está instalado (en el PC no hace falta)."""
+import pytest
+
+pytest.importorskip("royalesim")
+from evaluacion.bots import azar, prototipo  # noqa: E402
+from evaluacion.comparar import MAZOS, margen  # noqa: E402
+from simulador.partida import Motor, jugar  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def motor():
+    return Motor()
+
+
+def test_conoce_todas_las_cartas_de_los_mazos(motor):
+    for mazo in MAZOS.values():
+        assert len(set(mazo)) == 8 and all(c in motor.id_de for c in mazo)
+
+
+def test_reconoce_las_tropas_que_antes_no_veia(motor):
+    for nombre in ("Goblin_Stab", "BarrelGoblin", "Skeleton", "HogRider"):
+        assert motor.tropa_de[motor.tipos.index(nombre)] is not None
+
+
+def test_cada_jugador_ve_lo_suyo_abajo(motor):
+    motor.empezar([MAZOS["hog_26"]] * 2, 1)
+    motor.b.step([], 100)
+    s = motor.foto()
+    hueco = next(i for i, c in enumerate(s["players"][1]["hand"]) if motor.nombres[c] not in ("Fireball", "Log"))
+    motor.b.step([(1, hueco, 15 * 18000 + 9000, 21 * 18000 + 9000)], 45)
+    s = motor.foto()
+    suya, mia = motor.estado(s, 1).allies, motor.estado(s, 0).enemies
+    assert suya and len(suya) == len(mia)
+    assert all(d.position.tile_y < 16 for d in suya) and all(d.position.tile_y > 15 for d in mia)
+    assert sorted((17 - d.position.tile_x, 31 - d.position.tile_y) for d in suya) == \
+        sorted((d.position.tile_x, d.position.tile_y) for d in mia)
+
+
+def test_la_misma_semilla_da_la_misma_partida(motor):
+    mazos = [MAZOS["hog_26"], MAZOS["barril"]]
+    assert jugar(motor, [prototipo, azar], mazos, 7) == jugar(motor, [prototipo, azar], mazos, 7)
+
+
+def test_el_margen_de_error():
+    bajo, alto = margen(10, 20)
+    assert round(bajo, 2) == 0.30 and round(alto, 2) == 0.70

@@ -2,8 +2,7 @@
 
 Bot de Clash Royale para practicar en amistosas, controlado desde un Discord privado. Uso personal.
 
-**Estado:** plan propuesto. El código es el prototipo inicial y nunca se ha probado con el juego real: todavía no lo
-instales.
+**Estado:** fase 3. Solo se ha probado en un simulador, nunca con el juego real: todavía no lo instales.
 
 - [Plan por fases](docs/PLAN.md)
 - [Revisión del prototipo y las referencias](docs/REVISION.md)

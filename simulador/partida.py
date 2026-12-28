@@ -1,0 +1,155 @@
+"""Partidas en RoyaleSim con el mismo código que juega en el PC.
+
+Traduce el estado del simulador al ``State`` del framework (lo que el bot leería de la pantalla) y las jugadas
+del bot a órdenes del simulador. Cada jugador ve el tablero desde su lado, con el suyo abajo.
+
+La vista es mejor que la real: el simulador no se equivoca al leer tropas, mano ni elixir. ``pierde`` la empeora:
+es la probabilidad de no ver cada tropa en cada mirada.
+"""
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import dataclass
+
+import royalesim
+from clashroyalebuildabot.bot.plays import PlayRejected, check
+from clashroyalebuildabot.game import game_data
+from clashroyalebuildabot.game.cards import Cards
+from clashroyalebuildabot.game.screens import ScreenName
+from clashroyalebuildabot.game.state import State
+from clashroyalebuildabot.game.timer import Timer
+from clashroyalebuildabot.game.towers import Tower, Towers
+from clashroyalebuildabot.game.units import Position, UnitDetection, Units
+
+CASILLA = 18_000
+TICKS_S = 20
+MIRADA = 4                # ticks entre miradas: 5 por segundo
+RETRASO = 21              # lo que tarda un toque en hacer efecto, según RoyaleSim
+ELIXIR_INICIAL = 6000
+FIN = 300 * TICKS_S
+TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
+
+# Cartas y tropas cuyo nombre interno no sale en los datos del framework.
+CARTA_A_MOTOR = {"three_musketeers": "ThreeMusketeers"}
+MOTOR_A_TROPA = {
+    "Berserker": "berserker", "BossBandit": "boss_bandit", "MovingCannon": "cannon_cart", "BrokenCannon": "cannon_cart",
+    "Furnace_rework": "furnace", "GoblinHut_Rework": "goblin_hut", "GiantBuffer": "rune_giant",
+    "SuspiciousBush": "suspicious_bush", "GoblinDemolisher": "goblin_demolisher", "GoblinMachine": "goblin_machine",
+    "GoblinDemolisher_kamikaze_form": "goblin_demolisher", "Goblin_Stab": "goblin", "BarrelGoblin": "goblin",
+    "BushGoblin": "goblin", "SpearGoblinGiant": "spear_goblin", "Graveyard_rework_Skeleton": "skeleton",
+    "SkeletonKingSkeleton": "skeleton", "DeliveryRecruit": "royal_recruit", "goblinstein": "goblinstein",
+    "goblinstein_doctor": "goblinstein_doctor", "MergeMaiden_Normal": "spirit_empress",
+    "MergeMaiden_Mounted": "spirit_empress_mounted", "PhoenixNoRespawn": "phoenix_small",
+    "ThreeMusketeer_Rework_Character_1": "musketeer", "ThreeMusketeer_Rework_Character_2": "musketeer",
+    "ThreeMusketeer_Rework_Character_3": "musketeer",
+}
+
+
+class Motor:
+    """Un motor por proceso: crearlo cuesta mucho más que empezar una partida."""
+
+    def __init__(self, pierde: float = 0.0):
+        self.pierde, self.azar = pierde, random.Random(0)
+        self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
+        self.b.set_command_delay_ticks(RETRASO, RETRASO)
+        self.nombres = [fila[0] for fila in json.loads(self.b.catalogue_json())]
+        ids = {n: i for i, n in enumerate(self.nombres)}
+        self.id_de = {}                                   # carta del framework -> id del motor
+        for nombre, c in game_data.data()["cards"].items():
+            motor = CARTA_A_MOTOR.get(nombre, c.get("game_name"))
+            if motor in ids:
+                self.id_de[nombre] = ids[motor]
+        self.carta_de = {i: getattr(Cards, n.upper()) for n, i in self.id_de.items()}
+        por_motor = {u["game_name"]: n for n, u in game_data.data()["units"].items() if u["game_name"]}
+        por_motor.update(MOTOR_A_TROPA)
+        self.tipos = [t if isinstance(t, str) else t.get("name") for t in json.loads(self.b.unit_types_json())]
+        self.tropa_de = [getattr(Units, por_motor[b].upper()) if (b := t.split("_EV1")[0]) in por_motor else None
+                         for t in self.tipos]
+        self.torres = self.b.tower_positions()
+
+    def empezar(self, mazos, semilla: int, nivel: int = 11):
+        ids = [[self.id_de[c] for c in m] for m in mazos]
+        self.azar.seed(semilla)
+        self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
+                     tower_hp=None, spawns=[], levels=[[nivel] * 8] * 2, tower_levels=[nivel] * 2)
+
+    def foto(self) -> dict:
+        return json.loads(self.b.state_json())
+
+    def estado(self, s: dict, yo: int) -> State:
+        """Lo que vería el jugador ``yo`` (0 abajo, 1 arriba)."""
+        mias, suyas = [], []
+        for e in s["entities"]:
+            equipo, clase, x, y, banderas, tipo = e[1], e[2], e[5], e[6], e[20], e[27]
+            tropa = self.tropa_de[tipo] if clase in (TROPA, EDIFICIO) and tipo >= 0 else None
+            if tropa is None or (equipo != yo and banderas & 0b111):     # bajo tierra, invisible u oculta
+                continue
+            if self.pierde and self.azar.random() < self.pierde:
+                continue
+            cx, cy = min(max(x // CASILLA, 0), 17), min(max(y // CASILLA, 0), 31)
+            if yo:
+                cx, cy = 17 - cx, 31 - cy
+            (mias if equipo == yo else suyas).append(UnitDetection(tropa, Position(1.0, cx, cy)))
+        j = s["players"][yo]
+        elixir = max(0, j["elixir_milli"] - 1000 * j["pending_cost"]) // 1000
+        mano = [self.carta_de.get(c) for c in j["hand"]]
+        t = s["tick"] / TICKS_S
+        vida = [p["tower_hp"] for p in s["players"]]
+        izq, der = (1, 2) if yo == 0 else (2, 1)          # al girar el tablero, izquierda y derecha se cambian
+        el = 1 - yo
+        return State(
+            allies=mias, enemies=suyas, elixir=int(elixir),
+            towers=Towers(left_enemy_princess=Tower(hp=vida[el][izq]), right_enemy_princess=Tower(hp=vida[el][der]),
+                          left_ally_princess=Tower(hp=vida[yo][izq]), right_ally_princess=Tower(hp=vida[yo][der]),
+                          enemy_king=Tower(hp=vida[el][0]), ally_king=Tower(hp=vida[yo][0])),
+            timer=Timer(time_left=max(0.0, (300 if s["overtime"] else 180) - t), overtime=s["overtime"]),
+            cards=[self.carta_de.get(j["next_card"]), *mano],
+            ready=[i for i, c in enumerate(mano) if c is not None and elixir >= c.cost],
+            screen=ScreenName.IN_GAME)
+
+
+@dataclass
+class Resultado:
+    ganador: int              # 0, 1 o -1 si empatan
+    coronas: tuple[int, int]
+    segundos: float
+    jugadas: tuple[int, int]  # aceptadas por el simulador
+    rechazadas: tuple[int, int]
+
+
+def jugar(motor: Motor, politicas, mazos, semilla: int, nivel: int = 11, al_mirar=None) -> Resultado:
+    """``politicas``: dos funciones ``crear(mazo, reloj)`` que devuelven algo con ``choose(state)``."""
+    random.seed(semilla)                                  # las reglas del framework desempatan al azar
+    motor.empezar(mazos, semilla, nivel)
+    s = motor.foto()
+    reloj = lambda: s["tick"] / TICKS_S                   # noqa: E731
+    jugadores = [crear(m, reloj) for crear, m in zip(politicas, mazos)]
+    bien, mal = [0, 0], [0, 0]
+    while not s["game_over"] and s["tick"] <= FIN + 200:
+        ordenes, de = [], []
+        for yo, p in enumerate(jugadores):
+            estado = motor.estado(s, yo)
+            jugada = p.choose(estado)
+            if jugada is None:
+                continue
+            try:
+                check(estado, jugada)
+            except PlayRejected:
+                mal[yo] += 1
+                continue
+            x, y = jugada.tile_x, jugada.tile_y
+            if yo:
+                x, y = 17 - x, 31 - y
+            ordenes.append((yo, jugada.hand_index, x * CASILLA + CASILLA // 2, y * CASILLA + CASILLA // 2))
+            de.append(yo)
+        for yo, r in zip(de, motor.b.step(ordenes, MIRADA)):
+            if r[1] == 0:
+                bien[yo] += 1
+            else:
+                mal[yo] += 1
+        s = motor.foto()
+        if al_mirar:
+            al_mirar(s)
+    return Resultado(s["winner"], tuple(p["crowns"] for p in s["players"]), s["tick"] / TICKS_S,
+                     tuple(bien), tuple(mal))

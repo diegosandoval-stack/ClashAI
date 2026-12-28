@@ -14,7 +14,7 @@ velocidad, no acierto. Sigue sin probarse con el juego real.
 | No sabe aceptar amistosas | El framework reconoce los botones de batalla, "jugar otra vez" y OK, no los de una invitación | 1 |
 | Torres de nivel 16 | La tabla del framework llega al nivel 15 (4.424 de vida). Las de nivel 16 tienen 4.858, así que ignora la lectura hasta que bajan | 1 |
 | Sin evoluciones ni héroes | No pulsa el botón de habilidad. En los datos, todos los Hog 2.6 exactos llevan formas especiales | 5 |
-| `/batalla` busca desconocidos | No hace falta para amistosas y es lo que más arriesga la cuenta | 1 |
+| `/batalla` busca desconocidos | Es lo que más arriesga la cuenta. El dueño decidió conservarlo | — |
 | Instalación pesada | PyTorch ocupa 800 MB instalado (*medido* en Linux). OpenVINO, que ya viene con el framework, puede ejecutar la red | 1 |
 
 ## IL_Replay

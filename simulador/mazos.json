@@ -1,0 +1,12 @@
+{
+  "hog_26": ["hog_rider", "musketeer", "ice_golem", "ice_spirit", "cannon", "fireball", "the_log", "skeletons"],
+  "inicial": ["knight", "archers", "minions", "musketeer", "giant", "minipekka", "fireball", "arrows"],
+  "hog_terremoto": ["cannon", "earthquake", "electro_spirit", "firecracker", "hog_rider", "mighty_miner", "skeletons", "the_log"],
+  "mortero": ["barbarian_barrel", "berserker", "cannon_cart", "fireball", "minions", "mortar", "rascals", "skeleton_barrel"],
+  "gigante_chispitas": ["giant", "heal_spirit", "minipekka", "sparky", "tornado", "vines", "wizard", "zap"],
+  "globo": ["baby_dragon", "balloon", "barbarian_barrel", "bowler", "freeze", "inferno_dragon", "knight", "tornado"],
+  "barril": ["cannon", "goblin_barrel", "goblins", "ice_spirit", "mighty_miner", "princess", "rocket", "the_log"],
+  "excavadora": ["berserker", "bomber", "cannon", "fire_spirit", "giant_snowball", "goblin_drill", "rocket", "skeletons"],
+  "gigante_minero": ["bowler", "fireball", "giant", "goblin_gang", "inferno_tower", "miner", "night_witch", "zap"],
+  "ariete": ["bandit", "battle_ram", "electro_wizard", "giant_skeleton", "golden_knight", "heal_spirit", "mother_witch", "royal_ghost"]
+}

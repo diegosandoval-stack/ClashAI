@@ -12,6 +12,7 @@ from clashroyalebuildabot.game.cards import Cards
 
 from cerebro import features as F
 from cerebro.modelo import Cerebro
+from juego.defensa import Defensa
 
 RAIZ = Path(__file__).resolve().parents[1]
 CADA = 0.5            # segundos entre decisiones
@@ -127,14 +128,17 @@ class PoliticaCerebro:
         if self.pendiente is not None or t < self.pausa_hasta or t - self.ultima_decision < CADA:
             return None
         self.ultima_decision = t
-        if self.reglas is not None and any(d.position.tile_y <= MITAD for d in state.enemies):
+        propia = isinstance(self.reglas, Defensa)          # la propia vigila también antes de que crucen el río
+        if self.reglas is not None and (propia or any(d.position.tile_y <= MITAD for d in state.enemies)):
             jugada = self.reglas.choose(state)
             if jugada is not None:
                 carta = state.cards[jugada.hand_index + 1]
                 return self._apuntar(F.carta_id(carta.name), jugada, state, t)
-            if state.elixir < 10:
+            if state.elixir < 10 and not (propia and self.reglas.deja_atacar):
                 return None
         disponibles = {F.carta_id(c.name): (i, c) for i, c in affordable_hand(state)}
+        if propia:
+            disponibles = {k: v for k, v in disponibles.items() if self.reglas.puede_atacar(v[1], state)}
         mascara = np.array([c in disponibles for c in self.mazo])
         if not mascara.any():
             return None
