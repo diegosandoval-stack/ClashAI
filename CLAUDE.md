@@ -112,7 +112,10 @@ algo (el mazo de `ajustes.yaml`, por ejemplo) basta con subirlo aquí. `.env` y 
 exactamente lo mismo que la de Linux. Wine solo arranca con el entorno vacío (`env -i`), y PyTorch no funciona en él.
 
 Android en el PC del dueño: `emulador.ps1` (raíz) baja 2 GB, crea el teléfono y lo abre; repetirlo continúa o solo abre. Se probó en la
-nube con PowerShell y cortes de internet, no en Windows. Android 14 es obligatorio: el lector de pantalla del framework lo exige.
+nube con PowerShell y cortes de internet, no en Windows. El lector del framework exige Android 14.
+
+Celular del dueño: TCL 40 XL (T608M), Android 13, 720x1600, Helio G37, 4 GB. `juego/pantalla.py` cambia el lector del framework por
+`juego/lector/lector.jar`, que en Android 13 copia la pantalla con `SurfaceControl` (**sin probar aún en Android 13**).
 
 ## Datos que cuesta redescubrir
 

@@ -10,6 +10,7 @@ from loguru import logger
 from juego import mazo as M
 from juego.grabar import Grabadora
 from juego.kata import PoliticaKata
+from juego.pantalla import usar_lector_propio
 from simulador.nombres import separa
 
 
@@ -111,6 +112,7 @@ class Motor:
         from clashroyalebuildabot.config import load_config
 
         torres_16()
+        usar_lector_propio()
         config = load_config()
         config.adb.device_serial = self.serial
         config.bot.auto_start_game = buscar_partidas

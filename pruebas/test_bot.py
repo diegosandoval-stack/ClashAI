@@ -287,3 +287,24 @@ def test_usa_el_celular_conectado_aunque_no_sea_el_de_ajustes(monkeypatch):
     from juego import adb
     monkeypatch.setattr(adb.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="List of devices attached\nR5CT\tdevice\n\n"))
     assert adb.Adb("emulator-5554", ruta="adb")._serial_real() == "R5CT"
+
+
+def test_el_lector_de_pantalla_sirve_en_android_13(monkeypatch):
+    """El celular del dueño es un TCL 40 XL con Android 13 y el framework pide 14."""
+    import zipfile
+
+    from clashroyalebuildabot import emulator, jpeg_screen
+    from clashroyalebuildabot.utils.error_handling import WikifiedError
+
+    from juego.pantalla import LECTOR, usar_lector_propio
+    monkeypatch.setattr(emulator, "MIN_SDK", emulator.MIN_SDK)
+    monkeypatch.setattr(jpeg_screen, "JPEG_SERVER_PATH", jpeg_screen.JPEG_SERVER_PATH)
+    celular = emulator.Emulator.__new__(emulator.Emulator)
+    celular._run_command = lambda orden: "33\n"
+    with pytest.raises(WikifiedError):
+        celular._check_android_version()
+    usar_lector_propio()
+    celular._check_android_version()
+    assert jpeg_screen.JPEG_SERVER_PATH == str(LECTOR)
+    dex = zipfile.ZipFile(LECTOR).read("classes.dex")
+    assert b"setDisplayProjection" in dex and b"createVirtualDisplay" in dex
