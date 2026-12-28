@@ -70,3 +70,10 @@ Qué se probó y se descartó (semillas 5000, 240 partidas cada una):
 El mismo bot contra sí mismo sin suponerlos (`kata` contra `kata:adivina=0`, `--formas`), con la primera suposición (carta por carta):
 Hog 32-28, Ariete 14-26, Globo 20-20, Mortero 23-17. **En total 89-91: no se nota.** Fallaba en Globo y Ariete: el Caballero y el Fantasma
 Real del rival casi siempre se creían normales. Ahora se mira el mazo entero y el Fantasma no gasta usos de más; falta medirlo.
+
+### Pensar antes de tirar, encendido (28-12-2026, noche)
+
+`kata:piensa=8` contra `kata`, Hog 2.6 con evoluciones (`--formas`, semilla 22000): **48-32**. Con las 160 partidas de antes son **148-92, 61,7 %
+[55-68]**: se enciende en `ajustes.yaml`. Decidir cada 4 ticks en vez de cada 8 (`cada=4`, semilla 20000): 44-36, 55 % [44-65]; no basta
+para cambiarlo.
+Ojo: en el simulador pensar no cuesta tiempo. En esta nube tarda unos 0,2 s por carta y en el PC está sin medir.
