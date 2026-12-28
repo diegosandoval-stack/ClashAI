@@ -148,7 +148,8 @@ def main():
         raise SystemExit(f"Faltan en el archivo .env: {', '.join(faltan)} (mira .env.ejemplo)")
     ajustes = yaml.safe_load((RAIZ / "ajustes.yaml").read_text(encoding="utf-8"))
     serial = ajustes["dispositivo"]
-    motor = Motor(guardado(ajustes["mazo"]), serial, piensa=int(ajustes.get("piensa", 0)))
+    motor = Motor(guardado(ajustes["mazo"]), serial, piensa=int(ajustes.get("piensa", 0)),
+                  cerebro=ajustes.get("cerebro", "kata"))
     cliente = crear(int(os.environ["DISCORD_DUENO_ID"]), int(os.environ["DISCORD_SERVIDOR_ID"]), motor, Adb(serial))
     try:
         cliente.run(limpio(os.environ["DISCORD_TOKEN"]))

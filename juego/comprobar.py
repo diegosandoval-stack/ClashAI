@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import numpy as np
 from clashroyalebuildabot.game.cards import Cards
@@ -20,9 +21,14 @@ LIMITE = 0.25         # segundos por decisión: decide 4 veces por segundo
 
 
 def main() -> int:
-    from juego.kata import PoliticaKata
+    import yaml
+
+    from juego.kata import abrir
     ahora = [0.0]
-    p = PoliticaKata(MAZO, reloj=lambda: ahora[0], piensa=PIENSA)
+    pide = yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro", "kata")
+    p = abrir(pide, MAZO, reloj=lambda: ahora[0], piensa=PIENSA)
+    if pide == "mastermind" and type(p).__name__ != "PoliticaMastermind":
+        print("OJO: el cerebro nuevo no abre; jugará con el de antes. Mándame estas líneas.")
     cartas = [getattr(Cards, n.upper()) for n in (MAZO[4], *MAZO[:4])]
     jugadas, tiempos, pensando = 0, [], []
     for i in range(80):
@@ -36,7 +42,7 @@ def main() -> int:
         (pensando if p.pensadas > antes else tiempos).append(time.perf_counter() - t)
     lento = float(np.percentile(tiempos[5:], 95))
     bien = jugadas > 0 and lento < LIMITE and not p.fallos.get("error") and not p.fallos.get("pensar")
-    print(f"Cerebro: {jugadas} cartas decididas; tarda {np.median(tiempos[5:]) * 1000:.0f} ms, y {lento * 1000:.0f} ms en los peores casos.")
+    print(f"Cerebro ({type(p).__name__.removeprefix('Politica')}): {jugadas} cartas decididas; tarda {np.median(tiempos[5:]) * 1000:.0f} ms, y {lento * 1000:.0f} ms en los peores casos.")
     if pensando:
         print(f"Cuando piensa {PIENSA} jugadas antes de tirar tarda {np.median(pensando) * 1000:.0f} ms.")
     print("Todo bien." if bien else "OJO: va lento o no decide. Mándame estas líneas.")

@@ -9,7 +9,7 @@ from loguru import logger
 
 from juego import mazo as M
 from juego.grabar import Grabadora
-from juego.kata import PoliticaKata
+from juego.kata import PoliticaKata, abrir
 from juego.pantalla import adaptar_medidas, usar_lector_propio
 from juego.toques import preparar, usar_toques_propios
 from simulador.nombres import separa
@@ -61,10 +61,10 @@ def torres_16():
 
 
 class Motor:
-    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0):
+    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0, cerebro: str = "kata"):
         self.poner(mazo)
         self.vistas: list[str] = []                        # las cartas ya conocidas de esta partida
-        self.serial, self.ganas, self.piensa = serial, ganas, piensa
+        self.serial, self.ganas, self.piensa, self.cerebro = serial, ganas, piensa, cerebro
         self.bot = None
         self.hilo: threading.Thread | None = None
         self.politica: PoliticaKata | None = None
@@ -115,7 +115,7 @@ class Motor:
         config.ingame.play_action = ESPERA_TOQUE
         config.bot.log_level = "INFO"
         acciones = actions_for_deck(self.mazo)
-        self.politica = PoliticaKata(self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA)
+        self.politica = abrir(self.cerebro, self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA)
         self.politica.formas = self.formas
         grabadora = Grabadora(self.politica, self.mazo_puesto)
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)

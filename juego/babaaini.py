@@ -1,0 +1,118 @@
+"""Otro cerebro para el mismo espejo: Ss-babaaini (Ssbban/CR-General-Model, CC BY-NC 4.0, sin uso comercial).
+
+Lee la partida en el formato público de crforge, que ``espejo/v4.hpp`` escribe desde nuestro espejo. Todo lo demás (seguir la
+partida, saber mi mazo y lo que lleva el rival) es lo mismo que con CR-Kata.
+"""
+from __future__ import annotations
+
+import ctypes as C
+import functools
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+
+from .kata import PoliticaKata, _p, _PI, kata
+
+ESQUEMA = Path(__file__).with_name("esquema_v4.json")
+CARPETA = Path(os.environ.get("BABAAINI", Path(__file__).parents[1] / "babaaini"))
+
+
+class Idioma:
+    """Los números con los que estas redes llaman a cada carta, tropa, proyectil, área y efecto."""
+
+    def __init__(self, tablas):
+        meta = self.meta = json.loads(ESQUEMA.read_text(encoding="utf-8"))
+        nombres = {n: i for i, n in enumerate(meta["vocabulary"]["names"])}
+        efectos = {n: i for i, n in enumerate(meta["vocabulary"]["buff_names"])}
+        lib, nombre, self.voc = tablas.lib, C.create_string_buffer(120), []
+        for que in range(5):
+            fila = np.full(lib.espejo_filas(tablas.ptr, que), -1, np.int32)
+            for i in range(len(fila)):
+                lib.espejo_fila(tablas.ptr, que, i, nombre, 120)
+                fila[i] = (efectos if que == 4 else nombres).get(nombre.value.decode(), -1)
+            self.voc.append(fila)
+        sin_barra = [nombres[n] for n in meta["sin_barra"]]
+        self.voc.append(np.isin(self.voc[1], sin_barra).astype(np.int32))
+        self.punteros = (_PI * 6)(*[_p(v, _PI) for v in self.voc])
+
+
+class Red:
+    def __init__(self):
+        import openvino as ov
+        self.modelo = ov.Core().compile_model(str(CARPETA / "Ss-babaaini.onnx"), "CPU", {"INFERENCE_NUM_THREADS": 1})
+
+    def __call__(self, o, m):
+        s = self.modelo({"observations": o[None], "masks": m[None].astype(np.int8)})
+        return s["first_logp"][0], s["tile_logp"][0]
+
+
+@functools.cache
+def idioma():
+    return Idioma(kata().tablas)
+
+
+red = functools.cache(Red)
+
+
+class PoliticaBabaaini(PoliticaKata):
+    nivel, escala = 16, 1.6          # aprendió con cartas de nivel 16; el espejo va al 11, y de uno a otro hay 1,6 veces más vida
+
+    def __init__(self, *args, calma: float = 0.25, fija: int = 0, **ajustes):
+        """``calma``: temperatura; más baja, más se ciñe a su jugada preferida. ``fija``: 1, siempre la preferida."""
+        self.idioma, self.red, self.calma, self.fija = idioma(), self._abrir(), calma, fija
+        super().__init__(*args, **ajustes)
+
+    def _abrir(self):
+        return red()
+
+    def _nueva_partida(self):
+        super()._nueva_partida()
+        self.dado = np.random.default_rng(self.semilla)
+
+    def mirar(self):
+        o, m = np.zeros(7024, np.int32), np.zeros(2307, np.uint8)
+        self.espejo.lib.espejo_v4(self.espejo.ptr, self.idioma.punteros, self.nivel, self.escala, _p(o, _PI), m.ctypes.data)
+        return o, m
+
+    def _escoge(self, logs, vale):
+        z = np.where(vale, logs / self.calma, -np.inf)
+        p = np.exp(z - z.max())
+        return int(p.argmax()) if self.fija else int(self.dado.choice(len(p), p=p / p.sum()))
+
+    def _elegir(self, state, cartas, tick):
+        if not self.espejo.vive:
+            self.fallos["ciego"] = self.fallos.get("ciego", 0) + 1
+            return self.reglas.choose(state)
+        o, m = self.mirar()
+        m[2305:] = 0                                       # habilidades: el puente aún no las pulsa
+        celdas, donde, mias = m[1:2305].reshape(4, 576), {}, self._mano_del_espejo()
+        for h in range(4):
+            sitio = self._donde(mias[h], cartas, state)
+            if sitio:
+                donde[h], permitidas = sitio
+                celdas[h] &= permitidas
+            else:
+                celdas[h] = 0
+        accion = self._accion(o, m)
+        if not accion:
+            return None
+        h, casilla = divmod(accion - 1, 576)
+        return self._tirar(mias[h], h, casilla, donde[h], state, tick)
+
+    def _accion(self, o, m) -> int:
+        """0: esperar; si no, 1 + hueco * 576 + casilla."""
+        celdas = m[1:2305].reshape(4, 576)
+        if not (legal := celdas.any(1)).any():
+            return 0
+        primero, casillas = self.red(o, m)
+        if self.dado.random() < np.exp(min(0.0, float(primero[0]))):
+            return 0
+        h = self._escoge(primero[1:5], legal)
+        return 1 + h * 576 + self._escoge(casillas[h], celdas[h] > 0)
+
+    def _mano_del_espejo(self):
+        s = np.zeros(4, np.int32)
+        self.espejo.lib.espejo_mi_mano(self.espejo.ptr, _p(s, _PI))
+        return [self.k.tablas.carta_mia.get(int(c), 0) for c in s]

@@ -1,0 +1,46 @@
+"""Mastermind y Ss-babaaini jugando sobre nuestro espejo. Se saltan si no está bajada su carpeta."""
+import numpy as np
+import pytest
+
+K = pytest.importorskip("juego.kata")
+if not (K.BIBLIOTECA.exists() and (K.KATA / "weights" / "decision.json").exists()):
+    pytest.skip("falta CR-Kata o compilar espejo/", allow_module_level=True)
+
+from evaluacion.bots import crear  # noqa: E402
+from evaluacion.comparar import MAZOS  # noqa: E402
+from juego import babaaini, mastermind  # noqa: E402
+from simulador.partida import Motor, jugar  # noqa: E402
+
+hay_mastermind = pytest.mark.skipif(not (mastermind.CARPETA / "bot.py").exists(), reason="falta Mastermind")
+hay_babaaini = pytest.mark.skipif(not (babaaini.CARPETA / "Ss-babaaini.onnx").exists(), reason="falta Ss-babaaini")
+
+
+@pytest.mark.parametrize("cual", [pytest.param("mastermind", marks=hay_mastermind), pytest.param("babaaini", marks=hay_babaaini)])
+def test_juega_una_partida_sin_saber_su_mazo(cual):
+    ellos = []
+
+    def nuevo(mazo, reloj):
+        ellos.append(crear(cual)(MAZOS["inicial"], reloj))
+        return ellos[0]
+    r = jugar(Motor(), [nuevo, crear("azar")], [MAZOS["hog_26"]] * 2, 5)
+    assert r.ganador == 0 and r.jugadas[0] > 8 and not ellos[0].ultimo_error and not ellos[0].fallos.get("ciego")
+    assert set(ellos[0].mazo) == {K.F.carta_id(c) for c in MAZOS["hog_26"]}
+
+
+@hay_mastermind
+def test_mastermind_sabe_la_velocidad_a_cualquier_ritmo():
+    p = crear("mastermind")(MAZOS["hog_26"], lambda: 0.0)
+    enc, o = p.bot.enc, np.zeros(7024, np.int32)
+    o[0], o[48] = 108, 1
+    o[224:224 + 14] = [7, 1, 1, 3, 9000, 20000, 0, 0, 0, 1, 1, 11, 50, -300]
+    enc.prev_tick[0], enc.prev_ent_pos[0] = 100, {7: (8.9, 20.5)}
+    p._velocidades(o)
+    assert enc.prev_tick[0] == 103 and enc.prev_ent_pos[0] == {7: (8.95, 20.3)}
+
+
+def test_sin_mastermind_juega_el_de_siempre(monkeypatch, tmp_path):
+    monkeypatch.setattr(mastermind, "CARPETA", tmp_path)
+    mastermind.codigo.cache_clear()
+    p = K.abrir("mastermind", MAZOS["hog_26"])
+    mastermind.codigo.cache_clear()
+    assert type(p) is K.PoliticaKata

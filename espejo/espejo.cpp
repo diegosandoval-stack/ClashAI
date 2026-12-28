@@ -62,6 +62,7 @@ struct Espejo : PublicTree {
 
     bool inicio(const int* mazo, const int* formas) {
         side = 0;
+        v4_inicio();
         n_faltas = borradas = movidas = sin_pareja = salvadas = 0;
         herida_de = -1;
         std::fill_n(known, 8, 0);
@@ -301,6 +302,11 @@ struct Espejo : PublicTree {
         if (ms.slot_flags[i] & SLOT_FLAG_HERO) reveal(base, CRSIM_V2_FORM_HERO);
         veces[i] += !herida;
         ultima[i] = root->state.tick;
+        if (!herida) {
+            const int cual = ms.deck[i].card_id;
+            const bool cava = base == 47 || base == 86;
+            jugadas.push_back({cual, root->state.tick, x, y, cava ? 5 : 1});
+        }
         return poner(1, i, x, y, herida, forma);
     }
 
@@ -471,6 +477,8 @@ struct Espejo : PublicTree {
             }
         }
     }
+
+#include "v4.hpp"
 };
 }  // namespace
 
@@ -511,6 +519,30 @@ CRSIM_V2_API int espejo_del_rival(Espejo* e, int* s) {
 }
 CRSIM_V2_API void espejo_cuentas(Espejo* e, int* s) {
     s[0] = e->borradas; s[1] = e->movidas; s[2] = e->sin_pareja; s[3] = e->salvadas;
+}
+// Mis cuatro cartas de la mano, según el espejo (0: hueco vacío).
+CRSIM_V2_API void espejo_mi_mano(Espejo* e, int* s) {
+    const auto& h = e->root->state.match.sides[0].hand;
+    for (int k = 0; k < 4; ++k) s[k] = unsigned(h.slots[k]) < 8 ? e->mi_mazo[h.slots[k]] : 0;
+}
+// La partida en el formato de crforge (ver v4.hpp): 7024 números y las 2307 jugadas, 1 si se puede.
+CRSIM_V2_API void espejo_v4(Espejo* e, const int* const* voc, int nivel, float escala, int* o, uint8_t* m) {
+    e->v4({voc[0], voc[1], voc[2], voc[3], voc[4], voc[5], nivel, escala}, o, m);
+}
+// Cuántas filas hay de cada cosa y cómo se llaman: 0 cartas, 1 tropas, 2 proyectiles, 3 áreas, 4 efectos.
+CRSIM_V2_API int espejo_filas(const CrSimV2Tables* t, int que) {
+    const auto& b = t->tables;
+    return int(que == 0 ? b.cards.size() : que == 1 ? b.units.size() : que == 2 ? b.projectiles.size() : que == 3 ? b.area_effects.size() : b.buffs.size());
+}
+CRSIM_V2_API int espejo_fila(const CrSimV2Tables* t, int que, int i, char* s, int n) {
+    const auto& b = t->tables;
+    const auto k = size_t(i);
+    const auto v = b.str(que == 0 ? b.cards[k].name : que == 1 ? b.units[k].name : que == 2 ? b.projectiles[k].name
+                         : que == 3 ? b.area_effects[k].name : b.buffs[k].name);
+    const int c = std::min(n - 1, int(v.size()));
+    std::memcpy(s, v.data(), size_t(c));
+    s[c] = 0;
+    return c;
 }
 CRSIM_V2_API int espejo_tropas(const CrSimV2Tables* t) { return int(t->tables.units.size()); }
 CRSIM_V2_API int espejo_nombre(const CrSimV2Tables* t, int i, char* s, int n) {

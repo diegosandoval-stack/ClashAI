@@ -34,6 +34,16 @@ def kata(mazo, reloj, **ajustes):
     return PoliticaKata(mazo, reloj=reloj, **{k: int(v) for k, v in ajustes.items()})
 
 
+def babaaini(mazo, reloj, **ajustes):
+    from juego.babaaini import PoliticaBabaaini
+    return PoliticaBabaaini(mazo, reloj=reloj, **{k: v if k == "calma" else int(v) for k, v in ajustes.items()})
+
+
+def mastermind(mazo, reloj, **ajustes):
+    from juego.mastermind import PoliticaMastermind
+    return PoliticaMastermind(mazo, reloj=reloj, **{k: int(v) for k, v in ajustes.items()})
+
+
 class _Azar:
     """Cartas al azar en sitios al azar. Cualquier bot decente tiene que ganarle casi siempre."""
 
@@ -59,4 +69,4 @@ def crear(nombre: str):
     return functools.partial(BOTS[base], **ajustes) if ajustes else BOTS[base]
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "azar": azar}

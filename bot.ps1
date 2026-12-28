@@ -59,6 +59,23 @@ Bajar '2 de 5: la parte que piensa antes de tirar (76 MB)' 'https://github.com/c
 Bajar '2 de 5: la parte que piensa antes de tirar (1 MB)' 'https://github.com/chen-006/CR-Kata-v2/releases/download/v1.1.0/aux_heads_u008100.npz' `
     (Join-Path $Carpeta 'kata/weights/aux_heads_u008100.npz') 705342 '45ccf4bc1cc3cd9eb592af1fd4420db6cdf584e7f04ffad1ec4526b2a3a551c6'
 
+# El cerebro Mastermind v1, tambien de la pagina de su autor (licencia AGPL-3.0, que se baja con el).
+$autor = 'https://raw.githubusercontent.com/Mr-Badass2/mastermind-v1/ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8'
+$mm = Join-Path $Carpeta 'mastermind-v1'
+New-Item -ItemType Directory -Force $mm, "$mm/mastermind/data", "$mm/weights" | Out-Null
+foreach ($a in @(
+    @('bot.py', 25249, '3d1986624f068da8e4df24b2da911fe28a38f90a548d7980b03e375a88e9e6ec'),
+    @('LICENSE', 34020, 'd8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee'),
+    @('mastermind/__init__.py', 276, 'ccc9ff6be942e55686288b1f4374cef45d7b2b16495a7214f98e8363ffdc86f8'),
+    @('mastermind/encoder.py', 70328, '5aa5f0c0d220b7ba825a02e7913183a190b404c321cdfd611cedaa0afa9115e9'),
+    @('mastermind/features.py', 9615, '0b543c8a802d0dce9d946ed3acded656a6a186b0f750830c157a62830d010a25'),
+    @('mastermind/history.py', 8683, '710d3bac2ce972452b67e33e2461ab8a6d29d1f119259ebb5372ee6942046b91'),
+    @('mastermind/model.py', 36360, 'e48c36e2695686239fe5fcb10d7b2b19c243c1084afdd382b95030e2bc016d82'),
+    @('mastermind/tables.py', 9523, '0a90e6a78cb267e822f5ea526c80e015e56e37005dad37765de54486edd38bb2'),
+    @('mastermind/data/tables.json.gz', 30787, 'cae81bb2f7bc44603aacb1c399b3f40faf4fe5724f3be24a70be196a652d9f7e'),
+    @('weights/mastermind_v1.pt', 77502779, 'b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514')
+)) { Bajar "2 de 5: cerebro nuevo, $($a[0])" "$autor/$($a[0])" (Join-Path $mm $a[0]) $a[1] $a[2] }
+
 # 3. Python y sus piezas, dentro de la carpeta: no toca nada mas del PC.
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Carpeta 'python'
 $env:UV_CACHE_DIR = Join-Path $Carpeta 'cache'

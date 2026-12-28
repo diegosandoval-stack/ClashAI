@@ -85,6 +85,10 @@ class Tablas:
                 ("espejo_del_rival", C.c_int, C.c_void_p, _PI),
                 ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
                 ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
+                ("espejo_v4", None, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, _PI, C.c_void_p),
+                ("espejo_mi_mano", None, C.c_void_p, _PI),
+                ("espejo_filas", C.c_int, C.c_void_p, C.c_int),
+                ("espejo_fila", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_char_p, C.c_int),
                 ("espejo_lista", C.c_int, C.c_void_p, _PI, C.c_int),
                 ("crsearch_revealed", C.c_int, C.c_void_p),
                 ("crsearch_expand_v3", C.c_int, C.c_void_p, C.c_int, _PI, _PU, _PI, C.c_int, _PU, _PI, C.c_int)):
@@ -272,6 +276,17 @@ class Kata:
 kata = functools.cache(Kata)
 
 
+def abrir(cerebro, mazo, piensa=0, **ajustes):
+    """El bot con el cerebro de ``ajustes.yaml``. Si el nuevo no está bien instalado, juega con el de CR-Kata."""
+    if cerebro == "mastermind":
+        try:
+            from .mastermind import PoliticaMastermind
+            return PoliticaMastermind(mazo, **ajustes)
+        except Exception:
+            logger.exception("No se pudo abrir Mastermind: juega CR-Kata")
+    return PoliticaKata(mazo, piensa=piensa, **ajustes)
+
+
 class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
@@ -368,6 +383,20 @@ class PoliticaKata(PoliticaCerebro):
         if vieja or tick - self.ultimo_tick < self.cada:
             return None
         self.ultimo_tick = tick
+        return self._elegir(state, cartas, tick)
+
+    def _donde(self, carta, cartas, state):
+        """En qué hueco de la pantalla está esa carta y en qué casillas se puede soltar: (hueco, [576]), o None."""
+        if not carta or carta not in cartas[1:]:
+            return None
+        i, vale = cartas[1:].index(carta), np.zeros(576, bool)
+        if i in state.ready:
+            for x, y in tiles_for(state.cards[i + 1], state):
+                vale[y * F.W + x] = True
+        return i, vale
+
+    def _elegir(self, state, cartas, tick) -> Play | None:
+        e = self.espejo
         futuro = self.adelanto if self.futuro < 0 else self.futuro
         visto = (e.dentro_de(futuro) if futuro else e.ver()) if e.vive else None
         if visto is None:                                  # el espejo se perdió: defiende el bot de reglas
@@ -379,15 +408,11 @@ class PoliticaKata(PoliticaCerebro):
         legal[4:] = False                                  # habilidades: el puente aún no las pulsa
         donde = {}
         for h in range(4):
-            cid = self.k.tablas.carta_mia.get(self._carta(w, h), 0)
-            if not legal[h] or cid not in cartas[1:]:
+            sitio = legal[h] and self._donde(self.k.tablas.carta_mia.get(self._carta(w, h), 0), cartas, state)
+            if not sitio:
                 legal[h] = False
                 continue
-            donde[h] = i = cartas[1:].index(cid)
-            permitidas = np.zeros(576, bool)
-            if i in state.ready:
-                for x, y in tiles_for(state.cards[i + 1], state):
-                    permitidas[y * F.W + x] = True
+            donde[h], permitidas = sitio
             celdas[h] &= permitidas
             legal[h] = celdas[h].any()
         if not legal.any():
@@ -402,15 +427,18 @@ class PoliticaKata(PoliticaCerebro):
             except Exception as error:                     # tira la primera idea antes que quedarse sin jugar
                 self.fallos["pensar"] = self.fallos.get("pensar", 0) + 1
                 self.ultimo_error = f"{type(error).__name__}: {error}"
-        if e.mia(hueco - 1, casilla):                      # al decidir mirando adelante puede faltarle un instante de elixir
-            self.repite = tick + 6, hueco - 1, casilla
         cid = self.k.tablas.carta_mia[self._carta(w, hueco - 1)]
+        return self._tirar(cid, hueco - 1, casilla, donde[hueco - 1], state, tick)
+
+    def _tirar(self, cid, hueco, casilla, en_pantalla, state, tick) -> Play:
+        if self.espejo.mia(hueco, casilla):                # al decidir mirando adelante puede faltarle un instante de elixir
+            self.repite = tick + 6, hueco, casilla
         self.metida[FAMILIA.get(cid, cid), 1] = tick + 21       # sale dentro de ~1 s
         self.jugadas += 1
         self.tirada = tick, int(state.elixir)
         if F.COSTO[cid] >= 2:                              # con 1 de elixir la bajada puede no llegar a verse
             self.midiendo = tick, int(state.elixir), 0
-        return Play(donde[hueco - 1], casilla % F.W, casilla // F.W)
+        return Play(en_pantalla, casilla % F.W, casilla // F.W)
 
     def _mis_cartas(self, cartas):
         """El mazo puede ser otro, o al azar: se va sabiendo por lo que pasa por la mano."""
