@@ -48,3 +48,14 @@ def test_si_no_puede_grabar_el_bot_sigue(tmp_path):
             return "jugada"
     g = Grabadora(Falsa(), [], tmp_path / "no" / "existe")
     assert g.choose(object()) == "jugada" and g.rota and g.choose(object()) == "jugada"
+
+
+def test_nada_de_lo_que_baja_el_pc_se_queda_fuera_de_git():
+    """El PC baja lo que hay en git: un archivo ignorado sin querer dejaría al bot sin arrancar."""
+    import subprocess
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parents[1]
+    if not (raiz / ".git").exists():
+        pytest.skip("no es una copia de git")
+    r = subprocess.run(["git", "ls-files", "--others", "--", "bot", "juego", "cerebro", "simulador"], cwd=raiz, capture_output=True, text=True)
+    assert [f for f in r.stdout.splitlines() if "__pycache__" not in f] == []
