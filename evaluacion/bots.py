@@ -8,10 +8,13 @@ from clashroyalebuildabot.actions import actions_for_deck
 from clashroyalebuildabot.bot.plays import Play, affordable_hand, tiles_for
 from clashroyalebuildabot.bot.policy import ScoringPolicy
 
+from cerebro.vidente import cargar
 from juego.defensa import Defensa
 from juego.politica import PoliticaCerebro, cargar_cerebro
+from juego.vidente import PoliticaVidente
 
 cerebro = functools.cache(cargar_cerebro)
+red = functools.cache(cargar)
 
 
 def prototipo(mazo, reloj):
@@ -20,6 +23,10 @@ def prototipo(mazo, reloj):
 
 def fase2(mazo, reloj, **ajustes):
     return PoliticaCerebro(mazo, cerebro=cerebro(), reloj=reloj, reglas=Defensa(**ajustes))
+
+
+def vidente(mazo, reloj, red_de="modelo/vidente.pt", defensa=0, **ajustes):
+    return PoliticaVidente(mazo, red=red(red_de), reloj=reloj, reglas=Defensa() if defensa else None, **ajustes)
 
 
 class _Azar:
@@ -41,10 +48,10 @@ def azar(mazo, reloj):
 
 
 def crear(nombre: str):
-    """``fase2:reserva=3,hechizos=1`` es el bot fase2 con esos ajustes."""
+    """``vidente:umbral=0.3,red_de=modelo/otra.pt`` es el bot vidente con esos ajustes."""
     base, _, resto = nombre.partition(":")
-    ajustes = {k: float(v) for k, v in (p.split("=") for p in resto.split(",") if p)}
+    ajustes = {k: v if k == "red_de" else float(v) for k, v in (p.split("=") for p in resto.split(",") if p)}
     return functools.partial(BOTS[base], **ajustes) if ajustes else BOTS[base]
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "azar": azar}
