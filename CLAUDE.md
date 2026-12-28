@@ -153,6 +153,9 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - En el juego real el toque tarda en hacer efecto. RoyaleSim documenta 21-22 ticks (algo más de 1 s) y por defecto usa 0:
   activarlo al entrenar.
 
+- En el TCL el juego no deja franja arriba: el reloj está 13 píxeles más alto (foto de 368x652) y el campo es un 2 % mayor.
+  `juego/pantalla.py` (`adaptar_medidas`) prueba las dos medidas y se queda con la que lee el reloj. No reajustar la foto para leer números: se borran.
+- La primera carta la tira a los 10 s, justo antes de llenarse el elixir (72 de 72 aperturas en el simulador); si el rival sale antes, responde.
 - El reloj del juego se lee en segundos enteros: los decimales los pone el reloj del PC (`segundo_de_partida`).
 - El cerebro va con un solo hilo: con más, se atasca cuando el procesador está ocupado, y el emulador lo ocupa.
 

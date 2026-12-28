@@ -10,7 +10,7 @@ from loguru import logger
 from juego import mazo as M
 from juego.grabar import Grabadora
 from juego.kata import PoliticaKata
-from juego.pantalla import usar_lector_propio
+from juego.pantalla import adaptar_medidas, usar_lector_propio
 from simulador.nombres import separa
 
 
@@ -123,6 +123,7 @@ class Motor:
         grabadora = Grabadora(self.politica, self.mazo_puesto)
         self.ojo = M.OjoMazo(self.mazo_puesto)
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=Visor(grabadora, self.ojo, self._mazo_nuevo))
+        adaptar_medidas(self.bot.state_reader)
 
     def apagar(self) -> None:
         self.parando = True
