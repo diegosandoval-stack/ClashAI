@@ -142,7 +142,7 @@ def test_discord_registra_los_comandos():
         return {c.name for c in arbol.get_commands(guild=discord.Object(id=2))}
 
     nombres = asyncio.run(correr())
-    assert nombres == {"estado", "jugar", "batalla", "parar", "captura", "tocar", "agresividad"}
+    assert nombres == {"estado", "jugar", "batalla", "parar", "captura", "tocar", "agresividad", "informe"}
 
 
 def test_la_captura_se_puede_dibujar_y_tocar_valida(monkeypatch):

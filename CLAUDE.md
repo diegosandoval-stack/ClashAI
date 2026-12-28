@@ -95,6 +95,10 @@ bajan y se preparan de nuevo.
 .venv/bin/python -m entrenamiento.autojuego --desde modelo/vidente.pt --salida modelo/autojuego.pt --humanos 000,001
 ```
 
+Cada partida real se graba en el PC (`juego/grabar.py`, carpeta `partidas/`). El dueño escribe `/informe` en Discord, descarga el .zip y lo
+sube al chat; aquí se mira con `python -m evaluacion.repasar partida.zip`, que la repite con el bot de ahora. Es la primera cosa que hay
+que pedirle cuando algo falle en el juego real.
+
 Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 
 Bot en el PC del dueño: `bot.ps1` (raíz), en `C:\ClashAI`. Cada vez que se ejecuta baja el código de esta rama, así que para cambiarle

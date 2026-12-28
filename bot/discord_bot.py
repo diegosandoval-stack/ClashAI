@@ -15,6 +15,7 @@ import yaml
 from discord import app_commands
 
 from juego.adb import Adb
+from juego.grabar import informe
 from juego.motor import Motor
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -102,6 +103,15 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
     @comando("captura", "Foto de la pantalla del juego")
     async def captura(i: discord.Interaction):
         await hacer(i, lambda: None, foto=True)
+
+    @comando("informe", "Archivo con lo que vio y decidió el bot en la última partida, para arreglar fallos")
+    async def informe_(i: discord.Interaction):
+        await i.response.defer()
+        try:
+            nombre, datos = await asyncio.to_thread(informe)
+            await i.followup.send("Descárgalo y súbelo al chat de Claude.", file=discord.File(io.BytesIO(datos), nombre))
+        except Exception as e:
+            await i.followup.send(f"Falló: {type(e).__name__}: {e}"[:1900])
 
     @comando("tocar", "Toca la pantalla en los números de la cuadrícula (0-100)")
     async def tocar(i: discord.Interaction, x: app_commands.Range[float, 0, 100], y: app_commands.Range[float, 0, 100]):
