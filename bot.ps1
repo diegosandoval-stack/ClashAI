@@ -1,0 +1,118 @@
+﻿# Instala, actualiza y enciende el bot en Windows 11. Ejecutalo cada vez que quieras usarlo.
+# La primera vez baja unos 500 MB. Si se corta el internet o cierras la ventana, vuelve a ejecutarlo: sigue donde iba.
+param([string]$Carpeta = "$env:SystemDrive\ClashAI", [switch]$SinEncender)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$rama = 'https://codeload.github.com/diegosandoval-stack/ClashAI/zip/refs/heads/claude/clever-fermat-edytxr'
+$python = Join-Path $Carpeta '.venv/Scripts/python.exe'
+$bajadas = Join-Path $Carpeta 'descargas'
+
+function Parar($texto) { Write-Host "`n$texto" -ForegroundColor Yellow; Read-Host 'Pulsa Enter para cerrar' | Out-Null; exit 1 }
+
+function Bajar($nombre, $url, $destino, $bytes, $sha) {
+    if ((Test-Path $destino) -and (Get-Item $destino).Length -eq $bytes) { return }
+    Write-Host "`n$nombre" -ForegroundColor Cyan
+    $parte = "$destino.parte"
+    $intentos = 0
+    while (-not (Test-Path $parte) -or (Get-Item $parte).Length -lt $bytes) {
+        curl.exe -L --fail -C - --connect-timeout 30 --speed-limit 1 --speed-time 60 -o $parte $url
+        if ($LASTEXITCODE -ne 0) {
+            if (++$intentos -ge 200) { Parar 'No hay internet. Vuelve a ejecutarlo cuando vuelva: no se pierde lo bajado.' }
+            Write-Host 'Se corto. Sigo en 10 segundos donde iba...' -ForegroundColor Yellow
+            Start-Sleep 10
+        }
+    }
+    if ((Get-FileHash $parte -Algorithm SHA256).Hash -ne $sha) {
+        Remove-Item $parte
+        Parar 'El archivo llego dañado y lo borre. Vuelve a ejecutarlo para bajar solo esa parte.'
+    }
+    Move-Item -Force $parte $destino
+}
+
+function Insistir($nombre, [scriptblock]$orden) {
+    Write-Host "`n$nombre" -ForegroundColor Cyan
+    for ($i = 1; $i -le 30; $i++) {
+        & $orden | Out-Host
+        if ($LASTEXITCODE -eq 0) { return }
+        Write-Host 'No termino. Lo intento otra vez en 10 segundos (lo ya bajado se guarda)...' -ForegroundColor Yellow
+        Start-Sleep 10
+    }
+    Parar 'No se pudo. Mandame una foto de esta ventana.'
+}
+
+New-Item -ItemType Directory -Force $Carpeta, $bajadas | Out-Null
+
+# 1. El codigo del bot, siempre al dia. Si no hay internet, se usa el que ya esta.
+Write-Host "`n1 de 5: codigo del bot (4 MB)" -ForegroundColor Cyan
+$zip = Join-Path $bajadas 'codigo.zip'
+curl.exe -L --fail --retry 5 --retry-all-errors --connect-timeout 20 -o $zip $rama
+if ($LASTEXITCODE -eq 0) {
+    tar.exe -xf $zip -C $Carpeta --strip-components 1
+    if ($LASTEXITCODE -ne 0) { Parar 'No se pudo descomprimir. Vuelve a ejecutarlo.' }
+} elseif (-not (Test-Path "$Carpeta/requirements-pc.txt")) { Parar 'No hay internet. Vuelve a ejecutarlo cuando vuelva.' }
+
+# 2. El cerebro de CR-Kata, de la pagina de su autor.
+Bajar '2 de 5: cerebro (75 MB)' 'https://github.com/chen-006/CR-Kata-v2/releases/download/v1.2.0/enhanced_actor.npz' `
+    (Join-Path $Carpeta 'kata/weights/enhanced_actor.npz') 78909442 '481a3f3a082368352cbbbbb829aeac351ab31f3057e95e0b6b1c6e5506adfb64'
+
+# 3. Python y sus piezas, dentro de la carpeta: no toca nada mas del PC.
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $Carpeta 'python'
+$env:UV_CACHE_DIR = Join-Path $Carpeta 'cache'
+$env:UV_HTTP_TIMEOUT = '600'
+$env:UV_CONCURRENT_DOWNLOADS = '2'
+$env:VIRTUAL_ENV = Join-Path $Carpeta '.venv'
+$lista = Join-Path $Carpeta 'requirements-pc.txt'
+$hecho = Join-Path $Carpeta 'instalado.txt'
+$huella = (Get-FileHash $lista -Algorithm SHA256).Hash
+if (-not (Test-Path $hecho) -or (Get-Content $hecho) -ne $huella) {
+    $uvzip = Join-Path $bajadas 'uv.zip'
+    Bajar '3 de 5: instalador de Python (16 MB)' 'https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip' `
+        $uvzip 15809813 '4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f'
+    tar.exe -xf $uvzip -C $bajadas
+    if ($LASTEXITCODE -ne 0) { Parar 'No se pudo descomprimir. Vuelve a ejecutarlo.' }
+    $uv = Join-Path $bajadas 'uv.exe'
+    $torch = Join-Path $bajadas 'torch-2.16.0+cpu-cp312-cp312-win_amd64.whl'
+    Bajar '3 de 5: calculadora del cerebro (132 MB)' 'https://download.pytorch.org/whl/cpu/torch-2.16.0%2Bcpu-cp312-cp312-win_amd64.whl' `
+        $torch 132041201 '3ad05a0f6755d26f741ef6433f69e3ce22a7ccb8e2a8a9ec96d1900fa0c49be8'
+    if (-not (Test-Path $python)) {
+        Insistir '3 de 5: Python (22 MB)' { & $uv venv --clear --python-preference only-managed -p 3.12 $env:VIRTUAL_ENV }
+    }
+    Insistir '3 de 5: piezas del bot (unos 200 MB)' { & $uv pip install $torch -r $lista }
+    if ($env:SystemRoot -and -not (Test-Path "$env:SystemRoot\System32\msvcp140_1.dll")) {
+        $vc = Join-Path $bajadas 'vc_redist.x64.exe'
+        Insistir '3 de 5: piezas de Microsoft (26 MB)' { curl.exe -L --fail -o $vc 'https://aka.ms/vs/17/release/vc_redist.x64.exe' }
+        Write-Host 'Windows te pedira permiso: di que si.'
+        Start-Process $vc '/install /passive /norestart' -Verb RunAs -Wait
+    }
+    Set-Content $hecho $huella
+}
+
+# 4. Los ojos: los modelos que leen la pantalla. Si ya estan, no baja nada.
+$env:PYTHONUTF8 = '1'
+Set-Location $Carpeta
+Insistir '4 de 5: ojos del bot (25 MB la primera vez)' { & $python -c 'from clashroyalebuildabot.cli import main; main()' install }
+
+Write-Host "`n5 de 5: prueba del cerebro en este PC" -ForegroundColor Cyan
+& $python -m juego.comprobar
+if ($LASTEXITCODE -ne 0) { Write-Host 'Mandame una foto de esta ventana.' -ForegroundColor Yellow }
+if ($SinEncender) { exit 0 }
+
+# La clave de Discord se escribe aqui y solo se guarda en este PC.
+$env_ = Join-Path $Carpeta '.env'
+if (-not (Test-Path $env_)) {
+    Write-Host "`nAhora los 3 datos de Discord. Se guardan solo en este PC. No se los mandes a nadie." -ForegroundColor Cyan
+    $oculto = Read-Host 'Pega el token del bot (no se vera al pegarlo) y pulsa Enter' -AsSecureString
+    $token = (New-Object Net.NetworkCredential('', $oculto)).Password.Trim()
+    $dueno = (Read-Host 'Pega tu ID de usuario').Trim()
+    $servidor = (Read-Host 'Pega el ID de tu servidor').Trim()
+    if ($token.Length -lt 50 -or $dueno -notmatch '^\d{15,21}$' -or $servidor -notmatch '^\d{15,21}$') {
+        Parar 'Alguno de los datos no parece correcto y no guarde nada. Vuelve a ejecutarlo y pegalos otra vez.'
+    }
+    [IO.File]::WriteAllText($env_, "DISCORD_TOKEN=$token`nDISCORD_DUENO_ID=$dueno`nDISCORD_SERVIDOR_ID=$servidor`n")
+}
+Write-Host "`nBot encendido. Deja esta ventana abierta y escribe /captura en tu Discord." -ForegroundColor Green
+while ($true) {
+    & $python -m bot.discord_bot
+    Write-Host 'El bot se cerro. Lo enciendo otra vez en 30 segundos (cierra la ventana para parar).' -ForegroundColor Yellow
+    Start-Sleep 30
+}

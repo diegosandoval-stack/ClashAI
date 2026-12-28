@@ -1,0 +1,5 @@
+# Lo que se instala en el PC con bot.ps1. PyTorch va aparte, porque es lo que más pesa y así la descarga se puede reanudar.
+# El framework va como .zip: así no hace falta instalar Git.
+https://github.com/Pbatch/ClashRoyaleBuildABot/archive/e608fa5a4940b5d3096992fe44057e69584dc858.zip
+discord.py>=2.4,<3
+pillow

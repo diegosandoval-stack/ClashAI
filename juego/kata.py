@@ -4,11 +4,13 @@ Su red necesita datos que la pantalla no da: vida de cada tropa, proyectiles, ha
 paralelo una partida en su simulador, el ESPEJO (``espejo/``): se le meten mis jugadas y las que se ven del rival, y se
 corrige con lo que se ve. La red mira el espejo.
 
-``KATA`` es la carpeta de CR-Kata-v2, con sus redes en ``weights/``.
+``KATA`` es la carpeta de CR-Kata-v2, con sus redes en ``weights/``. En el PC es ``kata/``, que trae solo lo que hace falta; la red
+(75 MB) la baja el instalador.
 """
 from __future__ import annotations
 
 import ctypes as C
+import dataclasses
 import functools
 import json
 import os
@@ -24,8 +26,10 @@ from cerebro import tablero as T
 from juego.defensa import Defensa
 from juego.politica import CRIA_ESQUELETOS, TROPA_A_CARTA, PoliticaCerebro
 
-KATA = Path(os.environ.get("KATA", "/home/user/chen-006/cr-kata-v2"))
-BIBLIOTECA = Path(__file__).resolve().parents[1] / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
+RAIZ = Path(__file__).resolve().parents[1]
+_NUBE = Path("/home/user/chen-006/cr-kata-v2")
+KATA = Path(os.environ.get("KATA") or (_NUBE if _NUBE.exists() else RAIZ / "kata"))
+BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
 TICKS_S = 20
 PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
@@ -174,10 +178,12 @@ class Kata:
     """La red, su forma de decidir y las tablas. Pesa 76 MB: una por proceso."""
 
     def __init__(self):
+        import torch
         if str(KATA) not in sys.path:
             sys.path.insert(0, str(KATA))
         from runtime.apex18m_decision import Settings, _public, choose
         from runtime.apex18m_torch import Apex18MActor, init_seat_rng
+        torch.set_num_threads(1)      # el emulador también usa el procesador: con más hilos se estorban y tarda mucho más
         meta = json.loads((KATA / "weights" / "decision.json").read_text())
         self.red = Apex18MActor(KATA / "weights" / meta["actor"], device="cpu")
         self.ajustes, self.publico, self.elige, self.semilla = Settings(**meta["settings"]), _public, choose, init_seat_rng
@@ -190,9 +196,14 @@ kata = functools.cache(Kata)
 class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
-    def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5):
+    def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0):
+        """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido."""
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
+        self.ajustar(ganas)
         super().__init__(mazo, cerebro=object(), reglas=Defensa(), **({"reloj": reloj} if reloj else {}))
+
+    def ajustar(self, ganas: float) -> None:
+        self.ajustes = dataclasses.replace(self.k.ajustes, b=round(self.k.ajustes.b + ganas, 2))
 
     def _nueva_partida(self):
         super()._nueva_partida()
@@ -247,7 +258,7 @@ class PoliticaKata(PoliticaCerebro):
         if not legal.any():
             return None
         z, casillas = self.k.red.forward_batch(w[None], ef[None])
-        hueco, casilla, self.azar = self.k.elige(w, ef, z[0], casillas[0], legal, celdas, self.azar, self.k.ajustes)
+        hueco, casilla, self.azar = self.k.elige(w, ef, z[0], casillas[0], legal, celdas, self.azar, self.ajustes)
         if not hueco:
             return None
         if e.mia(hueco - 1, casilla):

@@ -89,3 +89,19 @@ def test_mano_elixir_y_torres_llegan_a_la_red(espejo):
     w, _ = espejo.ver()
     assert [espejo.t.carta_mia[K.PoliticaKata._carta(w, h)] for h in range(4)] == mano
     assert w[179] * 2 == pytest.approx(w[180], abs=2) and w[183] == 0 and w[182] > 0
+
+
+def test_la_comprobacion_del_pc_pasa():
+    from juego.comprobar import main
+    assert main() == 0
+
+
+def test_la_agresividad_cambia_cuanto_juega():
+    import dataclasses
+
+    k = K.kata()
+    from runtime.apex18m_decision import gate_logits
+    import numpy as np
+    z, legal = np.zeros(7, np.float32), np.array([True] * 4 + [False] * 2)
+    espera = [float(gate_logits(z, legal, 0, 50000, dataclasses.replace(k.ajustes, b=b)).softmax(0)[0]) for b in (-1.2, 0.0, 1.2)]
+    assert espera[0] > espera[1] > espera[2]

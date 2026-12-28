@@ -67,6 +67,7 @@ class PoliticaCerebro:
     def _nueva_partida(self):
         self.eventos: list[tuple[float, int, bool, int, int]] = []
         self.inicio = None
+        self.leido, self.cambio, self.veces = None, 0.0, 0
         self.t = 0.0
         self.ultima_decision = -9.0
         self.pausa_hasta = -9.0
@@ -74,17 +75,27 @@ class PoliticaCerebro:
         self.pendiente = None         # (id, x, y, elixir_antes, t)
 
     def segundo_de_partida(self, state) -> float:
+        """La pantalla da segundos enteros y a veces falla: los decimales los pone el reloj del PC, y lo leído lo corrige."""
         ahora = self.reloj()
         quedan, extra = state.timer.time_left, state.timer.overtime
+        t = None if self.inicio is None else ahora - self.inicio
         if 0 <= quedan <= 180:
-            t = (300.0 - quedan) if extra else (180.0 - quedan)
-        else:
-            t = ahora - (self.inicio or ahora)
-        if self.inicio is None or t < self.t - 20:       # el reloj retrocedió: empezó otra partida
-            self._nueva_partida()
-            self.inicio = ahora - t
-        self.t = t
-        return t
+            leido = (300.0 if extra else 180.0) - quedan          # van entre ``leido`` y ``leido + 1`` segundos
+            if leido != self.leido:
+                self.leido, self.cambio, self.veces = leido, ahora, 0
+            self.veces += 1
+            fresco = ahora - self.cambio < 1.5 or leido == 0      # si no se lee, el framework repite lo último
+            if t is None:
+                t = leido
+            elif fresco and abs(leido - t) <= 3:
+                t = min(max(t, leido), leido + (1.6 if leido else 1))      # margen: una lectura puede faltar
+            elif fresco and self.veces >= 2:                      # un salto así hay que verlo dos veces
+                if leido < t - 20:                                # el reloj retrocedió: empezó otra partida
+                    self._nueva_partida()
+                t = leido
+        self.t = t or 0.0
+        self.inicio = ahora - self.t
+        return self.t
 
     def _ver_rival(self, state, t):
         """Una tropa rival nueva cuenta como que jugó esa carta. Los hechizos no se ven."""

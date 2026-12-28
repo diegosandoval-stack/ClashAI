@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import threading
 
-from juego.defensa import Defensa
-from juego.politica import PoliticaCerebro
+from juego.kata import PoliticaKata
 
 
 def clase_bot():
@@ -22,11 +21,11 @@ def clase_bot():
 
 
 class Motor:
-    def __init__(self, mazo: list[str], serial: str, umbral: float = 0.38):
-        self.mazo, self.serial, self.umbral = mazo, serial, umbral
+    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0):
+        self.mazo, self.serial, self.ganas = mazo, serial, ganas
         self.bot = None
         self.hilo: threading.Thread | None = None
-        self.politica: PoliticaCerebro | None = None
+        self.politica: PoliticaKata | None = None
         self.error: str | None = None
 
     @property
@@ -46,7 +45,7 @@ class Motor:
         config.bot.load_deck = False
         config.bot.log_level = "INFO"
         acciones = actions_for_deck(self.mazo)
-        self.politica = PoliticaCerebro(self.mazo, umbral=self.umbral, reglas=Defensa())
+        self.politica = PoliticaKata(self.mazo, ganas=self.ganas)
         self.bot = clase_bot()(acciones, config, policy=self.politica)
         self.error = None
 
@@ -67,10 +66,11 @@ class Motor:
         if not self.encendido:
             self.bot = None
 
-    def ajustar(self, umbral: float) -> None:
-        self.umbral = umbral
+    def ajustar(self, ganas: float) -> None:
+        """0 es lo normal; más alto tira cartas más seguido."""
+        self.ganas = ganas
         if self.politica is not None:
-            self.politica.umbral = umbral
+            self.politica.ajustar(ganas)
 
     def resumen(self) -> str:
         if not self.encendido:

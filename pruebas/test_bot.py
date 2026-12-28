@@ -62,9 +62,26 @@ def test_anota_tropas_rivales_y_reinicia_en_otra_partida():
     p.choose(estado(elixir=3, quedan=150, rivales=[caballero]))
     p.choose(estado(elixir=3, quedan=149, rivales=[caballero]))
     assert [(e[1], e[2]) for e in p.eventos] == [(F.carta_id("knight"), False)]
-    p.choose(estado(elixir=5, quedan=30))
+    for quedan in (30, 30, 179):                    # una sola lectura rara no basta
+        p.choose(estado(elixir=5, quedan=quedan))
+    assert p.eventos
     p.choose(estado(elixir=5, quedan=179))
     assert p.eventos == []
+
+
+def test_el_reloj_no_va_a_saltos():
+    """La pantalla solo da segundos enteros, y a veces se queda pegada o lee mal."""
+    ahora = [0.0]
+    p = PoliticaCerebro(MAZO, umbral=1.1, reloj=lambda: 500 + ahora[0])
+    for i in range(400):
+        real = ahora[0] = 20 + i / 10
+        leido = 180 - int(real)
+        if 30 < real < 34:
+            leido = 150                             # pegada
+        if i == 300:
+            leido = 9                               # mal leída una vez
+        t = p.segundo_de_partida(estado(quedan=leido))
+        assert abs(t - real) < 0.15, (real, t)
 
 
 def test_con_el_bot_real_toca_la_carta_y_luego_la_casilla():

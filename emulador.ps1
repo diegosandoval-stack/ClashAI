@@ -91,6 +91,8 @@ New-Item -ItemType File -Force "$Carpeta/listo.txt" | Out-Null
 $env:ANDROID_SDK_ROOT = $Carpeta
 $env:ANDROID_HOME = $Carpeta
 $env:ANDROID_AVD_HOME = "$Carpeta/avd"
+# Si hay otro adb en el PC, los dos se cierran el uno al otro: aqui solo se ve el nuestro.
+$env:PATH = (@("$Carpeta\platform-tools") + ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'adb.exe')) })) -join ';'
 if ($SinAbrir) { Write-Host 'Instalado.'; exit 0 }
 
 $emulador = Join-Path $Carpeta 'emulator/emulator.exe'
@@ -105,6 +107,6 @@ if ($LASTEXITCODE -ne 0) {
     if ($r.ExitCode -notin 0, 3010) { Parar "Windows no la pudo encender (codigo $($r.ExitCode)). Mandame una foto de esta ventana." }
     Parar 'Hecho. REINICIA el PC y vuelve a ejecutar lo mismo.'
 }
-Write-Host "`nAbro el Android. La primera vez puede tardar varios minutos. No cierres esta ventana mientras lo uses." -ForegroundColor Green
-& $emulador -avd clash -no-audio -no-boot-anim -no-metrics
+Write-Host "`nAbro el Android. La primera vez puede tardar varios minutos y verse negro un rato: es normal. No cierres esta ventana mientras lo uses." -ForegroundColor Green
+& $emulador -avd clash -no-audio -no-metrics
 if ($LASTEXITCODE -ne 0) { Parar 'El Android se cerro con un error. Mandame una foto de esta ventana.' }
