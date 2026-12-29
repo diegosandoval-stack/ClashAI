@@ -200,3 +200,16 @@ Pendiente que se ve aquí: en cada amistosa le supone al rival 14 cartas distint
 
 **Cuánto costaba dar por caída una torre en pie** (consejo sano contra consejo con ese fallo, mazos variados, 60 partidas): 40-20, el sano gana
 el 67 % [54-77]. En la prueba el fallo salta siempre que una torre propia baja de 2/3 de vida; en las amistosas reales no salta siempre.
+
+## Niveles distintos (29-12-2026)
+
+Prueba barata: `con_niveles` (`juego/babaaini.py`) les cuenta a los cerebros cuántos niveles les lleva el rival. El mismo `consejo` en los dos lados, mazos
+variados, viendo como en el celular, semillas 5000-5059.
+
+| Niveles | El que sabe los niveles | El de ahora |
+| --- | --- | --- |
+| 11 contra 14 | 0 | 120 |
+| 14 contra 11 | 120 | 0 |
+
+**Con 3 niveles menos se pierde siempre**, 240 de 240, se sepa o no: ni las coronas (-2,50 y -2,55) ni lo que aguanta (142 y 140 s) cambian. Es el bot contra
+sí mismo; una persona puede fallar más. Contra desconocidos, lo que hace falta es subir las cartas. Se repite con 1 nivel de diferencia.
