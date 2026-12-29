@@ -229,3 +229,28 @@ def test_prisa_anima_a_tirar_solo_si_hay_que_defender(monkeypatch):
         p.ver = N(enemies=[N(position=N(tile_y=y))])
         p._decide(np.zeros(7024, np.int32), np.ones(2307, np.uint8))
     assert vistos[1][1] - vistos[0][1] == 2.0 and vistos[1][0] == vistos[0][0]
+
+
+@hay_los_dos
+def test_con_el_elixir_lleno_no_se_queda_mirando(monkeypatch):
+    """29-12-2026: 48 segundos con 10 de elixir y las cuatro cartas listas, y sin tirar nada."""
+    from types import SimpleNamespace as N
+
+    from juego import consejo
+    p = crear("consejo:futuro=-1")(MAZOS["hog_26"], lambda: 0.0)
+    vistos = []
+    falso = N(_draw_masked=lambda z, *a: vistos.append(np.array(z)) or 0)
+    monkeypatch.setattr(consejo, "codigo", lambda: falso)
+    monkeypatch.setattr(consejo.PoliticaMastermind, "_accion", lambda *a: falso._draw_masked(np.zeros(2), None, 1.0, 1.0, None))
+    monkeypatch.setattr(consejo.PoliticaMastermind, "_elegir", lambda self, *a: self._decide(np.zeros(7024, np.int32), np.ones(2307, np.uint8)))
+    monkeypatch.setattr(p, "_mirar_otro", lambda: (None, None))
+    p.mias = [1, 2, 3, 4]
+    p.otra = lambda o, m: (np.log([0.9996, 1e-4, 1e-4, 1e-4, 1e-4]), np.zeros((4, 576)))      # no quiere tirar nada
+
+    def quiere(tick, elixir):
+        p._elegir(N(elixir=elixir, enemies=[]), None, tick)
+        return vistos[-1][1] > vistos[-1][0]
+    T = consejo.ATASCO
+    assert not quiere(100, 10) and not quiere(100 + T - 5, 10) and quiere(100 + T, 10)
+    assert not quiere(110 + T, 9) and not quiere(120 + T, 10)      # tiró algo: vuelve a contar
+    assert not quiere(5, 10)                               # otra partida

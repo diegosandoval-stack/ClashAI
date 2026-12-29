@@ -22,6 +22,18 @@ def test_cuenta_jugadas_y_junta_los_golpes(tmp_path):
     assert "a +1:58" in texto and R.momento("+1:58") == R.segundo(m[-1]) == 182
 
 
+def test_el_vigilante_no_avisa_de_restos(tmp_path):
+    """El 29-12-2026 avisaba de grabaciones de dos miradas mientras se jugaba otra partida."""
+    import json
+    for nombre, n in (("2026-12-29_135034", 2), ("2026-12-29_135035", 30_000)):
+        (tmp_path / nombre).mkdir()
+        (tmp_path / nombre / "miradas.jsonl").write_text("x" * n)
+        os.utime(tmp_path / nombre / "miradas.jsonl", (0, 0))
+    vistas = tmp_path / "vistas.json"
+    vistas.write_text(json.dumps([]))
+    assert R.espera(tmp_path, cada=0.05, vistas=vistas).name == "2026-12-29_135035"
+
+
 def test_espera_a_que_termine_una_partida_nueva(tmp_path):
     import threading
     import time
@@ -40,13 +52,13 @@ def test_espera_a_que_termine_una_partida_nueva(tmp_path):
             time.sleep(0.1)
     hilo = threading.Thread(target=jugar)
     hilo.start()
-    assert R.espera(tmp_path, callada=0.6, cada=0.05, vistas=vistas) == nueva
+    assert R.espera(tmp_path, callada=0.6, cada=0.05, vistas=vistas, minimo=0) == nueva
     assert not hilo.is_alive()                             # no la dio por terminada a medias
     hilo.join()
     otra = tmp_path / "2026-12-28_231000"                  # se jugó sin nadie vigilando
     otra.mkdir()
     (otra / "miradas.jsonl").write_text("{}")
-    assert R.espera(tmp_path, callada=0.1, cada=0.05, vistas=vistas) == otra
+    assert R.espera(tmp_path, callada=0.1, cada=0.05, vistas=vistas, minimo=0) == otra
 
 
 def test_la_primera_mirada_de_la_siguiente_no_cuenta(tmp_path):

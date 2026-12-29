@@ -115,11 +115,12 @@ def fotos(carpeta, miradas, salida, cuantas=6) -> int:
     return len(lista)
 
 
-def espera(raiz: Path, callada=60.0, cada=5.0, vistas: Path = VISTAS) -> Path:
+def espera(raiz: Path, callada=60.0, cada=5.0, vistas: Path = VISTAS, minimo=20_000) -> Path:
     """La próxima partida sin avisar, cuando lleve ``callada`` segundos sin apuntar nada: ya terminó. Las avisadas quedan escritas, así que
-    lo que se juegue sin nadie vigilando sale en cuanto se vuelve a poner. La primera vez, las que ya hay no cuentan."""
+    lo que se juegue sin nadie vigilando sale en cuanto se vuelve a poner. La primera vez, las que ya hay no cuentan.
+    Lo que ocupa menos de ``minimo`` son restos: un par de miradas sueltas entre dos partidas."""
     def horas():
-        return {f.parent.name: f.stat().st_mtime for f in raiz.glob("*/miradas.jsonl")}
+        return {f.parent.name: f.stat().st_mtime for f in raiz.glob("*/miradas.jsonl") if f.stat().st_size >= minimo}
     try:
         hechas = set(json.loads(vistas.read_text(encoding="utf-8")))
     except (OSError, ValueError):

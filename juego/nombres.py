@@ -21,6 +21,9 @@ CREE = 0.5
 # A estas dos las acierta también con menos: a la Jefa Bandida la ve entre 0,45 y 0,6, y al cambiarle el nombre el bot la tomó por un Caballero, un Gólem
 # o un Puerco (29-12-2026). Con el Fénix no: en 270 fotos, por debajo de 0,5 se equivocaba.
 CREE_ANTES = {"boss_bandit": 0.4, "goblinstein_doctor": 0.4}
+# Los duendes del Barril, pegados a mi torre, los ve con 0,32 a 0,38, y por debajo de 0,4 el framework no los cuenta: tres pegándole y nada anotado
+# (29-12-2026). Solo a los del rival y solo en mi mitad.
+PEQUENAS, ASOMA, CUENTA = ("goblin", "spear_goblin"), 0.32, 0.405
 
 
 def logit(p):
@@ -38,6 +41,7 @@ class Nombres:
         if tropas != z["tropas"].tolist():
             raise ValueError("el detector ha cambiado su lista de tropas: hay que volver a entrenar los nombres")
         self.raras = np.isin(tropas, RARAS)
+        self.pequenas = np.flatnonzero(np.isin(tropas, PEQUENAS))
         self.cree = np.array([CREE_ANTES.get(n, CREE) for n in tropas])
         self.k = float(z["k"])
         # También con OpenVINO: las cuentas de numpy se pelean con él por el procesador y tardaban cuatro veces más que la red.
@@ -68,6 +72,16 @@ class Nombres:
         nuevo[igual] = p[igual]
         return nuevo
 
+    def asoman(self, p, mi_mitad):
+        """Sube lo justo para que cuenten las tropas pequeñas del rival que apenas se distinguen junto a mi torre."""
+        suyo = p[:, :, 1]
+        mejor = suyo.argmax(1)
+        c = np.arange(len(p))
+        v = suyo[c, mejor]
+        si = mi_mitad & np.isin(mejor, self.pequenas) & (v >= ASOMA) & (v < CUENTA) & (p[:, :, 0].max(1) < v)
+        p[c[si], mejor[si], 1] = CUENTA
+        return p
+
     def run_all(self, foto):
         self.pedido.infer({0: foto})
         r = {n: self.pedido.get_tensor(o).data.copy() for n, o in self.salidas.items()}
@@ -77,7 +91,8 @@ class Nombres:
         plano = p.reshape(c, h * w)
         j = np.flatnonzero(plano.max(0) > DUDA)
         if len(j):
-            plano[:, j] = self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j]).reshape(len(j), c).T
+            nuevo = self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j])
+            plano[:, j] = self.asoman(nuevo, j // w >= h / 2).reshape(len(j), c).T      # la fila 0 es el fondo del rival
         return r
 
 

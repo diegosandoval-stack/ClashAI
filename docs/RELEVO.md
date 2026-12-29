@@ -50,6 +50,11 @@ El bot guarda las últimas 20 partidas. Quién ganó no queda grabado: lo dice e
 
 Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 
+00. **PRIMERO (29-12-2026, 14:25): que no ataque por un lado mientras le entran por el otro.** Es lo que el dueño llama "tirar cosas al azar". En 27 partidas reales, con tropas del rival en mi lado
+   (y de 2 a 15): si la tropa sale cerca o atrás, en los 12 s siguientes pierde 851 de torre de media y quita 333 (191 veces; más de 800 perdidos en el 36 %). Si sale a 7 casillas o más hacia un
+   lado y con y de 11 o más, pierde 1.267 y quita 702 (25 veces; 56 %). Son pocas y no son comparables del todo (el ataque puede ser peor). Ejemplos: `141006` a 1:16 (Puercos a la derecha con un
+   Príncipe en la izquierda, 3.081 perdidos); `142010` a 2:04 (cinco duendes a la izquierda, Puercos a la derecha, 1.760). Medir con parejas de partidas y varios mazos: prohibirlo salvo que quede
+   elixir para defender, o que lo que entra sea poca cosa; y comparar con `prisa`. Medir a la vez `ATASCO` y `DE_SITIO`, que ya están puestos sin medir. Si gana, activarlo.
 0. **Aliviar el celular (primero: al dueño se le traba y le preocupa que se estropee).** Medido en el TCL en plena partida, 29-12-2026 0:13: juego 154 % de
    un núcleo, `surfaceflinger` 54, `composer` 41, `JpegServer` 27, sonido 32; carcasa 47 °C, batería 37 °C, sin aviso térmico, 1 GB libre. La pantalla va a
    90 Hz y `copiarPantalla` (Android 13) copia cada redibujado; el bot pide unas 9 fotos por segundo. En `JpegServer.java`, copiar solo cuando se pide:
@@ -117,6 +122,25 @@ la partida (1 y 2). Para entrenar de verdad hace falta una GPU gratis de Kaggle,
 Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente libre es 630000.
 
 ## Hallazgos del PC
+- **29-12-2026, 13:50 a 14:27, otra vez con el mazo del Megacaballero (escalera, unas 10.060 copas, rivales desconocidos): 5 ganadas y 6 perdidas.** Ganó 13:52, 13:57, 14:06, 14:13 y 14:17 (3-1 en un minuto);
+  perdió 13:50 (se cortó internet), 13:54, 14:01, 14:10, 14:20 y 14:24. El bot encendido era el de 13:25, sin nada de lo que sigue:
+  - **Se quedó parado 48 s con 10 de elixir y las cuatro cartas listas (14:01) y perdió.** Repetida con las jugadas reales pasa igual: los cerebros dan a "tirar" entre 0,0001 y 0,001. Otra vez a las
+    14:24: 15 s, hasta que le tumbaron el rey (1-3). No sale en las otras 14 revisadas. `ATASCO` en `juego/consejo.py`: con 3 s de elixir lleno ya no puede elegir esperar; la carta y el sitio los siguen eligiendo ellos. **Falta medir en la nube que no haga perder.** Sin fotos en `resultados/grabadas` (`2026-12-29_140101_1.zip`).
+  - **Hechizos donde no hay nadie:** dos Bolas de fuego al vacío a las 13:54. `DE_SITIO` en `juego/suelo_hechizos.py`: sin rival visto cerca en 3 s, solo valen sobre una torre.
+  - **Los duendes del Barril del rival, pegados a la torre, no contaban:** el detector les da 0,32 a 0,38 y el framework pide 0,4. `PEQUENAS` en `juego/nombres.py`: solo duendes, solo del rival y en mi mitad. En 403 fotos salen 9 más: 7 duendes de verdad y 2 tropas del rival con otro nombre.
+    A las demás tropas no: aparecen, pero con el nombre cambiado.
+  - **Corte de internet:** el reloj congelado se tomaba por otra partida y lo olvidaba todo. `CONGELADO` en `juego/politica.py`.
+  - Pendiente: a las 14:13 leyó dos veces 350 donde la torre tenía 3.501.
+- **Primeras partidas con el mazo de Barril (29-12-2026, 13:32 a 13:49; todo a nivel 11, contra desconocidos; grabadas en `resultados/grabadas`).** 13:32 ganó 3-0,
+  13:35 perdió 1-2, 13:38 perdió 0-1, 13:42 perdió 0-3 (se cortó internet), 13:46 perdió 0-1. Es decir, 1 de 4 sin contar la del corte, frente a 79 de 100 en el simulador.
+  - **La Torre infernal se le queda en la mano:** 124, 129, 165 y 155 s de unos 175, y la tiró 2 veces en 4 partidas. Juega casi con siete cartas. No es
+    por elixir: con ella en la mano tuvo 5 o más durante 183 s, 43 de ellos con el rival atacando, y en esos ataques tiró otra carta 23 veces. A las 13:46, entre un Caballero dorado y los duendes de un Barril (que el bot no vio) le quitaron 1.683 a una torre en unos 6 s, con 8 de elixir y la Torre infernal en la mano. **Repetidas tres partidas: en la copia la carta estaba en la mano y se podía tirar; son los cerebros los que no la quieren** (Ss-babaaini le da de 1 a 6 % de media). No es un fallo de vista ni de permisos. Mirar si en el simulador
+    también se la guarda y cuánto pierde por eso.
+  - **Barril: bien.** 18 de 19 a la torre; uno, en (9, 28), junto al rey. Muchos quitan de 100 a 750; varios, nada.
+  - **Cartas: bien.** Las ocho reconocidas en los primeros 40 s, ninguna ajena, ningún hueco bloqueado. El Tronco, casi siempre con tropas de suelo delante; una vez solo a un Cañón.
+  - Responde a un ataque con mediana de 1,4 s (simulador, 2,4). El toque hace efecto en unos 0,4-0,5 s. 7-8 miradas por segundo. Sin errores.
+- **Un corte de internet hacía que el bot lo olvidara todo.** 13:42: icono rojo de wifi, juego parado 26 s y 46 s, y al volver corre a 2,5 veces la velocidad. El bot seguía contando
+  solo, veía el reloj "retroceder" y creía que era otra partida (dos veces). Corregido: `CONGELADO` en `juego/politica.py`. Con las 18 grabaciones: solo cambia esa.
 - **Serie de 10 partidas con el mazo del Megacaballero (desde las 2:44 del 29-12-2026; se revisan de dos en dos).** Rivales de unas 10.000 copas; sus tropas y torres, de nivel 14;
   las del bot, de 12 a 15: aquí el nivel no explica las derrotas. (1) 2:44, perdió. (2) 2:47, perdió. (3) 2:51, ganó: Bola de fuego al rey a 97 (regla de
   `remate.py`). (4) 2:56, perdió. El resultado se ve en las fotos de `partidas/sin_reconocer` (final y copas de la pantalla de VS). **Las cuatro se decidieron en la prórroga, y ahí estaba

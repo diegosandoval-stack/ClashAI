@@ -95,6 +95,7 @@ def carta_de_grupo(nombre, n, sitios, lanzas=()) -> int:
 RETROCEDE = 3         # casillas: más de lo que empuja un golpe
 _CASAS = {F.normal(n) for n, d in game_data.data()["units"].items() if d["building"]}
 EDIFICIOS = {c for tropa, c in TROPA_A_CARTA.items() if tropa in _CASAS}
+CONGELADO = 3.5       # segundos sin moverse ni el reloj ni el elixir: se cortó internet y el juego está parado
 MEMORIA_VISTA = 4.0   # el detector pierde tropas a ratos; no es una jugada nueva si vuelve pronto
 MEMORIA_CRIA = 2.0    # una cría que se deja de ver más que esto ya no se reconoce como cría
 MEMORIA_OCULTA = 20.0  # el Fantasma se esconde y reaparece en mi lado, donde el rival no puede sacar cartas
@@ -119,6 +120,7 @@ class PoliticaCerebro:
         self.eventos: list[tuple[float, int, bool, int, int]] = []
         self.inicio = None
         self.leido, self.cambio, self.veces = None, 0.0, 0
+        self.gotas = None, 0.0                             # elixir que se lee y desde cuándo
         self.t = 0.0
         self.ultima_decision = -9.0
         self.pausa_hasta = -9.0
@@ -134,6 +136,8 @@ class PoliticaCerebro:
         ahora = self.reloj()
         quedan, extra = state.timer.time_left, state.timer.overtime
         t = None if self.inicio is None else ahora - self.inicio
+        if state.elixir != self.gotas[0]:
+            self.gotas = state.elixir, ahora
         if t is not None and t >= 175 and abs(300 - quedan - t) <= 10:
             extra = True                                      # al empezar la prórroga se lee "2:00" sin el "+": no es otra partida
         if 0 <= quedan <= 180:
@@ -141,6 +145,8 @@ class PoliticaCerebro:
             if leido != self.leido:
                 self.leido, self.cambio, self.veces = leido, ahora, 0
             self.veces += 1
+            if t is not None and 0 < leido < 175 and state.elixir < 10 and ahora - max(self.cambio, self.gotas[1]) > CONGELADO:
+                t = min(t, leido + 1)                             # si no, al volver la conexión parecería otra partida y lo olvidaría todo
             fresco = ahora - self.cambio < 1.5 or leido == 0      # si no se lee, el framework repite lo último
             if t is None:
                 t = leido

@@ -1,6 +1,6 @@
 # Pasa las pruebas en el PC del dueño sin tocar C:\ClashAI: usa su Python y sus redes, y guarda pytest en su
 # carpeta de usuario (unos 10 MB, una vez): esta carpeta la sube OneDrive y el wifi es malo.
-# Dos quedan para la nube: test_calidad y test_extraer necesitan polars, que pesa mas de 20 MB.
+# Tres quedan para la nube: test_calidad, test_extraer y test_importancia necesitan polars, que pesa mas de 20 MB.
 $bot = 'C:\ClashAI'; $py = "$bot\.venv\Scripts\python.exe"; $raiz = Split-Path $PSScriptRoot; $piezas = "$HOME\.clashai-pruebas"
 if (-not (Test-Path "$piezas\pytest") -or -not (Test-Path "$piezas\royalesim")) {
     $env:UV_CACHE_DIR = "$env:TEMP\clashai-uv"
@@ -11,7 +11,7 @@ $env:PYTHONPATH = "$raiz;$piezas"; $env:PYTHONUTF8 = 1; $env:PYTHONDONTWRITEBYTE
 $env:CLASHAI_PARTIDAS = "$bot\partidas"                       # si hay partida, las pruebas esperan (conftest.py)
 $env:KATA = "$bot\kata"; $env:MASTERMIND = "$bot\mastermind-v1"; $env:BABAAINI = "$bot\babaaini"
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'                 # que no frene al bot si esta jugando
-$nube = 'test_calidad.py', 'test_extraer.py'
+$nube = 'test_calidad.py', 'test_extraer.py', 'test_importancia.py'
 # Mastermind trae su propio bot.py: si se carga antes que nuestra carpeta bot, test_bot falla. Por eso van en grupos distintos.
 $lentas = @('test_kata.py', 'test_v4.py'), @('test_cerebros.py', 'test_encender.py')
 $resto = (Get-ChildItem $PSScriptRoot -Filter 'test_*.py').Name | Where-Object { $_ -notin $nube -and $_ -notin ($lentas | ForEach-Object { $_ }) }

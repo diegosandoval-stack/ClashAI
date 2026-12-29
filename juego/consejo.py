@@ -23,6 +23,7 @@ ADELANTE, SEGURA = 40, 0.8
 # lado o el elixir casi lleno, nada; con tropas peleando, poco; con el campo en calma, más. Cada vez un tiempo distinto.
 CON_CALMA, EN_BATALLA = (2.5, 5.0), (0.5, 1.5)
 ASEDIO, APUNTA = {"x_bow", "mortar"}, 21      # desde el otro lado del río ya pegan a mi torre: con una delante tampoco espera (29-12-2026, le costó una partida)
+ATASCO = 60           # ticks (3 s) con el elixir lleno: ya no vale esperar. El 29-12-2026 se quedó 48 s mirando con las cuatro cartas listas y perdió
 LLENO = 9             # elixir con el que ya no espera: se desperdiciaría
 SOBRA = 2.0           # segundos de más hasta dejarle tirar cualquiera, por si cambia de idea o no se pudo elegir ninguna
 DUDOSA, TERCA = 0.5, 0.2      # con calma elige aunque no esté tan seguro, y no suelta la elegida mientras le guste al menos esto
@@ -44,7 +45,8 @@ def al_nivel_de_babaaini(o):
 
 
 class PoliticaConsejo(PoliticaMastermind):
-    paciente, ver = False, None                            # ``paciente``: aguantar la carta elegida, en toda partida
+    paciente, ver, atascado = False, None, False           # ``paciente``: aguantar la carta elegida, en toda partida
+    lleno = None                                           # desde qué tick tiene el elixir lleno
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
     def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, **ajustes):
@@ -112,6 +114,11 @@ class PoliticaConsejo(PoliticaMastermind):
 
     def _elegir(self, state, cartas, tick):
         self.ver = state
+        if state.elixir < 10:
+            self.lleno = None
+        elif self.lleno is None or self.lleno > tick:      # mayor: es otra partida
+            self.lleno = tick
+        self.atascado = self.lleno is not None and tick - self.lleno >= ATASCO
         return super()._elegir(state, cartas, tick)
 
     def _tirar(self, *a, **k):
@@ -187,6 +194,8 @@ class PoliticaConsejo(PoliticaMastermind):
             mezcla = self.peso * z + (1 - self.peso) * b
             if paso == 1 and self.prisa and any(e.position.tile_y <= 16 for e in self.ver.enemies):
                 mezcla[1] += self.prisa
+            if paso == 1 and self.atascado:
+                mezcla[0] = mezcla[1] - 60
             if self.tercero and paso == 2 and self.tercero.mira(self, self.ver):
                 mezcla[:4] += self.humano * self.tercero.cartas(self.mias, vale[:4])
             elif self.tercero and paso == 3 and elegida < 4:

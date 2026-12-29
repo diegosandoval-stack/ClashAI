@@ -36,6 +36,18 @@ def test_cree_al_detector_en_las_que_no_ha_aprendido(detector, nombres):
         assert nombres.nombrar(p, np.random.default_rng(1).normal(size=(1, 192)).astype(np.float32))[0, :, 1].argmax() == i
 
 
+def test_cuenta_los_duendes_que_apenas_asoman_junto_a_mi_torre(detector, nombres):
+    """29-12-2026: tres duendes pegándole a la torre, vistos con 0,35, y el bot sin enterarse."""
+    tropas = [u.name for u in detector.units]
+    duende, caballero = tropas.index("goblin"), tropas.index("knight")
+    p = np.zeros((6, 110, 2), np.float32)
+    p[0, duende, 1] = p[1, duende, 1] = p[2, duende, 0] = p[3, caballero, 1] = p[5, duende, 1] = 0.35
+    p[4, duende, 1], p[5, caballero, 0] = 0.2, 0.38
+    r = nombres.asoman(p.copy(), np.array([True, False, True, True, True, True]))
+    assert r[0, duende, 1] > detector.OFFSET_CONF
+    assert np.array_equal(r[1:], p[1:])                    # en su mitad, mío, otra tropa, casi nada, o más bien uno mío: como estaba
+
+
 def test_si_cambia_la_lista_de_tropas_avisa(detector):
     from juego.nombres import Nombres
     with pytest.raises(ValueError):

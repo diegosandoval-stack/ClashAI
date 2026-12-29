@@ -103,6 +103,19 @@ def test_el_reloj_no_va_a_saltos():
         assert abs(t - real) < 0.15, (real, t)
 
 
+def test_un_corte_de_internet_no_es_otra_partida():
+    """El 29-12-2026 el juego se quedó parado 46 s en 2:41 y volvió en 2:44: el bot creyó que era otra partida."""
+    ahora = [0.0]
+    p = PoliticaCerebro(MAZO, umbral=1.1, reloj=lambda: 500 + ahora[0])
+    caballero = UnitDetection(Units.KNIGHT, Position(0.9, 4, 20))
+    lecturas = [(k / 10, 175 - k // 10, 3 + k // 28) for k in range(150)] + [(15 + k / 10, 161, 8) for k in range(460)]
+    lecturas += [(61 + k / 10, 164 - k // 4, 8) for k in range(100)]                       # y al volver corre a más del doble
+    for ahora[0], quedan, elixir in lecturas:
+        p.choose(estado(elixir=elixir, quedan=quedan, rivales=[caballero]))
+        assert not 20 < ahora[0] < 61 or p.t <= 20
+    assert len(p.eventos) == 1 and abs(p.t - (180 - quedan)) <= 1.1
+
+
 def test_con_el_bot_real_toca_la_carta_y_luego_la_casilla():
     toques = []
 
