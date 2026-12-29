@@ -243,6 +243,17 @@ globo y sabueso 4-6, ariete y puente 1-9, otros 1-7.
 | Defender con más prisa, `prisa=1` (parado a las 57) | 25 | 32 | 32-57 % |
 
 Ninguno sale del margen: no se activa nada. Aguantar la carta no se ve que perjudique.
+`humano=2` repetido con 160 partidas nuevas (semilla 630000): 86-74, 54 % [46-61]. No se confirma: queda apagado (`humano = 0`).
+
+**Otro mazo, mismo bot y mismos rivales** (semilla 5400, 100 partidas; Mortero, 97):
+
+| Mazo | Gana | Margen |
+| --- | --- | --- |
+| Barril (`barril` en `MIOS`: evolución de Barril de duendes y Ejército, Caballero héroe) | 84 de 100 | 76-90 % |
+| Mortero | 49 de 97 | 41-60 % |
+| El del dueño, en esas 100 | 43 de 100 | 34-53 % |
+
+**El mazo pesa más que todo lo demás que se probó.** Ojo: el rival es el mismo bot; si defiende mal el Barril de duendes, contra una persona la ventaja será menor.
 
 **Comparado con buenos jugadores** (`entrenamiento/comparar_jugadores.py`; 955 partidas ganadas de IL_Replay, con todo al máximo y 4 cartas o más en común;
 solo promedios):
