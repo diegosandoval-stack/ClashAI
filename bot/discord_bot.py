@@ -153,7 +153,19 @@ def registrar():
     logger.add(REGISTRO, level="INFO", rotation="500 KB", retention=1, encoding="utf-8", filter=util)
 
 
+def con_prioridad() -> bool:
+    """Que Windows atienda antes al bot que a los demás programas: con el procesador ocupado miraba 6 veces por segundo en vez de 9."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    nucleo = ctypes.WinDLL("kernel32")
+    nucleo.GetCurrentProcess.restype = ctypes.c_void_p
+    nucleo.SetPriorityClass.argtypes = ctypes.c_void_p, ctypes.c_uint32
+    return bool(nucleo.SetPriorityClass(nucleo.GetCurrentProcess(), 0x8000))      # un punto por encima de lo normal
+
+
 def main():
+    con_prioridad()
     leer_env(RAIZ / ".env")
     faltan = [k for k in ("DISCORD_TOKEN", "DISCORD_DUENO_ID", "DISCORD_SERVIDOR_ID") if not os.environ.get(k)]
     if faltan:
@@ -162,7 +174,8 @@ def main():
     ajustes = yaml.safe_load((RAIZ / "ajustes.yaml").read_text(encoding="utf-8"))
     serial = ajustes["dispositivo"]
     motor = Motor(guardado(ajustes["mazo"]), serial, piensa=int(ajustes.get("piensa", 0)),
-                  cerebro=ajustes.get("cerebro", "kata"), vista=bool(ajustes.get("vista", True)))
+                  cerebro=ajustes.get("cerebro", "kata"), vista=bool(ajustes.get("vista", True)),
+                  emotes=bool(ajustes.get("emotes", True)))
     cliente = crear(int(os.environ["DISCORD_DUENO_ID"]), int(os.environ["DISCORD_SERVIDOR_ID"]), motor, Adb(serial))
     try:
         cliente.run(limpio(os.environ["DISCORD_TOKEN"]))

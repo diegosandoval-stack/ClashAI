@@ -16,7 +16,8 @@ description: Analiza una partida grabada del bot de Clash Royale en pocas línea
    - `error` distinto de `None`.
 3. Para un momento: `--desde 2:10 --hasta 1:50`, y con `--fotos` una imagen en la carpeta temporal. Compara lo leído con lo que se ve.
 4. Para saber si algo leído mal causó una jugada, repítela con y sin ese dato: `evaluacion.repasar.repasa(mazo, miradas)`, con
-   `KATA`, `MASTERMIND` y `BABAAINI` apuntando a `C:\ClashAI`. Tarda 1 minuto. No es la misma partida, solo un indicio: dilo así.
+   `KATA`, `MASTERMIND` y `BABAAINI` apuntando a `C:\ClashAI`. Tarda 1 minuto y le
+   quita procesador al bot: **solo cuando no esté jugando**. No es la misma partida, solo un indicio: dilo así.
 5. **¿Amistosa?** Torres de nivel 11 en los dos lados y el nombre del dueño arriba. Solo esas van en `resultados/amistosas.csv`, y quién ganó lo
    dice el dueño. Las demás son de `/batalla`.
 6. Al dueño: qué hizo bien, qué falló y en qué momento, en pocas líneas. Lo nuevo, a "Hallazgos del PC" de `docs/RELEVO.md`. Nombres de otros

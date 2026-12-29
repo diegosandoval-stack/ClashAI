@@ -7,10 +7,12 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 - Hechos en el PC y probados con las partidas guardadas, sin ver aún en el celular: la carta falsa que bloqueaba un hueco, la vida del rey rival y
   las fotos con la calidad que ve el bot.
-- Falta que el dueño reinicie el bot después de subirlos: el que está encendido es de las 23:07 del 28-12-2026.
+- Falta que el dueño reinicie el bot: a las 0:00 del 29-12-2026 seguía encendido el de las 23:07, sin ninguno de estos arreglos. Tras el reinicio, mirar
+  las miradas por segundo (antes 8,7 sin trabajos de Claude; 9,5 en las primeras amistosas).
 - Meta del dueño: ganar a cualquiera. Se le ha dicho que nadie puede prometerlo; se avanza midiendo ("Encargos", por orden).
-- Pedidos suyos por hacer: emotes y gestos (abajo) y comparar con buenos jugadores (encargo 3).
-- En el PC, nada pesado mientras juega: su procesador lo necesita el bot.
+- Emotes y gestos hechos (abajo): mirar que salgan bien en la próxima amistosa. Pedido suyo por hacer: comparar con buenos jugadores (encargo 3).
+- **En el PC, nada pesado mientras juega.** Medido el 28-12-2026: 8,7 miradas por segundo sin trabajos de Claude y 6,2 con ellos (pruebas y repeticiones de
+  fotos). `pasar.ps1` ya espera a que acabe la partida, y el bot va con prioridad. Lo demás que tarde más de unos segundos, a mano: sin partida.
 
 ## Quién hace qué
 
@@ -56,6 +58,8 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
       las tropas del rival de 7 y 9 y la del bot de 5. Hay que leer el número que sale sobre cada tropa (blanco en cuadro azul la mía, rojo la
       suya; se ve bien en las fotos de 368x652) y recordarlo por carta. Mientras no se sepa, la media de las ya leídas de ese lado, y si no hay
       ninguna, el nivel de sus torres. El rey lleva nivel propio (ahí, 4 y 6): en la foto el mío tenía 2904 y el framework lo creía entero con 2736.
+      Prueba barata antes de tocar el C++: en `mirar()` (`juego/babaaini.py`) ya está la partida en números, con nivel y vida de cada tropa. Cambiar ahí
+      los del rival según la diferencia no corrige la partida adelantada, pero dice en una tarde si saber los niveles hace ganar.
    4. Si los niveles se saben con la partida empezada, corregir vida máxima y daño sin perder lo que ya hay en el campo.
    5. Medir con `evaluacion.variado`, los dos jugando 11 contra 14 y luego 14 contra 11: el que sabe los niveles contra el de ahora, 120 partidas o más.
       Y 11 contra 11 tiene que dar exactamente las mismas jugadas que antes.
@@ -65,6 +69,9 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 3. **Comparar con buenos jugadores.** Con los que marca `entrenamiento/calidad.py` en IL_Replay, sacar por tipo de mazo: segundos que guardan cada
    hechizo, elixir medio al tirar, segundos con 9 o más, cuánto tardan en responder y dónde caen las cartas. Guardarlo en un `.json` pequeño
    (solo promedios, nada de las partidas) y que `evaluacion.resumen` diga en qué se aparta el bot. No llamarlos profesionales: no se sabe.
+   Además, **defensa de apertura**: tras la primera carta, detrás del rey, el rival entra por un puente y el bot tiene 8 o 9 de elixir. Tres casos del
+   28-12-2026: 23:05 (duendes a 2:45, no defiende hasta 2:41: 490 de vida), 23:11 (mini P.E.K.K.A. a 2:46: 856) y 23:54 (duendes a 2:39 y responde con
+   Gigante y mini P.E.K.K.A. en el otro puente, 9 de elixir: 952). ¿Es por creer iguales los niveles, o pasa también a 11 contra 11?
 4. **Hechizos atascados en la mano.** Bola de fuego 151 de 176 s, 154 de 175 y 175 de 175 (23:30: no la tiró nunca); Rayo 150 de 169, Veneno
    155 de 170. ¿Fallo nuestro o le conviene al cerebro? Compararlo con el simulador y con el encargo 3.
 5. **Ballesta.** La ve al momento y responde en 1-2 s, pero le costó unos 1.200, 1.600 y 900 de vida. Medir contra mazos de Ballesta
@@ -94,6 +101,9 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
   se calla y sigue con la anterior.
 - Las fotos se guardaban a calidad 70, peores de lo que veía el bot (lo notó el dueño). **Corregido** en `juego/grabar.py`: PNG idéntico, unos 15 MB
   por partida en el PC; `/informe` las sigue mandando ligeras. Lo medido hasta el 28-12-2026 con fotos es, si acaso, pesimista.
+- Miradas por segundo: 9,5 a las 22:43 y 8,5 desde las 22:59, antes de que hubiera un Claude en el PC. Esa parte no tiene explicación aún.
+- Las torres perdidas no se explican por quedarse sin elixir: contra desconocidos, 54 ataques, y con 5-10 de elixir pierde tanta vida (251 de media) como
+  con 3-4 (296) o 0-2 (192). En amistosas son 14 ataques: muy pocos para decir nada.
 - 2026-12-28 23:43, perdida o casi (rey a 165 a 1:35, al acabar la grabación). A 2:10 se quedó con 1 de elixir tras cuatro cartas en 13 s, y un mini
   P.E.K.K.A. de nivel 7 cruzó con dos Mosqueteras detrás: el Cañón no lo paró y torre y rey cayeron de 2:01 a 1:46. A 1:52 tenía 3 de elixir y nada
   jugable por 3. Más nivel del rival y elixir gastado pronto; cuánto pesa cada cosa no se sabe.
@@ -104,15 +114,17 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 - 2026-12-28 22:59, Ballesta del dueño contra cartas iniciales: el bot no tiró nada en la prórroga. **Corregido** esa noche; falta verlo en el celular.
 - 2026-12-28, tres amistosas: daba por caídas torres en pie. **Corregido**, y en la partida de las 22:59 leyó bien todas las vidas.
 
-## Emotes y gestos (pedido del dueño, 28-12-2026; sin hacer)
+## Emotes y gestos (pedido del dueño; hecho en el PC el 28-12-2026, sin ver aún en una amistosa)
 
-- Qué quiere: desear buena suerte al empezar, algún emote suelto y muy de vez en cuando uno de burla; nunca en apuros. Y tocar a veces una carta como
-  si la pensara, sin tardar más en jugar.
-- **Solo en amistosas contra él.** No se hace que el bot parezca una persona ante desconocidos: sería engañarlos y esconder un bot prohibido.
-  Condición en el código: encendido con `/jugar` y las seis torres de nivel 11 (en `/batalla` han salido 5 y 2).
-- "Sin apuros": ninguna tropa rival en mi lado, sin carta esperando a salir, y torres mías iguales o mejores.
-- Falta: una foto del panel de emotes abierto en el TCL, para saber dónde tocar. Y ver qué hace el juego si se toca otra vez una carta ya elegida:
-  si la suelta, un gesto a destiempo estropearía una jugada.
+- `juego/emotes.py`, y `emotes: true` en `ajustes.yaml`. Buena suerte al empezar, uno suelto cada 40-80 s si hay calma, "Good game!" al final si gana,
+  y como mucho una burla por partida. Gesto: toca otra carta 0,1-0,35 s antes de tirar la suya.
+- **Solo en amistosas contra él**: con `/jugar` y las seis torres a nivel 11. No se hace que el bot parezca una persona ante desconocidos: sería
+  engañarlos y esconder un bot prohibido. Si la cuenta llegara a nivel 11, esa señal ya no bastaría: buscar otra antes.
+- Calma: nadie del rival en mi lado ni en el puente, mis torres no peor que las suyas y 3 de elixir o menos.
+- **El panel tapa la mano**: una carta tirada con él abierto mandaría una frase. `mandar` no vuelve hasta verlo cerrado, y si se duda se mira antes de
+  tirar. `panel_abierto` acierta en las dos capturas del TCL y no se confunde en 454 fotos de partidas.
+- Repitiendo las amistosas guardadas: 1 o 2 emotes y de 2 a 7 gestos en cada una; en las de desconocidos, ninguno. Falta ver cuánto tarda de verdad
+  (saldrá como una pausa de 1-2 s en el resumen) y si el emote sale.
 
 ## Montar la nube desde cero
 

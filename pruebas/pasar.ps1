@@ -8,6 +8,7 @@ if (-not (Test-Path "$piezas\pytest") -or -not (Test-Path "$piezas\royalesim")) 
     & "$bot\descargas\uv.exe" pip install --no-deps --python $py --target $piezas royalesim==0.1.75
 }
 $env:PYTHONPATH = "$raiz;$piezas"; $env:PYTHONUTF8 = 1; $env:PYTHONDONTWRITEBYTECODE = 1
+$env:CLASHAI_PARTIDAS = "$bot\partidas"                       # si hay partida, las pruebas esperan (conftest.py)
 $env:KATA = "$bot\kata"; $env:MASTERMIND = "$bot\mastermind-v1"; $env:BABAAINI = "$bot\babaaini"
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'                 # que no frene al bot si esta jugando
 $nube = 'test_calidad.py', 'test_extraer.py'

@@ -159,6 +159,7 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - `adornos.Dobles` quita la tropa mía que se ve también como del rival. Pendiente: le supone al rival 14 cartas o más por partida, y son 8.
 - Una carta que entra en la mano parece otra mientras se mueve (hasta 0,7 s). Basta creérsela una vez para bloquear un hueco toda la partida:
   `SEGUNDOS` en `juego/mazo.py`. Señal: `mazo` alto en `fallos`.
+- `juego/emotes.py`: emotes y gestos, solo con `/jugar` y las seis torres a nivel 11. El panel de emotes tapa la mano: nunca tirar una carta con él abierto.
 - **Niveles:** en `/batalla` cada lado tiene el suyo (28-12-2026: torres 2 contra 5) y el espejo supone 11 y 11. Es el primer encargo de `RELEVO.md`.
 - La vida del rey rival sale a distinta altura según el castillo: `Votante.rey` la busca. Con poca vida, el framework no acepta el número.
 - `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
