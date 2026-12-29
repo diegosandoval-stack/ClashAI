@@ -145,9 +145,12 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
 def registrar():
     """En la ventana, solo lo importante (el framework escribe diez líneas por segundo); lo mismo queda en un archivo para /informe."""
     from loguru import logger
+    def util(r):                                           # en el menú, el framework repite "Waiting on..." dos veces por segundo
+        return r["function"] != "_log_and_wait"
+
     logger.remove()
-    logger.add(sys.stderr, level="INFO", format="{time:HH:mm:ss} {level} {message}")
-    logger.add(REGISTRO, level="INFO", rotation="500 KB", retention=1, encoding="utf-8")
+    logger.add(sys.stderr, level="INFO", format="{time:HH:mm:ss} {level} {message}", filter=util)
+    logger.add(REGISTRO, level="INFO", rotation="500 KB", retention=1, encoding="utf-8", filter=util)
 
 
 def main():

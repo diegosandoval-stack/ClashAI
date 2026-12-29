@@ -13,6 +13,7 @@ from juego.grabar import Grabadora
 from juego.kata import PoliticaKata, abrir
 from juego.nombres import poner_nombres
 from juego.pantalla import DICE, adaptar_medidas, usar_lector_propio
+from juego.torres import torres_firmes
 from juego.toques import preparar, usar_toques_propios
 from juego.vista import Vista
 from simulador.nombres import separa
@@ -167,6 +168,7 @@ class Motor:
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
         adaptar_medidas(self.bot.state_reader)
         poner_nombres(self.bot.state_reader)
+        torres_firmes(self.bot.state_reader)
         M.leer_mano_libre(self.bot.state_reader, self._sabe)
         preparar(self.bot.emulator)
 

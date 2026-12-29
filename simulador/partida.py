@@ -47,6 +47,8 @@ class Motor:
         self.lee_mal, self.tarde = lee_mal, tarde
         self.toque, self.espera = toque, espera           # miradas que tarda el toque en llegar, y segundos hasta darlo por perdido
         self.confunde = 0.0, 0.0                          # a cada jugador, qué parte de las tropas del rival le salen con otro nombre
+        self.tira_torre = 0, 0                           # 1: a ese jugador se le da por caída su primera torre que baje de dos tercios
+        self.caidas = [None, None]
         self.lentos = 0, 1                                # a qué lados les tarda el toque
         self.otra_carta = [0, 0]                          # toques que llegaron cuando en ese hueco ya había otra carta
         self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
@@ -73,6 +75,7 @@ class Motor:
         separados = [separa(m) for m in mazos]
         ids = [[self.id_de[c] for c in m] for m, _ in separados]
         self.azar.seed(semilla)
+        self.caidas = [None, None]
         self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
                      tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[nivel] * 8] * 2, tower_levels=[nivel] * 2)
 
@@ -111,7 +114,13 @@ class Motor:
             if self.azar.random() < self.lee_mal:
                 elixir = min(10, max(0, elixir + self.azar.choice((-1, 1))))
         t = s["tick"] / TICKS_S
-        vida = [p["tower_hp"] for p in s["players"]]
+        vida = [list(p["tower_hp"]) for p in s["players"]]
+        if self.tira_torre[yo]:                           # como hacía el lector del framework en el celular (juego/torres.py)
+            if self.caidas[yo] is None:
+                self.enteras = getattr(self, "enteras", None) or vida[yo][1]
+                self.caidas[yo] = next((k for k in (1, 2) if vida[yo][k] < self.enteras * 2 / 3), None)
+            if self.caidas[yo]:
+                vida[yo][self.caidas[yo]] = 0
         izq, der = (1, 2) if yo == 0 else (2, 1)          # al girar el tablero, izquierda y derecha se cambian
         el = 1 - yo
         return State(

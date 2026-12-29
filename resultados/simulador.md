@@ -183,3 +183,12 @@ Falta confirmar Barril y Hog con otras semillas (540000) y pensando. Hog 2.6 pie
 `evaluacion/variado.py --confunde 0.18 0.42`: el mismo `consejo` contra sí mismo, mazos variados de liga, viendo mal y tarde como en el celular. A uno
 le salen con otro nombre el 18 % de las tropas del rival (como ahora); al otro, el 42 % (como antes de `juego/nombres.py`). Semilla 5700, 60 partidas:
 **42-18, 70 % [57-80]**. El error simulado es al azar entre todas las tropas, no los mismos cambios de nombre del celular.
+
+## Las torres que se daban por caídas (29-12-2026)
+
+En las tres primeras amistosas que mandó el dueño ese día, el bot dio por destruida alguna torre que seguía en pie: la Furia del Leñador tapa
+el número y la barra, y el lector del framework la da por perdida a los 2 s, para siempre. En 8 de 23 partidas anteriores hay una caída igual
+de sospechosa (de golpe, con mucha vida). También leía mal el número: 1538 como 538, 2893 como 40. Arreglado en `juego/torres.py`: en las fotos
+de dos partidas, de 36 a 149 números bien leídos de 158, y ninguna torre en pie dada por caída en cuatro partidas.
+
+Apuntar los hechizos con más precisión (`pulso=0.3`), 120 partidas con mazos variados, semilla 5600: **60-60**. No se activa.
