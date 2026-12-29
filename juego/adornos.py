@@ -39,3 +39,33 @@ class Adornos:
             for mia, lista in ((True, state.allies), (False, state.enemies)):
                 lista[:] = [u for u in lista if u.unit.category != UnitCategory.TROOP
                             or (mia, u.position.tile_x, u.position.tile_y) not in self.fijas]
+
+
+class Dobles:
+    """El detector a veces ve una tropa mía también como del rival, en el mismo sitio: el bot creía que el rival había gastado elixir en
+    ella (tercera amistosa del 28-12-2026: Bandida y Príncipe oscuro). Si al rival no se le ha visto esa carta lejos de la mía, es la mía."""
+
+    CERCA, RATO, SUYA_DE_VERDAD = 2, 1.5, 10               # casillas, segundos y miradas
+
+    def __init__(self):
+        self.mias, self.lejos = {}, {}
+
+    def quitar(self, state, ahora: float):
+        for u in state.allies:
+            if u.unit.category == UnitCategory.TROOP:
+                self.mias.setdefault(u.unit.name, deque()).append((ahora, u.position.tile_x, u.position.tile_y))
+        quedan, vuelven = [], []
+        for u in state.enemies:
+            n, x, y = u.unit.name, u.position.tile_x, u.position.tile_y
+            rastro = self.mias.get(n, ())
+            while rastro and ahora - rastro[0][0] > self.RATO:
+                rastro.popleft()
+            if not any(max(abs(a - x), abs(b - y)) <= self.CERCA for _, a, b in rastro):
+                self.lejos[n] = self.lejos.get(n, 0) + 1
+                quedan.append(u)
+            elif self.lejos.get(n, 0) >= self.SUYA_DE_VERDAD:
+                quedan.append(u)
+            elif not any(m.unit.name == n and max(abs(m.position.tile_x - x), abs(m.position.tile_y - y)) <= 1 for m in state.allies):
+                vuelven.append(u)
+        state.enemies[:] = quedan
+        state.allies.extend(vuelven)

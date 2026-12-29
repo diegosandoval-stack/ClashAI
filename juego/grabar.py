@@ -14,7 +14,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from juego.adornos import Adornos
+from juego.adornos import Adornos, Dobles
 from juego.marcador import ARCHIVO as MARCADOR
 
 CARPETA = Path(__file__).resolve().parents[1] / "partidas"
@@ -37,7 +37,7 @@ class Grabadora:
         self.espejo = self.sitio = self.foto = None
         self.ultima_foto = self.ultima_duda = -99.0
         self.rota = False
-        self.adornos = Adornos()
+        self.adornos, self.dobles = Adornos(), Dobles()
 
     def run(self, foto, state) -> None:
         self.foto = foto
@@ -61,6 +61,7 @@ class Grabadora:
         if self.adornos is not None:
             try:
                 self.adornos.quitar(state, t0)
+                self.dobles.quitar(state, t0)
             except Exception:
                 self.adornos = None
                 logger.exception("No se pudieron quitar los adornos del campo; el bot sigue jugando")

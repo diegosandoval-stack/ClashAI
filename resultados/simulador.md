@@ -189,6 +189,11 @@ le salen con otro nombre el 18 % de las tropas del rival (como ahora); al otro, 
 En las tres primeras amistosas que mandó el dueño ese día, el bot dio por destruida alguna torre que seguía en pie: la Furia del Leñador tapa
 el número y la barra, y el lector del framework la da por perdida a los 2 s, para siempre. En 8 de 23 partidas anteriores hay una caída igual
 de sospechosa (de golpe, con mucha vida). También leía mal el número: 1538 como 538, 2893 como 40. Arreglado en `juego/torres.py`: en las fotos
-de dos partidas, de 36 a 149 números bien leídos de 158, y ninguna torre en pie dada por caída en cuatro partidas.
+de dos partidas, de 36 a 149 números bien leídos de 158, y en las fotos de cuatro partidas
+solo una torre en pie se da por caída: una foto en plena explosión que la prueba deja congelada 3 s; en la siguiente se levanta.
 
 Apuntar los hechizos con más precisión (`pulso=0.3`), 120 partidas con mazos variados, semilla 5600: **60-60**. No se activa.
+
+`Dobles` (`juego/adornos.py`): una tropa suya vista también como del rival. Repitiendo tres amistosas: en la tercera deja de creer que el rival
+gastó P.E.K.K.A. y Príncipe oscuro; en las otras dos no cambia qué cartas le supone. Falta medirlo con partidas.
+Pendiente que se ve aquí: en cada amistosa le supone al rival 14 cartas distintas o más, y solo puede llevar 8.

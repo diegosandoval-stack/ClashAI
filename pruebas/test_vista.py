@@ -6,7 +6,7 @@ from types import SimpleNamespace as N
 
 from clashroyalebuildabot.game.units import Units
 
-from juego.adornos import Adornos
+from juego.adornos import Adornos, Dobles
 from juego.vista import Vista
 
 
@@ -56,3 +56,25 @@ def test_un_regalo_quieto_deja_de_ser_una_tropa():
         quedan.append([u.unit.name for u in s.allies + s.enemies])
     assert "mega_minion" in quedan[51] and not any("mega_minion" in q for q in quedan[110:])
     assert all("knight" in q and "tombstone" in q for q in quedan)
+
+
+def test_mi_tropa_vista_tambien_como_del_rival_es_la_mia():
+    d = Dobles()
+    s = estado([tropa(Units.BANDIT, 14, 21)], [tropa(Units.BANDIT, 14, 22), tropa(Units.GOLEM, 4, 17)])
+    d.quitar(s, 0.0)
+    assert [u.unit for u in s.enemies] == [Units.GOLEM] and len(s.allies) == 1
+    s = estado([], [tropa(Units.BANDIT, 13, 23)])            # la mía desaparece un instante y solo queda la "suya"
+    d.quitar(s, 0.5)
+    assert not s.enemies and [u.unit for u in s.allies] == [Units.BANDIT]
+    s = estado([], [tropa(Units.BANDIT, 13, 23)])            # ya no hay rastro de la mía: es del rival
+    d.quitar(s, 5.0)
+    assert len(s.enemies) == 1 and not s.allies
+
+
+def test_si_el_rival_tambien_lleva_esa_carta_no_se_la_quita():
+    d = Dobles()
+    for k in range(12):
+        d.quitar(estado([tropa(Units.PEKKA, 5, 5)], [tropa(Units.PEKKA, 5, 28)]), k / 10)
+    s = estado([tropa(Units.PEKKA, 5, 16)], [tropa(Units.PEKKA, 5, 17)])
+    d.quitar(s, 2.0)
+    assert len(s.enemies) == len(s.allies) == 1

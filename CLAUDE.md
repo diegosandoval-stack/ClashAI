@@ -7,7 +7,7 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 
 Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
 El emulador ya está instalado en el PC del dueño y arranca con su Iris Xe (28-12-2026). El 28-12-2026 el bot quedó
-instalado en el PC ("Todo bien"), con Discord y el TCL por USB: `/captura` funciona. Ya juega amistosas reales con el dueño, que las gana, pero cada vez más reñidas.
+instalado en el PC ("Todo bien"), con Discord y el TCL por USB: `/captura` funciona. Ya juega amistosas reales con el dueño: la noche del 28-12-2026, con mazos clásicos, el dueño ganó dos y el bot las dos siguientes.
 **Bloqueo:** Clash Royale (17.456.261206) se cierra al abrirlo en el emulador de Google. Informe del PC del 28-12-2026: a los 0,2 s, antes
 de dibujar nada, el código de protección del juego (`gfsqezd`, en `CoreComponentFactory`) mira datos del sistema y lanza el error `02`. No es
 memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en wesmar/wsa-next, 266), aunque `02` no está documentado.
@@ -145,6 +145,7 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   El motivo sale en `/estado` y en `registro.txt`, que viaja en `/informe`. El framework se apagaba al primer corte ("Emulator closed").
 - `juego/torres.py`: el lector del framework daba por caída la torre que la Furia tapa 2 s (3 de 3 amistosas del 28-12-2026) y leía 1538 como 538.
   Ahora se compara con su foto del principio y el número se lee ampliado, con votos. En el espejo una torre caída no revive.
+- `adornos.Dobles` quita la tropa mía que se ve también como del rival. Pendiente: le supone al rival 14 cartas o más por partida, y son 8.
 - `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
 - `juego/adornos.py` quita lo que lleva 20 s clavado en una casilla: en el campo de Navidad un regalo del río era un Megaesbirro mío el 62 % del
   tiempo. De 125 fondos de SudhishNeel, 11 engañan así al detector.
