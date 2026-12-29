@@ -55,10 +55,10 @@ def _una(t):
     if niveles[2]:                                         # solo ``a`` sabe cuántos niveles le lleva el rival
         bots[0] = sabe(bots[0], niveles[1] - niveles[0])
     pareja = niveles[1::-1] if lado else niveles[:2]
-    r = jugar(comparar._motor, bots[::-1] if lado else bots, mazos, semilla, tuple(pareja))
+    r = jugar(comparar._motor, bots[::-1] if lado else bots, mazos, semilla, tuple(pareja), diario=(diario := []))
     return {"semilla": semilla, "lado": lado, "mazo": mazos[lado], "rival": mazos[1 - lado], "segundos": r.segundos,
             "gana": -1 if r.ganador < 0 else int(r.ganador == lado), "coronas": [r.coronas[lado], r.coronas[1 - lado]],
-            "jugadas": [r.jugadas[lado], r.jugadas[1 - lado]], "rechazadas": r.rechazadas[lado]}
+            "jugadas": [r.jugadas[lado], r.jugadas[1 - lado]], "rechazadas": r.rechazadas[lado], "diario": diario}
 
 
 def resumen(filas) -> str:

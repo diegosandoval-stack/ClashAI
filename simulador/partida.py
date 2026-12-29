@@ -145,8 +145,9 @@ class Resultado:
     rechazadas: tuple[int, int]
 
 
-def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None) -> Resultado:
-    """``politicas``: dos funciones ``crear(mazo, reloj)`` que devuelven algo con ``choose(state)``."""
+def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None, diario=None) -> Resultado:
+    """``politicas``: dos funciones ``crear(mazo, reloj)`` que devuelven algo con ``choose(state)``. ``diario``: una lista donde apuntar
+    cada carta que sale, (tick, lado, carta, x, y) en milésimas de casilla."""
     random.seed(semilla)                                  # las reglas del framework desempatan al azar
     motor.empezar(mazos, semilla, nivel)
     s = motor.foto()
@@ -193,8 +194,11 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None)
             ordenes.append(orden)
             de.append(orden[0])
         cola = [q for q in cola if q[0] > s["tick"]]
-        for yo, r in zip(de, motor.b.step(ordenes, MIRADA)):
+        manos = [p["hand"] for p in s["players"]]
+        for yo, o, r in zip(de, ordenes, motor.b.step(ordenes, MIRADA)):
             if r[1] == 0:
+                if diario is not None and (c := motor.carta_de.get(manos[yo][o[1]])):
+                    diario.append((s["tick"], yo, c.name, o[2] * 1000 // CASILLA, o[3] * 1000 // CASILLA))
                 bien[yo] += 1
             else:
                 mal[yo] += 1

@@ -70,12 +70,13 @@ def azar(mazo, reloj):
 
 def _sin_reglas(resto):
     partes = [p for p in resto.split(",") if p]
-    return ",".join(p for p in partes if not p.startswith("sin_")), [p for p in partes if p.startswith("sin_")]
+    return ",".join(p for p in partes if not p.startswith(("sin_", "con_"))), [p for p in partes if p.startswith(("sin_", "con_"))]
 
 
 def _apaga(p, reglas):
-    """El mismo bot sin alguna de nuestras reglas, para medir si ayudan: ``sin_suelo``, ``sin_remate``, ``sin_prorroga``."""
-    nueva = p._nueva_partida
+    """El mismo bot sin alguna de nuestras reglas, para medir si ayudan: ``sin_suelo``, ``sin_remate``, ``sin_prorroga``. Y
+    ``con_paciencia``, lo que solo hace en el PC."""
+    nueva, elige = p._nueva_partida, p.choose
 
     def _nueva_partida():
         nueva()
@@ -87,6 +88,16 @@ def _apaga(p, reglas):
         p.prorroga = False
     p._nueva_partida = _nueva_partida
     p._nueva_partida()
+    if "con_paciencia" in reglas:                          # como en el PC (juego/motor.py): deja elegida la próxima carta antes de tirarla
+        p.paciente = True
+
+        def choose(state):
+            jugada = elige(state)
+            if jugada is None and (h := p.proxima(state)) is not None and state.cards[h + 1] is not None:
+                if p.sujeta is None or p.sujeta[0] != F.carta_id(state.cards[h + 1].name):
+                    p.sujetar(state.cards[h + 1].name)
+            return jugada
+        p.choose = choose
     return p
 
 
