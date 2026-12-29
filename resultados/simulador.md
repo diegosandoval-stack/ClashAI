@@ -39,6 +39,14 @@ Con el fallo corregido, y probando a decidir con la partida adelantada (`futuro`
 
 Ninguna diferencia es segura por separado; las tres van a favor. Queda `consejo` con `futuro=-1`.
 
+**Medida final**, con partidas sin usar (semillas 620000) y en las mismas condiciones de celular:
+
+| Prueba | Resultado |
+| --- | --- |
+| Consejo contra CR-Kata pensando, mazos variados | 61-19, 76 % [66-84] |
+| Consejo contra Ss-babaaini, mazos variados | 71-49, 59 % [50-68] |
+| Consejo contra CR-Kata pensando, cartas iniciales los dos | 37-3, 92 % [80-97] |
+
 ## Arreglos del espejo (noche del 28-12-2026)
 
 El cerebro sabía jugar; el puente le contaba mal la partida. Mismas 80 partidas de Hog 2.6 contra Ariete (semillas 400000), rival fase 2:
