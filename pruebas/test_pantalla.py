@@ -58,3 +58,27 @@ def test_lee_su_mano_aunque_le_hayan_dado_otro_mazo():
     assert [c.name for c in s.cards] == ["arrows", "fireball", "giant", "musketeer", "archers"] and s.ready == [0, 1, 2, 3]
     assert {c.name for c in sabidas[-1]} == {"fireball", "giant", "musketeer", "archers"}
     assert "giant" in {u.name for u in r.unit_tracker.ally_units} and "hog_rider" not in {u.name for u in r.unit_tracker.ally_units}
+
+
+def test_un_reloj_que_no_se_lee_no_acaba_la_partida_si_sigue_la_barra_de_elixir():
+    """29-12-2026: con el reloj rojo de la prórroga creía que había acabado y dormía un segundo, hasta 11 veces en una prórroga."""
+    from clashroyalebuildabot.constants.screenshot import ELIXIR_BOX
+    r, hora = StateReader([getattr(Cards, c.upper()) for c in MAZO]), [0.0]
+    medidas = adaptar_medidas(r, lambda: hora[0])
+    foto = np.asarray(Image.open(Path(__file__).parent / "fotos" / "tcl_entrenamiento.jpg").convert("RGB")).copy()
+    x0, y0, x1, y1 = medidas.reloj["sin_franja"]
+    tapada = foto.copy()
+    tapada[max(0, y0 - 5):y1 + 18, x0:x1] = 90
+    sin_barra = tapada.copy()
+    sin_barra[ELIXIR_BOX[1] - 5:, :] = (30, 80, 40)
+    try:
+        assert not r.screen_detector.in_battle(tapada)     # no se sabía que hubiera partida
+        assert r.run(foto).timer.time_left == 166
+        hora[0] = 2.5
+        s = r.run(tapada)
+        assert s.screen == ScreenName.IN_GAME and s.timer.time_left == 164 and s.elixir == 10 and medidas.forma == "sin_franja"
+        assert not r.screen_detector.in_battle(sin_barra)  # al acabar de verdad, la barra se va
+        hora[0] = 9.0
+        assert not r.screen_detector.in_battle(tapada)
+    finally:
+        medidas.poner("normal")

@@ -194,3 +194,29 @@ def test_sabidas_las_ocho_una_carta_mal_leida_no_borra_el_mazo():
     assert durante(2.0, "wall_breakers", "royal_ghost", "cannon", "goblin_gang") == [None, "royal_ghost", "cannon", "goblin_gang"]
     assert avisos[-1] == antes and durante(0.3, "goblin_barrel", "royal_ghost", "cannon", "goblin_gang")[0] == "goblin_barrel"
     assert durante(5.0, "wall_breakers", "royal_ghost", "cannon", "goblin_gang")[0] == "wall_breakers"      # si no se va, el mazo es otro
+
+
+def test_el_brillo_de_la_evolucion_no_le_quita_la_carta_de_la_mano():
+    """29-12-2026: el Megacaballero parpadeaba y se leía como Príncipe oscuro; el bot acabó dos partidas sin poder tirarlo."""
+    m, huellas, hora = mano_libre([]), M.art_embeddings(), [0.0]
+    m.reloj = lambda: hora[0]
+    a = huellas["mega_knight_ev1"]
+    otra = np.random.default_rng(0).normal(size=len(a))
+    otra -= a * (otra @ a)
+    huellas = {**huellas, "brillo": 0.36 * a + (1 - 0.36 ** 2) ** 0.5 * otra / np.linalg.norm(otra)}      # a 0,64 de su dibujo
+    m.embed = lambda fotos: np.stack([huellas[f] for f in m.cartas[-len(fotos):]])
+    m.conocidas = [getattr(Cards, n.upper()) for n in ("mega_knight", "zap", "fireball", "sparky", "tesla", "knight", "bats", "miner")]
+
+    def lee(carta, segundos=0.1):
+        hora[0] += segundos
+        return mira(m, "zap", carta, "fireball", "sparky", "tesla")[0][1]
+    assert lee("brillo") is None                           # sin haberla visto ahí, no se adivina
+    ajena = huellas["dark_prince"]
+    ajena = ajena - a * (ajena @ a)
+    mezcla = 0.55 * a + 0.45 * ajena / np.linalg.norm(ajena) + 0.7 * otra / np.linalg.norm(otra)
+    huellas["principe"] = mezcla / np.linalg.norm(mezcla)      # entra ya brillando: se parece más al Príncipe
+    d = 1 - huellas["principe"] @ huellas["dark_prince"]
+    assert M.CLARA < d < 1 - 0.55 and lee("principe") == "mega_knight" and lee("dark_prince") is None and lee("blank") is None
+    assert lee("mega_knight_ev1") == "mega_knight" and lee("brillo") == "mega_knight" and lee("brillo", 5.0) == "mega_knight"
+    assert lee("blank") is None and lee("brillo") is None      # se tiró: ya no es ella
+    assert lee("mega_knight_ev1") == "mega_knight" and lee("knight") == "knight" and lee("brillo") is None

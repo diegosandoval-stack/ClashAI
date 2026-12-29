@@ -155,6 +155,7 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - **Encender el bot entero antes de subir** (`pruebas/test_encender.py`): el 28-12-2026 subí `motor.py` sin una línea y `/jugar` fallaba siempre.
 - Si se corta la imagen del celular, `BotSinRepetir._reconectar` reabre solo el lector (cambiar `wm size` recargaría el juego) hasta 2 minutos.
   El motivo sale en `/estado` y en `registro.txt`, que viaja en `/informe`. El framework se apagaba al primer corte ("Emulator closed").
+- **Prórroga:** el reloj rojo no siempre se lee con seguridad y el framework creía acabada la partida (hasta el 41 % del tiempo a ciegas, 29-12-2026). `SIGUE` en `juego/pantalla.py`.
 - `juego/torres.py`: el lector del framework daba por caída la torre que la Furia tapa 2 s (3 de 3 amistosas del 28-12-2026) y leía 1538 como 538.
   Ahora se compara con su foto del principio y el número se lee ampliado, con votos. En el espejo una torre caída no revive.
 - La prórroga empieza leyéndose "2:00" sin el "+": hasta el 28-12-2026 el bot creía que era otra partida, lo olvidaba todo y Mastermind fallaba en
