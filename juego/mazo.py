@@ -31,6 +31,14 @@ VECES = 2             # miradas seguidas en el mismo hueco hasta creerse una car
 # Y empezada la partida, segundos. Al entrar en la mano, una carta se mueve y parece otra hasta 0,7 s: el 28-12-2026 leyó un Gólem de hielo
 # que no llevaba, llenó con él las ocho cartas y no volvió a tirar las Arqueras, con un hueco bloqueado toda la partida.
 SEGUNDOS = 1.0
+# La carta de héroe, y la evolución cuando ya toca, se dibujan más grandes y más altas: con el recorte normal no se reconocían (29-12-2026, el
+# Megacaballero estuvo 40 s sin leerse). Se mira también este otro recorte: cuánto se agranda y cuántos píxeles sube.
+GRANDE, ARRIBA = 1.16, 4
+# Sabidas las ocho, lo que no se parece del todo a ninguna solo puede ser una de las mías que no esté en otro hueco.
+DUDOSA, VENTAJA_DUDOSA = 0.58, 0.06
+# Sabidas las ocho, segundos que tiene que seguir ahí una carta ajena para creer que el mazo es otro: el 29-12-2026 leyó durante segundo y medio unos
+# Rompemuros que no llevaba, olvidó las ocho y jugó el último minuto con huecos sin leer.
+FIRME = 4.0
 SUBE = 10             # píxeles que se levanta en la foto la carta elegida: sin contarlo, no la reconocía (TCL, 29-12-2026)
 
 
@@ -46,6 +54,7 @@ class ManoLibre(CardDetector):
             self.duenos = [sitio[d["names"][i].rsplit("_", 1)[0]] for i in valen]
         self.al_saber, self.reloj = al_saber, reloj
         self.conocidas: list = []
+        self.foto = None
         self.elegida = None                                # el hueco que se dejó elegido sin tirar la carta
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
 
@@ -63,12 +72,17 @@ class ManoLibre(CardDetector):
     def _match_costs(self, crops):
         """Lo que no se parece a ninguna carta (una animación, el dedo) se lee como hueco vacío, no como la menos distinta."""
         fotos = self.embed(crops)
+        grandes = self._grandes()
         dibujos = 1 - fotos @ self.art_vectors.T           # el último es el hueco vacío
         costes = np.full((len(crops), len(self.cards)), np.inf)
         np.minimum.at(costes.T, self.art_owners, dibujos[:, :-1].T)
         costes[:, self._deck_size:] = dibujos[:, -1:]
         cartas, vacio = costes[:, :self._deck_size], costes[:, self._deck_size:]
         heroes = 1 - fotos @ self.extra.T
+        if grandes is not None:
+            de_grande = 1 - grandes @ self.art_vectors[:-1].T
+            np.minimum.at(cartas[1:].T, self.art_owners, de_grande.T)
+            heroes[1:] = np.minimum(heroes[1:], 1 - grandes @ self.extra.T)
         if len(self.conocidas) == 8:                       # la siguiente se ve pequeña: solo puede ser una de mis ocho
             mias = np.array([c in self.conocidas for c in self.cards[:self._deck_size]])
             cartas[0, ~mias] = 9.0
@@ -85,9 +99,37 @@ class ManoLibre(CardDetector):
                 vale[hueco] = False
                 vale[hueco, self.duenos[k]] = True
                 cartas[hueco, self.duenos[k]] = min(d[k], PARECIDO)
+        self._dudosas(cartas, heroes, vacio, vale)
         cartas[~vale] = 9.0
         vacio[:] = np.minimum(vacio, SIGUIENTE + self.MEMORY_BONUS)
         return costes
+
+    def _grandes(self):
+        if self.foto is None:
+            return None
+        trozos = []
+        for x0, y0, x1, y1 in CARD_BOXES[1:]:
+            dx, dy = (x1 - x0) * (GRANDE - 1) / 2, (y1 - y0) * (GRANDE - 1) / 2
+            trozos.append(self.foto[round(y0 - ARRIBA - dy):round(y1 - ARRIBA + dy), round(x0 - dx):round(x1 + dx)])
+        return self.embed(trozos)
+
+    def _dudosas(self, cartas, heroes, vacio, vale):
+        if len(self.conocidas) != 8:
+            return
+        mias = [i for i, c in enumerate(self.cards[:self._deck_size]) if c in self.conocidas]
+        d = cartas[:, mias].copy()
+        for j, i in enumerate(mias):
+            suyos = np.array(self.duenos) == i
+            if suyos.any():
+                d[:, j] = np.minimum(d[:, j], heroes[:, suyos].min(1))
+        for hueco in range(1, self.HAND_SIZE):
+            if vale[hueco].any():
+                continue
+            libres = [j for j, i in enumerate(mias) if not vale[:, i].any()]
+            orden = sorted(libres, key=lambda j: d[hueco, j])
+            if len(orden) > 1 and d[hueco, orden[0]] <= min(DUDOSA, vacio[hueco, 0]) and d[hueco, orden[1]] - d[hueco, orden[0]] >= VENTAJA_DUDOSA:
+                vale[hueco, mias[orden[0]]] = True
+                cartas[hueco, mias[orden[0]]] = PARECIDO
 
     def _bajada(self, image):
         """La foto con la carta elegida puesta en su sitio, si de verdad está levantada."""
@@ -101,7 +143,8 @@ class ManoLibre(CardDetector):
         return image
 
     def run(self, image):
-        cartas, listas = super().run(image if self.elegida is None else self._bajada(image))
+        self.foto = image if self.elegida is None else self._bajada(image)
+        cartas, listas = super().run(self.foto)
         nuevas, ahora = [], self.reloj()
         espera = SEGUNDOS if len(self.conocidas) >= self.HAND_SIZE - 1 else 0      # las cuatro primeras están quietas
         for i, c in enumerate(cartas):
@@ -113,9 +156,14 @@ class ManoLibre(CardDetector):
                 else:
                     cartas[i] = None                       # aún no es segura: no se juega
         if nuevas:
-            if len(self.conocidas) + len(nuevas) > 8:      # otra partida con otro mazo, y no se vio el final de la anterior
-                nuevas = [c for c in cartas if c is not None]
-                self._saber([])
+            if len(self.conocidas) + len(nuevas) > 8:
+                firme = any(c in nuevas and ahora - desde >= FIRME for c, _, desde in self.seguidas[1:])
+                if len(nuevas) > 1 or firme or len(self.conocidas) < 8:      # otro mazo, y no se vio el final de la partida anterior
+                    nuevas = [c for c in cartas if c is not None]
+                    self._saber([])
+                else:                                      # una sola, un momento, es una mala lectura
+                    cartas = [c if c in self.conocidas else None for c in cartas]
+                    nuevas = []
             self._saber(self.conocidas + nuevas)
         return cartas, [i for i in listas if cartas[i + 1] is not None]
 

@@ -36,6 +36,8 @@ VOTOS = 2
 VALE = 0.7            # segundos que vale un repaso
 CUERPO = {"left_enemy_princess": (70, 146, 112, 173), "right_enemy_princess": (256, 146, 299, 173),
           "left_ally_princess": (73, 384, 113, 409), "right_ally_princess": (259, 384, 299, 409)}
+ALTO_RIVAL = range(-28, 16, 2)                        # cuánto puede moverse el número de sus torres según el castillo; en 21 partidas, de -17 a 3
+FALLA = 6             # repasos seguidos sin leer nada para volver a buscarlo
 REY = "enemy_king"
 ALTURAS = range(0, 44, 2)                             # dónde puede empezar su recuadro; en 18 partidas, entre 2 y 41
 TAMANOS = (1, 1), (1.1, 1.1), (1.2, 1)                # ampliaciones (ancho, alto) que se turnan: 1134 y 1231 solo salen con alguna
@@ -67,6 +69,13 @@ def votar(lecturas):
     return float(max((n, v) for v, n in c.items() if len(str(v)) == largo)[1])
 
 
+def vivos(foto):
+    """Colores más vivos: separa el número, azulado o rosado, de los adornos blancos de algunas torres (3052 se leía 305)."""
+    h = cv2.cvtColor(np.ascontiguousarray(foto[..., :3]), cv2.COLOR_RGB2HSV)
+    h[..., 1] = np.minimum(h[..., 1].astype(np.uint16) * 2, 255)
+    return cv2.cvtColor(h, cv2.COLOR_HSV2RGB)
+
+
 class Votante:
     """Ocupa el sitio del lector de cifras: recibe los mismos recortes y repasa con votos los que no dicen lo de antes.
     Repasa una torre por mirada, la que lleve más tiempo sin repasar; mientras, las otras dicen lo del último repaso."""
@@ -78,13 +87,14 @@ class Votante:
 
     def olvidar_rey(self):
         self.altura, self.rey_visto, self.turno = None, -1.0, 0
+        self.sube, self.nada = None, 0                     # dónde está el número de las torres del rival, igual en las dos
 
     def read(self, recortes):
         lecturas = list(self.modelo.read(recortes))
         dudas = [i for i, (n, antes) in enumerate(self.torres) if n in CUERPO and (lecturas[i] is None or lecturas[i] != antes)]
         if dudas:
             i = min(dudas, key=lambda i: self.repaso.get(self.torres[i][0], (-1.0, None))[0])
-            self.repaso[self.torres[i][0]] = self.ahora, self._votada(H.TOWER_BOXES[self.torres[i][0]])
+            self.repaso[self.torres[i][0]] = self.ahora, self._votada(H.TOWER_BOXES[self.torres[i][0]], "enemy" in self.torres[i][0])
         for i, (n, _) in enumerate(self.torres):
             if n == REY:
                 lecturas[i] = None                         # el rey rival lo lee ``rey``
@@ -110,18 +120,31 @@ class Votante:
             self.altura = round(np.median([y for y, que in zip(alturas, lee) if que == v]))
         return v
 
-    def _votada(self, caja):
+    def _votada(self, caja, rival=False):
+        if rival and self.sube is None:
+            sitios = [(x, y) for x in (-2, 2) for y in ALTO_RIVAL]
+            lee = self.modelo.read([self._ampliado(caja, x, y, AMPLIA[0]) for x, y in sitios])
+            v = votar(lee)
+            if v is None or v < 100:                       # el nivel tiene dos cifras
+                return None
+            self.sube, self.nada = round(np.median([y for (_, y), que in zip(sitios, lee) if que == v])), 0
+            return v
         for escala in AMPLIA:
-            v = votar(self.modelo.read([self._ampliado(caja, x, y, escala) for x, y in POSICIONES]))
+            v = votar(self.modelo.read([self._ampliado(caja, x, y + (self.sube if rival else 0), escala) for x, y in POSICIONES]))
             if v is not None:
+                self.nada = 0 if rival else self.nada
                 return v
+        if rival:
+            self.nada += 1
+            if self.nada >= FALLA:
+                self.sube = None
         return None
 
     def _ampliado(self, caja, x, y, escala, alto=None):
         a, b, c, d = caja
         an, al = c - a, d - b
         z = crop(self.imagen, (a + x, b + y, a + x + round(an / escala), b + y + round(al / (alto or escala))))
-        return cv2.resize(z, (an, al), interpolation=cv2.INTER_CUBIC)
+        return vivos(cv2.resize(z, (an, al), interpolation=cv2.INTER_CUBIC))
 
 
 def parecido(a, b) -> float:

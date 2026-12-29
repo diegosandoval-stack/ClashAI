@@ -132,3 +132,28 @@ def test_la_vida_del_rey_llega_a_las_torres_y_se_olvida_en_la_siguiente(ojos):
     t._model.altura = 7
     t.reset()
     assert t._model.altura is None and mirar(foto, 1).enemy_king.hp == entera
+
+
+def test_la_vida_de_sus_torres_se_busca_a_la_altura_que_este():
+    """29-12-2026: con otro castillo el número sale hasta 17 píxeles más arriba, y el bot jugó una partida sin saber su vida."""
+    from juego.torres import CUERPO, POSICIONES, Votante, H
+    suyas = [n for n in CUERPO if "enemy" in n]
+    x, y = H.TOWER_BOXES[suyas[0]][:2]
+    for sube in (-16, 0, 10):
+        foto = np.zeros((652, 368, 3), np.uint8)
+        foto[y + 12 + sube:y + 18 + sube, x - 5:x + 79] = (255, 0, 0)
+        v = Votante(CifrasDeMentira(2703.0))
+        v.imagen = foto
+        assert v._votada(H.TOWER_BOXES[suyas[0]], True) == 2703 and v.sube is not None
+        n = v.modelo.recortes
+        assert v._votada(H.TOWER_BOXES[suyas[0]], True) == 2703
+        assert v.modelo.recortes - n == len(POSICIONES)                 # ya no busca: repasa donde estaba
+        v.olvidar_rey()
+        assert v.sube is None
+
+
+def test_los_colores_vivos_no_mueven_el_blanco():
+    from juego.torres import vivos
+    foto = np.array([[[255, 255, 255], [0, 0, 0], [150, 190, 230]]], np.uint8)
+    r = vivos(foto)[0]
+    assert (r[0] == 255).all() and (r[1] == 0).all() and int(r[2].max()) - int(r[2].min()) > 140

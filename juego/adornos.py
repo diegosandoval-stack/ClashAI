@@ -46,24 +46,25 @@ class Dobles:
     ella (tercera amistosa del 28-12-2026: Bandida y Príncipe oscuro). Si al rival no se le ha visto esa carta lejos de la mía, es la mía."""
 
     CERCA, RATO, SUYA_DE_VERDAD = 2, 1.5, 10               # casillas, segundos y miradas
+    EDIFICIO = 8.0                                         # segundos: los edificios no se mueven (29-12-2026: su Ballesta y su Tesla, vistas como del rival)
 
     def __init__(self):
         self.mias, self.lejos = {}, {}
 
     def quitar(self, state, ahora: float):
         for u in state.allies:
-            if u.unit.category == UnitCategory.TROOP:
+            if u.unit.category in (UnitCategory.TROOP, UnitCategory.BUILDING):
                 self.mias.setdefault(u.unit.name, deque()).append((ahora, u.position.tile_x, u.position.tile_y))
         quedan, vuelven = [], []
         for u in state.enemies:
             n, x, y = u.unit.name, u.position.tile_x, u.position.tile_y
-            rastro = self.mias.get(n, ())
-            while rastro and ahora - rastro[0][0] > self.RATO:
+            rastro, edificio = self.mias.get(n, ()), u.unit.category == UnitCategory.BUILDING
+            while rastro and ahora - rastro[0][0] > (self.EDIFICIO if edificio else self.RATO):
                 rastro.popleft()
             if not any(max(abs(a - x), abs(b - y)) <= self.CERCA for _, a, b in rastro):
                 self.lejos[n] = self.lejos.get(n, 0) + 1
                 quedan.append(u)
-            elif self.lejos.get(n, 0) >= self.SUYA_DE_VERDAD:
+            elif self.lejos.get(n, 0) >= self.SUYA_DE_VERDAD and not edificio:      # dos edificios no caben en el mismo sitio
                 quedan.append(u)
             elif not any(m.unit.name == n and max(abs(m.position.tile_x - x), abs(m.position.tile_y - y)) <= 1 for m in state.allies):
                 vuelven.append(u)

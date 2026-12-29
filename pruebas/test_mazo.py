@@ -14,7 +14,7 @@ def mano_libre(avisos):
     m = M.ManoLibre(avisos.append, lambda: float(next(hora)))
     m._is_coloured = lambda foto: True
     huellas = M.art_embeddings()
-    m.embed = lambda fotos: np.stack([huellas.get(f, np.zeros(len(huellas["knight"]))) for f in m.cartas])
+    m.embed = lambda fotos: np.stack([huellas.get(f, np.zeros(len(huellas["knight"]))) for f in m.cartas[-len(fotos):]])      # cinco huecos, o los cuatro de la mano en grande
     return m
 
 
@@ -40,7 +40,7 @@ def test_lee_los_heroes_que_el_framework_no_conoce(monkeypatch):
         heroes = {n: v for n, v in zip(d["names"].tolist(), d["vectors"]) if n.endswith("_hero") or n == "giant_ev1"}
     huellas = M.art_embeddings()
     monkeypatch.setattr(M, "art_embeddings", lambda: {**huellas, **heroes})
-    m.embed = lambda fotos: np.stack([{**huellas, **heroes}[f] for f in m.cartas])
+    m.embed = lambda fotos: np.stack([{**huellas, **heroes}[f] for f in m.cartas[-len(fotos):]])
     for nombre in heroes:
         m.reset()
         for _ in range(2):
@@ -145,3 +145,52 @@ def test_reconoce_la_carta_elegida_aunque_este_levantada():
     assert lee(None) == [None, "goblin_gang", "sparky", "tesla"]
     assert lee(0) == ["fireball", "goblin_gang", "sparky", "tesla"]
     assert lee(2) == [None, "goblin_gang", "sparky", "tesla"]          # si no llegó a levantarse, se lee donde está
+
+
+def test_lee_las_cartas_que_se_dibujan_mas_grandes():
+    """29-12-2026: los héroes y las evoluciones listas para salir no se leían con el recorte de una carta normal."""
+    m, huellas = mano_libre([]), M.art_embeddings()
+    grandes, normales = ["mega_knight_ev1", "fireball", "sparky", "tesla"], ["zap", "nada", "fireball", "sparky", "tesla"]
+    m.embed = lambda fotos: np.stack([huellas.get(f, np.zeros(len(huellas["knight"]))) for f in (grandes if len(fotos) == 4 else normales)])
+    for _ in range(2):
+        leidas, listas = m.run(np.zeros((652, 368, 3), np.uint8))
+    assert [c.name for c in leidas] == ["zap", "mega_knight", "fireball", "sparky", "tesla"] and listas == [0, 1, 2, 3]
+
+
+def test_la_carta_dudosa_solo_puede_ser_una_de_las_mias_que_falten():
+    """El Megacaballero evolucionado en gris se parece a medias a su dibujo: con las ocho sabidas basta, y así no se queda 40 s sin poder tirarlo."""
+    m, huellas = mano_libre([]), M.art_embeddings()
+    a = huellas["mega_knight_ev1"]
+    otra = np.random.default_rng(0).normal(size=len(a))
+    otra -= a * (otra @ a)
+    rara = 0.5 * a + 0.75 ** 0.5 * otra / np.linalg.norm(otra)      # a 0,5 de su dibujo
+    huellas = {**huellas, "rara": rara}
+    m.embed = lambda fotos: np.stack([huellas[f] for f in m.cartas[-len(fotos):]])
+    mano = ["zap", "rara", "fireball", "sparky", "tesla"]
+    assert mira(m, *mano)[0][1] is None                    # sin saber el mazo no se adivina
+    mazo = ["mega_knight", "zap", "fireball", "sparky", "tesla", "knight", "bats", "miner"]
+    m.conocidas = [getattr(Cards, n.upper()) for n in mazo]
+    assert mira(m, *mano)[0][1] == "mega_knight"
+    m.reset()
+    m.conocidas = [getattr(Cards, n.upper()) for n in mazo]
+    assert mira(m, "zap", "rara", "mega_knight", "sparky", "tesla")[0][1] is None      # ya está en otro hueco
+
+
+def test_sabidas_las_ocho_una_carta_mal_leida_no_borra_el_mazo():
+    """29-12-2026: unos Rompemuros leídos segundo y medio le hicieron olvidar las ocho cartas a un minuto del final."""
+    avisos, hora = [], [0.0]
+    m = mano_libre(avisos)
+    m.reloj = lambda: hora[0]
+
+    def durante(segundos, *mano):
+        for _ in range(round(segundos * 10)):
+            hora[0] += 0.1
+            leidas, _ = mira(m, "blank", *mano)
+        return leidas[1:]
+    durante(0.3, "royal_hogs", "the_log", "skeleton_barrel", "dart_goblin")
+    durante(1.5, "goblin_barrel", "royal_ghost", "cannon", "goblin_gang")
+    assert len(avisos[-1]) == 8
+    antes = avisos[-1]
+    assert durante(2.0, "wall_breakers", "royal_ghost", "cannon", "goblin_gang") == [None, "royal_ghost", "cannon", "goblin_gang"]
+    assert avisos[-1] == antes and durante(0.3, "goblin_barrel", "royal_ghost", "cannon", "goblin_gang")[0] == "goblin_barrel"
+    assert durante(5.0, "wall_breakers", "royal_ghost", "cannon", "goblin_gang")[0] == "wall_breakers"      # si no se va, el mazo es otro

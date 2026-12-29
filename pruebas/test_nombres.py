@@ -29,10 +29,11 @@ def test_solo_cambia_el_nombre(detector, nombres):
 
 
 def test_cree_al_detector_en_las_que_no_ha_aprendido(detector, nombres):
-    i = [u.name for u in detector.units].index("phoenix_large")
-    p = np.zeros((1, 110, 2), np.float32)
-    p[0, i, 1] = 0.8
-    assert nombres.nombrar(p, np.random.default_rng(1).normal(size=(1, 192)).astype(np.float32))[0, :, 1].argmax() == i
+    for tropa, clara in (("phoenix_large", 0.8), ("boss_bandit", 0.45), ("goblinstein_doctor", 0.45)):
+        i = [u.name for u in detector.units].index(tropa)
+        p = np.zeros((1, 110, 2), np.float32)
+        p[0, i, 1] = clara
+        assert nombres.nombrar(p, np.random.default_rng(1).normal(size=(1, 192)).astype(np.float32))[0, :, 1].argmax() == i
 
 
 def test_si_cambia_la_lista_de_tropas_avisa(detector):

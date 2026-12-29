@@ -17,6 +17,10 @@ DUDA = 0.04                                                # por debajo no hay t
 # De estas casi no hubo ejemplos al entrenar: si el detector las ve claras, se le cree.
 RARAS = ("giant_snowball", "phoenix_large", "phoenix_small", "royal_guardian", "boss_bandit", "goblinstein_doctor",
          "spirit_empress_mounted", "bomb")
+CREE = 0.5
+# A estas dos las acierta también con menos: a la Jefa Bandida la ve entre 0,45 y 0,6, y al cambiarle el nombre el bot la tomó por un Caballero, un Gólem
+# o un Puerco (29-12-2026). Con el Fénix no: en 270 fotos, por debajo de 0,5 se equivocaba.
+CREE_ANTES = {"boss_bandit": 0.4, "goblinstein_doctor": 0.4}
 
 
 def logit(p):
@@ -34,6 +38,7 @@ class Nombres:
         if tropas != z["tropas"].tolist():
             raise ValueError("el detector ha cambiado su lista de tropas: hay que volver a entrenar los nombres")
         self.raras = np.isin(tropas, RARAS)
+        self.cree = np.array([CREE_ANTES.get(n, CREE) for n in tropas])
         self.k = float(z["k"])
         # También con OpenVINO: las cuentas de numpy se pelean con él por el procesador y tardaban cuatro veces más que la red.
         w1, b1, w2, b2 = (z[n].astype(np.float32) for n in ("w1", "b1", "w2", "b2"))
@@ -59,7 +64,7 @@ class Nombres:
         q = np.exp(z - z.max(1, keepdims=True))
         nuevo = p.max(1, keepdims=True) * q[:, :, None]
         antes = p.max(2)
-        igual = self.raras[antes.argmax(1)] & (antes.max(1) > 0.5)
+        igual = self.raras[antes.argmax(1)] & (antes.max(1) > self.cree[antes.argmax(1)])
         nuevo[igual] = p[igual]
         return nuevo
 

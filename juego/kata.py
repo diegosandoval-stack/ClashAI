@@ -30,6 +30,7 @@ from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
 from juego.remate import Remate
+from juego.suelo_hechizos import Suelo
 from juego.politica import CON_COPIAS, CRIAS, FAMILIA, MEMORIA_OCULTA, MITAD, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -289,6 +290,17 @@ def abrir(cerebro, mazo, piensa=0, **ajustes):
     return PoliticaKata(mazo, piensa=piensa, **ajustes)
 
 
+ACABA = 180.0         # segundos del tiempo normal
+
+
+def empatadas(vidas):
+    """Vidas en el orden de ``Torres.leer``. Si a uno le faltan más torres que al otro, alguna se ha leído mal: la caída de más se da por no leída (-1)."""
+    suyas, mias = [i for i in (0, 1) if vidas[i] == 0], [i for i in (2, 3) if vidas[i] == 0]
+    if len(suyas) == len(mias):
+        return vidas
+    return [-1.0 if i in max(suyas, mias, key=len) else v for i, v in enumerate(vidas)]
+
+
 class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
@@ -327,6 +339,7 @@ class PoliticaKata(PoliticaCerebro):
         self.torres = T.Torres()
         self.espejo = None
         self.remate = Remate()
+        self.suelo = Suelo()
         self.seguras = set()                               # mis cartas que ya han pasado por la mano
         self.vistos = 0
         self.ultimo_tick = -99
@@ -360,8 +373,13 @@ class PoliticaKata(PoliticaCerebro):
             if sum(c > 0 for c in cartas[1:]) < 3:         # sin saber qué cartas me han tocado no se empieza
                 return None
             self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina == 1)
-        e = self.espejo
+        self.suelo.mira(state.enemies, t)
         vidas = self.torres.leer(state.towers)
+        if t > ACABA + 1:                                  # se sigue jugando: es la prórroga, y a ella se llega empatados
+            vidas = empatadas(vidas)
+            if not self.espejo.vive:
+                self._reabre(tick)
+        e = self.espejo
         self.montada = {mia for mia, us in ((True, state.allies), (False, state.enemies)) for u in us if u.unit.name == MONTADA}
         e.avanza_hasta(tick, *((e.filas(state.allies, state.enemies), vidas) if self.salva else ()))
         self._ver_rival(state, t)
@@ -400,8 +418,19 @@ class PoliticaKata(PoliticaCerebro):
         i, vale = cartas[1:].index(carta), np.zeros(576, bool)
         if i in state.ready:
             for x, y in tiles_for(state.cards[i + 1], state):
-                vale[y * F.W + x] = True
+                vale[y * F.W + x] = self.suelo.sirve(state.cards[i + 1].name, x, y)
         return i, vale
+
+    def _reabre(self, tick):
+        """El espejo dio la partida por acabada y no lo estaba: uno nuevo, ya en la prórroga. El 29-12-2026 la torre cayó en el último segundo, no dio
+        tiempo a leerlo, y el bot jugó toda la prórroga a ciegas. Se pierde lo que se sabía de las cartas del rival."""
+        self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina == 1)
+        self.espejo.avanza_hasta(max(tick - 1, round(ACABA * TICKS_S) + 5), np.zeros((0, 4), np.int32), [1.0] * 6)
+        seguras, self.seguras = self.seguras, set()
+        self._mis_cartas([0, *seguras])
+        self.repite = self.midiendo = None
+        self.huerfanas, self.vivas, self.metida = {}, {}, {}
+        self.fallos["reabierta"] = self.fallos.get("reabierta", 0) + 1
 
     def _elegir(self, state, cartas, tick) -> Play | None:
         e = self.espejo

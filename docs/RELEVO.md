@@ -56,6 +56,14 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    dejar la copia sin superficie (`setDisplaySurface(copia, null)`), ponerla al recibir `f`, esperar la primera imagen y volver a quitarla. Ojo: no puede
    llegar la imagen vieja, y si nada cambia en pantalla no hay redibujado (plazo y `NO_NEW_IMAGE`). Probar en el Android 13 de la nube que cada foto es
    nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
+0b. **Optimizar el bot para el mazo del dueño (predeterminado desde el 29-12-2026, 2:35):** `mega_knight`, `royal_hogs` (evolución), `minipekka`, `mother_witch`,
+   `zappies`, `fireball`, `barbarian_barrel`, `skeletons`. (a) Con `evaluacion/variado.py`, `consejo` con ese mazo contra `consejo` con mazos variados, viendo
+   como en el celular: cuánto gana y contra qué tipos pierde. (b) Con ese mazo, probar `peso` (cuánto manda cada cerebro), `calma` y `pulso`: quedarse solo con lo
+   que gane fuera del margen, con semillas nuevas. (c) Si algún cambio de una carta lo mejora claramente, proponérselo: el mazo lo decide él.
+   Quiere "un mazo de verdad", no el inicial: comparar de paso con Barril (56-8) y Mortero (44-20), que solo están medidos con CR-Kata.
+0c. **Otro detector para comparar:** `sacha9214/clash-ai` (MIT, `models/yolo/clashai_yolo11s.pt`, 18,6 MB, aprendió con vídeos de celular). Medir nombres
+   contra el nuestro en fotos reales; abrir los pesos en modo seguro. Su autor tarda unos 350 ms por mirada en procesador: tal cual es lento para el PC.
+   También su idea de votar el nombre de cada tropa durante toda su vida: aquí la misma tropa pasó por 7 nombres en 10 s.
 1. *(En la nube desde el 29-12-2026, 6:10 UTC: midiendo la prueba barata, `con_niveles` en `juego/babaaini.py`, con
    `evaluacion.variado --niveles 11 14 --sabe` y 14 11. Está apagada, `saca = 0`: el bot del PC juega igual que antes. No tocar esos archivos.
    Con 3 niveles menos se pierden 240 de 240, se sepa o no: subir las cartas vale más que esto. Repitiéndolo con 1 nivel.)*
@@ -105,6 +113,14 @@ la partida (1 y 2). Para entrenar de verdad hace falta una GPU gratis de Kaggle,
 Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente libre es 630000.
 
 ## Hallazgos del PC
+- **Partidas de las 2:07 a las 2:27 del 29-12-2026: por qué empezó a perder.** (1) Con Hog 2.6 fue por detrás en 4 de 4; con el inicial iba por delante en casi
+  todas. (2) **Mis mediciones lo frenaron**: de unas 8 miradas por segundo a 2-4 desde las 2:14; al pararlas volvió a 0,11 s entre miradas. Prioridad baja no basta:
+  con partida, nada. (3) **Prórroga a ciegas** (2:16): la torre cayó en el último segundo sin leerse, el espejo dio la partida por perdida y las reglas simples
+  jugaron la prórroga entera (`ciego` 104). Arreglado: `empatadas` y `_reabre` en `juego/kata.py`. (4) **Jefa Bandida** (2:21): el detector la veía y
+  `nombres.py` le cambiaba el nombre (Caballero, Gólem, Puerco...); quitó dos torres. Arreglado: a ella y al Goblinstein se les cree desde 0,4 (`CREE_ANTES`). (5) **Tronco a Dragones
+  esqueleto**: `juego/suelo_hechizos.py` ya no deja tirar Tronco ni Terremoto donde nada pisa el suelo. (6) **Vida de las torres**: 3052 se leía 305 con las torres
+  moradas, y la del rival no se leía con algunos castillos. Arreglado en `juego/torres.py` (`vivos`, `ALTO_RIVAL`). (7) **Mazo olvidado** (2:29, mazo de Barril de duendes, perdió 0-1):
+  a 1:06 leyó un momento unos Rompemuros que no llevaba y borró las ocho cartas sabidas. Arreglado: `FIRME` en `juego/mazo.py`. Nada de esto se ha visto aún jugando.
 
 (Aquí apunta el Claude del PC lo que ve en cada partida: fecha, momento, qué pasó y qué sospecha. Lo más nuevo, arriba.)
 
@@ -112,7 +128,11 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
   era Mastermind creyendo que empezaba otra partida: al mirar adelante, pasado el final el reloj retrocede. **Corregido** en `juego/mastermind.py` y reproducido con
   las grabaciones (4 y 5 errores antes, 0 ahora). No cambiaba el resultado. A la 1:44 la Bola de fuego remató una torre que el Gigante ya acababa: ahora los
   hechizos de 4 o más esperan 2,5 s. Siguen sobrando segundos con Bola de fuego y Flechas en la mano (107-149 por partida): encargo 4.
-- El dueño va a jugar con héroes y evoluciones: mirar si la mano y las tropas se leen bien (`sin leer`, `None` en la mano). El bot no usa la habilidad de los héroes.
+- 2026-12-29 2:03, primera partida con héroes y evoluciones (iba 1-0 a falta de 1 s; el final no se vio). Leyó las ocho cartas, pero el Megacaballero con la
+  evolución lista estuvo 40 s sin leerse: el juego lo dibuja más grande y con otro dibujo. **Corregido** en `juego/mazo.py` (recorte grande, y con las ocho sabidas la
+  dudosa solo puede ser una de las que faltan). En las fotos de 14 partidas: 635 lecturas iguales, 29 cartas que antes no se leían y ninguna cambiada; 27 de esas 29
+  miradas a ojo y bien. Cuesta 7 ms por mirada. Si el juego se corta y vuelve a entrar (1:31 a 1:12 de esa partida), el bot olvida el mazo y lo aprende de nuevo.
+  El bot no usa la habilidad de los héroes (sale un botón a la derecha, encima de la mano): pendiente.
 - 2026-12-29 1:08, amistosa perdida en la prórroga con la torre izquierda del dueño a 12: el Veneno era la carta siguiente y tenía hasta 9 de elixir. **Corregido**
   en `juego/remate.py`: cuenta el Veneno (8 veces 20 a nivel 11, visto en el celular) y, si rematar gana la partida (rey, o cualquier torre en la prórroga), tira la
   tropa más barata para sacar el hechizo y guarda el elixir para él. La carta siguiente se deduce del orden cuando la foto no se reconoce (172 bien, 35 mal,

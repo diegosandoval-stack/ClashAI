@@ -1,4 +1,5 @@
 """El tablero espejo y el bot con el cerebro de CR-Kata. Se salta si no están su carpeta o la biblioteca compilada."""
+import numpy as np
 import pytest
 
 K = pytest.importorskip("juego.kata")
@@ -513,3 +514,26 @@ def test_juega_con_un_mazo_que_no_es_el_que_creia():
     p = hechas[0]
     assert r.jugadas[0] >= 10 and r.rechazadas[0] == 0 and p.ultimo_error is None and "mazo" not in p.fallos
     assert {F.NOMBRES[c - 1] for c in p.seguras} <= set(verdad) and len(p.seguras) >= 6
+
+
+def test_a_la_prorroga_se_llega_empatados():
+    assert K.empatadas([0, .9, .1, .8, 1, 1]) == [-1.0, .9, .1, .8, 1, 1]        # una caída de más: mal leída
+    for bien in ([0, .9, .1, 0, 1, 1], [.5, .9, .1, .8, 1, 1]):
+        assert K.empatadas(bien) == bien
+
+
+def test_si_el_espejo_se_acaba_antes_de_tiempo_se_reabre_en_la_prorroga(tablas):
+    """29-12-2026: mi torre cayó en el último segundo sin que diera tiempo a leerlo; el espejo se apagó y se jugó la prórroga a ciegas."""
+    p = K.PoliticaKata(HOG, reloj=lambda: 0)
+    p.espejo = K.Espejo(tablas, p.mazo)
+    p._mis_cartas([0, *p.mazo[:5]])
+    nada, vidas = np.zeros((0, 4), np.int32), [0, .9, .1, .8, 1, 1]
+    p.espejo.avanza_hasta(3500, nada, vidas)
+    p.espejo.torres(vidas)
+    p.espejo.avanza_hasta(3610, nada, vidas)
+    assert not p.espejo.vive
+    p._reabre(3630)
+    assert p.espejo.vive and p.espejo.tick == 3629 and p.seguras == set(p.mazo[:5]) and p.fallos["reabierta"] == 1
+    p.espejo.torres([0, .9, .1, 0, 1, 1])
+    p.espejo.avanza_hasta(3900, nada, [0, .9, .1, 0, 1, 1])
+    assert p.espejo.vive

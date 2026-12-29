@@ -78,3 +78,15 @@ def test_si_el_rival_tambien_lleva_esa_carta_no_se_la_quita():
     s = estado([tropa(Units.PEKKA, 5, 16)], [tropa(Units.PEKKA, 5, 17)])
     d.quitar(s, 2.0)
     assert len(s.enemies) == len(s.allies) == 1
+
+
+def test_mi_edificio_visto_como_del_rival_sigue_siendo_mio():
+    """29-12-2026: la Ballesta y la Tesla del bot, tapadas 3 s por una explosión, volvieron como del rival."""
+    d = Dobles()
+    d.quitar(estado([tropa(Units.TESLA, 9, 10)]), 0.0)
+    s = estado([], [tropa(Units.TESLA, 9, 11)])
+    d.quitar(s, 3.0)
+    assert not s.enemies and [u.unit for u in s.allies] == [Units.TESLA]
+    s = estado([], [tropa(Units.TESLA, 9, 21)])              # en otro sitio es la suya
+    d.quitar(s, 3.2)
+    assert len(s.enemies) == 1
