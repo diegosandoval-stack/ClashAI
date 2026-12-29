@@ -103,6 +103,12 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 (Aquí apunta el Claude del PC lo que ve en cada partida: fecha, momento, qué pasó y qué sospecha. Lo más nuevo, arriba.)
 
+- 2026-12-29 1:08, amistosa perdida en la prórroga con la torre izquierda del dueño a 12: el Veneno era la carta siguiente y tenía hasta 9 de elixir. **Corregido**
+  en `juego/remate.py`: cuenta el Veneno (8 veces 20 a nivel 11, visto en el celular) y, si rematar gana la partida (rey, o cualquier torre en la prórroga), tira la
+  tropa más barata para sacar el hechizo y guarda el elixir para él. La carta siguiente se deduce del orden cuando la foto no se reconoce (172 bien, 35 mal,
+  51 sin saber, en 20 partidas). También: la otra torre estuvo 44 s a 32 y gastó la Descarga en defender; ahora un hechizo de 3 o menos remata aunque ataquen.
+  Repetido sobre la grabación, esa torre caía a 2:05 y sacaba el Veneno con 6 s de margen. En esa partida la regla de antes remató una torre a 1:27: primera
+  vez vista en el celular. Falta medirlo (encargo 4).
 - 2026-12-29 0:30, 27 s sin tirar nada con 8 de elixir y perdió torre y casi el rey: el reloj del juego y las cartas no se movían (0 % de píxeles) y el agua sí.
   **Se le fue internet al celular**; al volver, el ataque ya estaba encima. A las 23:08 del 28 pasó otra vez, 10,7 s. Desde el celular, el router
   responde en 4 ms e internet entre 32 y 707, con 6 % perdido. El bot no puede hacer nada ahí.
