@@ -58,7 +58,7 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
 0b. *(Medido el 29-12-2026; tablas en `resultados/simulador.md`, "El mazo del dueño". Con su mazo gana 52 de 120 a mazos de liga alta. Ningún ajuste del cerebro
    gana claro: `peso`, `calma`, prisa al defender, ni el tercer voto entrenado con buenos jugadores (86-74 en la confirmación). No se cambió quién decide.
-   Aguantar la carta elegida no se ve que perjudique (41-39). **Con el mismo bot y los mismos rivales, Barril gana 84 de 100 y el suyo 43.** Falta: que el
+   Aguantar la carta elegida no se ve que perjudique (41-39). **Con el mismo bot y los mismos rivales, Barril gana 84 de 100 (79 sin evoluciones ni héroe) y el suyo 43.** Falta: que el
    dueño decida el mazo y diga qué cartas tiene; ver Barril en amistosas reales; el cambio de una sola carta, sin medir.)*
    **Optimizar el bot para el mazo del dueño (predeterminado desde el 29-12-2026, 2:35):** `mega_knight`, `royal_hogs` (evolución), `minipekka`, `mother_witch`,
    `zappies`, `fireball`, `barbarian_barrel`, `skeletons`. (a) Con `evaluacion/variado.py`, `consejo` con ese mazo contra `consejo` con mazos variados, viendo
