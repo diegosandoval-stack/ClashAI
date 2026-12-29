@@ -217,3 +217,43 @@ variados, viendo como en el celular, semillas 5000-5059.
 sí mismo; una persona puede fallar más. Contra desconocidos, lo que hace falta es subir las cartas.
 Con 1 nivel, quien sabe la diferencia gana 121 y pierde 119 sumando las dos tandas (50 % [44-57]): **saber los niveles no ayuda**, al menos contándoselo
 así. Un solo nivel de menos ya deja en un 9 % de victorias. No se corrigió la partida adelantada del espejo (haría falta tocar el C++).
+
+## El mazo del dueño (29-12-2026)
+
+Megacaballero y Cochinos reales evolucionados, Mini P.E.K.K.A, Bruja madre, Zappies, Bola de fuego, Barril de bárbaro y Esqueletos. Viendo como en el
+celular y con las cartas de diciembre (`TEMPORADA` en `simulador/partida.py`): esas 8 no cambiaron; sí 15 de los rivales. RoyaleSim no imita entero el
+gancho del Megacaballero evolucionado.
+
+**Punto de partida:** el mismo `consejo` en los dos lados, este mazo contra mazos de liga alta, semilla 5400: 52-68, **43 % [35-52]**.
+Por tipo de rival (pocas partidas, solo pistas): ballesta y mortero 7-3, cochinos 5-3, montapuercos 7-5, gigantes 16-20, barril y minero 11-15,
+globo y sabueso 4-6, ariete y puente 1-9, otros 1-7.
+
+**Una cosa cada vez**, el `consejo` con el cambio contra el de ahora, este mazo en los dos lados:
+
+| Cambio | Gana | Pierde | Margen |
+| --- | --- | --- | --- |
+| Con las reglas del 29-12 (dónde se puede poner, remate, prórroga) | 40 | 40 | 39-61 % |
+| Aguantar la carta elegida (`con_paciencia`) | 41 | 39 | 40-62 % |
+| Tercer voto de buenos jugadores, `humano=1` | 43 | 37 | 43-64 % |
+| Tercer voto, `humano=0.5` | 37 | 43 | 36-57 % |
+| Defender con más prisa, `prisa=1` (parado a las 57) | 25 | 32 | 32-57 % |
+
+Ninguno sale del margen: no se activa nada. Aguantar la carta no se ve que perjudique.
+
+**Comparado con buenos jugadores** (`entrenamiento/comparar_jugadores.py`; 955 partidas ganadas de IL_Replay, con todo al máximo y 4 cartas o más en común;
+solo promedios):
+
+| | Bot | Buenos jugadores |
+| --- | --- | --- |
+| Responde a una tropa en su lado (mediana) | 2,4 s | 2,4 s |
+| Tarda más de 6 s | 12 % | 11 % |
+| Cartas por minuto | 8,2 | 8,5 |
+| Elixir al tirar | 7,3 | 7,4 |
+| Con el elixir lleno, por partida | 7,9 s | 4,9 s |
+| Guarda la Bola de fuego | 23,5 s | 25,3 s |
+| Guarda los Esqueletos | 16,7 s | 12,2 s |
+
+En el simulador el ritmo ya es el de ellos. Casi ninguno de los comparados lleva este mazo entero.
+
+**Tercer voto** (`juego/humano.py`, red de `entrenamiento/imitar.py --solo-buenos --parecido`, 1,8 h, 6,3 millones de ejemplos): acierta su carta el 60 % de
+las veces, y cae a 2 casillas o menos de la suya el 58 %. La red no está en git.
