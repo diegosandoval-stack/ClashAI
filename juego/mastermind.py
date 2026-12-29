@@ -62,7 +62,7 @@ class PoliticaMastermind(PoliticaBabaaini):
         if not self.empezada:
             self.empezada = True
             mazo = [self.nombres[i] for i in o[20:28]]
-            self.bot.begin(0, 0, Cosa(deck=mazo, slots=o[81:89].tolist(), card_level=self.nivel, rng=self.dado))
+            self.bot.begin(0, 0, Cosa(deck=mazo, slots=o[81:89].tolist(), card_level=int(o[192]), rng=self.dado))
             self.sabido = mazo
             self._torres_del_principio(o)
         elif (mazo := [self.nombres[i] for i in o[20:28]]) != self.sabido:

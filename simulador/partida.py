@@ -71,13 +71,15 @@ class Motor:
             self.parecidas.setdefault(u.category, []).append(u)
         self.torres = self.b.tower_positions()
 
-    def empezar(self, mazos, semilla: int, nivel: int = 11):
+    def empezar(self, mazos, semilla: int, nivel=11):
+        """``nivel``: el de los dos, o una pareja, uno para cada lado."""
+        niveles = [nivel, nivel] if isinstance(nivel, int) else list(nivel)
         separados = [separa(m) for m in mazos]
         ids = [[self.id_de[c] for c in m] for m, _ in separados]
         self.azar.seed(semilla)
         self.caidas = [None, None]
         self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
-                     tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[nivel] * 8] * 2, tower_levels=[nivel] * 2)
+                     tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[n] * 8 for n in niveles], tower_levels=niveles)
 
     def foto(self) -> dict:
         return json.loads(self.b.state_json())
@@ -143,7 +145,7 @@ class Resultado:
     rechazadas: tuple[int, int]
 
 
-def jugar(motor: Motor, politicas, mazos, semilla: int, nivel: int = 11, al_mirar=None) -> Resultado:
+def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None) -> Resultado:
     """``politicas``: dos funciones ``crear(mazo, reloj)`` que devuelven algo con ``choose(state)``."""
     random.seed(semilla)                                  # las reglas del framework desempatan al azar
     motor.empezar(mazos, semilla, nivel)

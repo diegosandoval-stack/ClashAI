@@ -120,3 +120,22 @@ def test_preguntar_la_proxima_carta_no_cambia_como_juega():
     assert con == sin and len(sin) > 8
     assert {0, 1, 2, 3} >= set(dichas) - {None} and sum(h is not None for h in dichas) > 20
     assert iguales and all(iguales) and PoliticaBabaaini.nivel == 16
+
+
+def test_cuenta_los_niveles_que_lleva_el_rival():
+    def partida():
+        o = np.zeros(7024, np.int32)
+        o[36:48], o[48], o[192:200] = 1000, 3, 11
+        filas = o[224:224 + 34 * 3].reshape(-1, 34)
+        filas[:, 2], filas[:, 6], filas[:, 7], filas[:, 11] = (0, 1, 1), (500, 500, -1), (500, 500, 0), (11, 11, -1)
+        return o, filas
+    o, filas = partida()
+    babaaini.con_niveles(o, 11, 3)                          # él, tres niveles más
+    assert filas[:, 11].tolist() == [11, 14, -1] and filas[:, 6].tolist() == [500, 666, -1] and filas[2, 7] == 0
+    assert set(o[36:42]) == {1000} and set(o[42:48]) == {1331} and set(o[192:200]) == {11}
+    o, filas = partida()
+    babaaini.con_niveles(o, 16, 3)                          # no hay nivel 19: se me baja a mí
+    assert filas[:2, 11].tolist() == [13, 16] and filas[1, 6] == 500 and set(o[192:200]) == {13}
+    o, filas = partida()
+    babaaini.con_niveles(o, 11, -3)
+    assert filas[:2, 11].tolist() == [14, 11] and set(o[192:200]) == {14}

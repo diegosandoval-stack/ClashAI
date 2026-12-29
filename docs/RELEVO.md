@@ -52,7 +52,9 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    dejar la copia sin superficie (`setDisplaySurface(copia, null)`), ponerla al recibir `f`, esperar la primera imagen y volver a quitarla. Ojo: no puede
    llegar la imagen vieja, y si nada cambia en pantalla no hay redibujado (plazo y `NO_NEW_IMAGE`). Probar en el Android 13 de la nube que cada foto es
    nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
-1. **Daño y vida según el nivel** (lo pidió el dueño; en sus amistosas todo es 11 y no cambia nada). Hoy `Espejo::inicio` pone
+1. *(En la nube desde el 29-12-2026, 6:10 UTC: midiendo la prueba barata, `con_niveles` en `juego/babaaini.py`, con
+   `evaluacion.variado --niveles 11 14 --sabe` y 14 11. Está apagada, `saca = 0`: el bot del PC juega igual que antes. No tocar esos archivos.)*
+   **Daño y vida según el nivel** (lo pidió el dueño; en sus amistosas todo es 11 y no cambia nada). Hoy `Espejo::inicio` pone
    `card_level = king_level = 11` en los dos lados. En las partidas del 28-12-2026 sus torres eran de nivel 2, sus tropas de 3 a 5 y todo lo
    del rival de 5: el espejo cree que un duelo se empata y lo pierde. Cada nivel son cerca de un 10 % más de vida y de daño. Pasos:
    1. `inicio` recibe cuatro niveles: cartas y torre, míos y suyos. Comprobar que las cartas que se cambian luego (`match_card` en `mi_carta` y
