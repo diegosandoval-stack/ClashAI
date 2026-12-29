@@ -10,7 +10,7 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 - Falta que el dueño reinicie el bot: a las 0:00 del 29-12-2026 seguía encendido el de las 23:07, sin ninguno de estos arreglos. Tras el reinicio, mirar
   las miradas por segundo (antes 8,7 sin trabajos de Claude; 9,5 en las primeras amistosas).
 - Meta del dueño: ganar a cualquiera. Se le ha dicho que nadie puede prometerlo; se avanza midiendo ("Encargos", por orden).
-- Emotes y gestos hechos (abajo): mirar que salgan bien en la próxima amistosa. Pedido suyo por hacer: comparar con buenos jugadores (encargo 3).
+- Emotes y gestos hechos (abajo). Primera amistosa con ellos, 29-12-2026 0:12: tres pausas de 1,7-2 s (emotes) y varias de 0,8-1,1 s al tirar (gestos). Pedido suyo por hacer: comparar con buenos jugadores (encargo 3).
 - **En el PC, nada pesado mientras juega.** Medido el 28-12-2026: 8,7 miradas por segundo sin trabajos de Claude y 6,2 con ellos (pruebas y repeticiones de
   fotos). `pasar.ps1` ya espera a que acabe la partida, y el bot va con prioridad. Lo demás que tarde más de unos segundos, a mano: sin partida.
 
@@ -46,6 +46,12 @@ El bot guarda las últimas 20 partidas. Quién ganó no queda grabado: lo dice e
 
 Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 
+0. **Aliviar el celular (primero: al dueño se le traba y le preocupa que se estropee).** Medido en el TCL en plena partida, 29-12-2026 0:13: juego 154 % de
+   un núcleo, `surfaceflinger` 54, `composer` 41, `JpegServer` 27, sonido 32; carcasa 47 °C, batería 37 °C, sin aviso térmico, 1 GB libre. La pantalla va a
+   90 Hz y `copiarPantalla` (Android 13) copia cada redibujado; el bot pide unas 9 fotos por segundo. En `JpegServer.java`, copiar solo cuando se pide:
+   dejar la copia sin superficie (`setDisplaySurface(copia, null)`), ponerla al recibir `f`, esperar la primera imagen y volver a quitarla. Ojo: no puede
+   llegar la imagen vieja, y si nada cambia en pantalla no hay redibujado (plazo y `NO_NEW_IMAGE`). Probar en el Android 13 de la nube que cada foto es
+   nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
 1. **Daño y vida según el nivel** (lo pidió el dueño; en sus amistosas todo es 11 y no cambia nada). Hoy `Espejo::inicio` pone
    `card_level = king_level = 11` en los dos lados. En las partidas del 28-12-2026 sus torres eran de nivel 2, sus tropas de 3 a 5 y todo lo
    del rival de 5: el espejo cree que un duelo se empata y lo pierde. Cada nivel son cerca de un 10 % más de vida y de daño. Pasos:
@@ -72,7 +78,8 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    Además, **defensa de apertura**: tras la primera carta, detrás del rey, el rival entra por un puente y el bot tiene 8 o 9 de elixir. Tres casos del
    28-12-2026: 23:05 (duendes a 2:45, no defiende hasta 2:41: 490 de vida), 23:11 (mini P.E.K.K.A. a 2:46: 856) y 23:54 (duendes a 2:39 y responde con
    Gigante y mini P.E.K.K.A. en el otro puente, 9 de elixir: 952). ¿Es por creer iguales los niveles, o pasa también a 11 contra 11?
-4. **Hechizos atascados en la mano.** Bola de fuego 151 de 176 s, 154 de 175 y 175 de 175 (23:30: no la tiró nunca); Rayo 150 de 169, Veneno
+4. **Hechizos atascados en la mano.** (Desde el 29-12-2026 `juego/remate.py` ya tira el que remata una torre; falta medirlo en el simulador contra el
+   bot sin esa regla, que no gane menos: se quita con `p.remate.elegir = lambda *a: None`.) En 19 partidas, la Bola de fuego sale una vez cada 122 s en la mano. Bola de fuego 151 de 176 s, 154 de 175 y 175 de 175 (23:30: no la tiró nunca); Rayo 150 de 169, Veneno
    155 de 170. ¿Fallo nuestro o le conviene al cerebro? Compararlo con el simulador y con el encargo 3.
 5. **Ballesta.** La ve al momento y responde en 1-2 s, pero le costó unos 1.200, 1.600 y 900 de vida. Medir contra mazos de Ballesta
    (hay 11 en `mazos_liga.json`).
@@ -92,6 +99,15 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 (Aquí apunta el Claude del PC lo que ve en cada partida: fecha, momento, qué pasó y qué sospecha. Lo más nuevo, arriba.)
 
+- 2026-12-29 0:30, 27 s sin tirar nada con 8 de elixir y perdió torre y casi el rey: el reloj del juego y las cartas no se movían (0 % de píxeles) y el agua sí.
+  **Se le fue internet al celular**; al volver, el ataque ya estaba encima. A las 23:08 del 28 pasó otra vez, 10,7 s. Desde el celular, el router
+  responde en 4 ms e internet entre 32 y 707, con 6 % perdido. El bot no puede hacer nada ahí.
+- 2026-12-29 0:21, rey rival a 76 y Bola de fuego en la mano (quita 90 a nivel 5; el 28 a las 23:43 quitó 91). **Corregido**: `juego/remate.py`. Repetido
+  sobre las grabaciones habría tirado dos torres 31 y 45 s antes y cerrado esa partida. No está probado en el celular.
+- 2026-12-29 0:12, torre morada del dueño caída y el bot la creyó en pie con 57 los últimos 98 s: los escombros tienen el color de la barra. **Corregido** en
+  `juego/torres.py` (`CAIDA`, solo torres rivales); con las fotos de esa partida ahora da 0.
+- 2026-12-29, 26 golpes de más de 600 de vida en 8 s en 19 partidas: en casi todos tenía 0-2 de elixir al entrar el rival. No prueba que esa sea la causa (casi
+  siempre va con poco elixir); comparar con buenos jugadores (encargo 3).
 - 2026-12-28 23:19, "tiró flechas re lejos" (a (0,30), sin nadie, a 0:11). A 2:46 leyó un Gólem de hielo durante la animación de una carta, lo
   contó entre las ocho y desde 2:35 rechazó las Arqueras (`mazo`: 1207): jugó con un hueco bloqueado. Repetida sin esa lectura propone 32 cartas
   y no 16, y ningún hechizo sin rival delante (una sola repetición: indicio, no prueba). **Corregido** en `juego/mazo.py`: una carta nueva tiene
@@ -101,6 +117,10 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
   se calla y sigue con la anterior.
 - Las fotos se guardaban a calidad 70, peores de lo que veía el bot (lo notó el dueño). **Corregido** en `juego/grabar.py`: PNG idéntico, unos 15 MB
   por partida en el PC; `/informe` las sigue mandando ligeras. Lo medido hasta el 28-12-2026 con fotos es, si acaso, pesimista.
+- El dueño dice que las cartas "se traban" por tirarse tan rápido y pide dejarlas elegidas unos 5 s antes. Medido en 17 partidas: 387 cartas, ninguna sin salir
+  ni repetida; se ven salir a los 0,5 s (3 tardaron más de 1,5 s). Lo que se traba es el celular (encargo 0), y los toques no lo cargan. Antes de dejar una carta elegida,
+  mirar si `ManoLibre` la sigue reconociendo levantada.
+- El elixir se lee 1 por error unas 7 veces por partida durante 0,1-0,2 s (4, 5 o 6 leídos como 1). En 387 cartas no causó ninguna repetida: menor.
 - Miradas por segundo: 9,5 a las 22:43 y 8,5 desde las 22:59, antes de que hubiera un Claude en el PC. Esa parte no tiene explicación aún.
 - Las torres perdidas no se explican por quedarse sin elixir: contra desconocidos, 54 ataques, y con 5-10 de elixir pierde tanta vida (251 de media) como
   con 3-4 (296) o 0-2 (192). En amistosas son 14 ataques: muy pocos para decir nada.
@@ -118,12 +138,20 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 - `juego/emotes.py`, y `emotes: true` en `ajustes.yaml`. Buena suerte al empezar, uno suelto cada 40-80 s si hay calma, "Good game!" al final si gana,
   y como mucho una burla por partida. Gesto: toca otra carta 0,1-0,35 s antes de tirar la suya.
-- **Solo en amistosas contra él**: con `/jugar` y las seis torres a nivel 11. No se hace que el bot parezca una persona ante desconocidos: sería
+- A desconocidos, solo buena suerte al empezar y "Good game!" al acabar (lo pidió el 29-12-2026: son saludos). Los demás emotes y los gestos, **solo en amistosas contra él**:
+  con `/jugar` y las seis torres a nivel 11. Pidió también los gestos para todas y se le dijo que no. No se hace que el bot parezca una persona ante desconocidos: sería
   engañarlos y esconder un bot prohibido. Si la cuenta llegara a nivel 11, esa señal ya no bastaría: buscar otra antes.
+- **Mantener la carta** (`Emotes.mantener`, lo pidió el 29-12-2026; solo contra él; sin ver aún en el celular): deja elegida la carta que piensa tirar
+  (`PoliticaConsejo.proxima`: cuál tiraría con el elixir de dentro de 2 s) y cambia si cambia de idea. No retrasa ninguna jugada. En las 90 cartas de 4
+  partidas grabadas, 60 de cada 100 salen ya elegidas, 48 desde 1 s antes y 26 desde 2 s: las demás son respuestas rápidas. Una prueba comprueba que
+  preguntarlo no mueve ni una jugada.
+  Visto en el TCL: tocar otra vez la elegida no la suelta; la carta sube 10 píxeles (`ManoLibre._bajada`), y con una tropa se tiñe de rojo **solo el suelo**
+  del rival, no las tropas. `juego/suelo.py` lo quita antes de leer la foto: de 32 tropas ve 21 con el rojo y 29 limpiándolo (rojo imitado sobre
+  fotos con los colores medidos). Tarda 4 ms por mirada, y 33 ms la primera.
 - Calma: nadie del rival en mi lado ni en el puente, mis torres no peor que las suyas y 3 de elixir o menos.
 - **El panel tapa la mano**: una carta tirada con él abierto mandaría una frase. `mandar` no vuelve hasta verlo cerrado, y si se duda se mira antes de
   tirar. `panel_abierto` acierta en las dos capturas del TCL y no se confunde en 454 fotos de partidas.
-- Repitiendo las amistosas guardadas: 1 o 2 emotes y de 2 a 7 gestos en cada una; en las de desconocidos, ninguno. Falta ver cuánto tarda de verdad
+- Repitiendo las amistosas guardadas: 1 o 2 emotes y de 2 a 7 gestos en cada una. Falta ver cuánto tarda de verdad
   (saldrá como una pausa de 1-2 s en el resumen) y si el emote sale.
 
 ## Montar la nube desde cero

@@ -62,6 +62,22 @@ def test_los_escombros_cuentan_como_caida(ojos):
     assert getattr(mirar(foto, 2), MIA).hp > 1000            # si se la ve en pie, sí
 
 
+def test_los_escombros_con_el_color_de_la_barra_tambien_cuentan(ojos):
+    """Los de las torres moradas del dueño: la torre caída se quedó en 57 de vida el resto de la partida (29-12-2026)."""
+    from juego.torres import CUERPO, H
+    _, foto, mirar = ojos
+    mirar(foto, 1)
+    rota = foto.copy()
+    for a, b, c, d in (CUERPO[SUYA], H.TOWER_BOXES[SUYA]):
+        rota[b - 3:d + 3, a - 3:c + 3] = np.random.default_rng(0).integers(120, 170, (d - b + 6, c - a + 6, 1), np.uint8)
+    a, b, c, d = H.TOWER_BOXES[SUYA]
+    rota[d - 6:d - 2, a:c] = (220, 60, 120)
+    assert H.bar_share(rota[b:d, a:c], True) >= H.BAR_SHARE
+    assert getattr(mirar(rota, 2), SUYA).hp > 1000           # una tropa puede taparla un rato
+    assert getattr(mirar(rota, 3), SUYA).hp == 0
+    assert getattr(mirar(rota, 9), SUYA).hp == 0
+
+
 def test_gana_la_lectura_repetida_con_mas_cifras():
     from juego.torres import votar
     assert votar([538.0] * 10 + [1538.0] * 3 + [None] * 12) == 1538

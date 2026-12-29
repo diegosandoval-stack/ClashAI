@@ -41,7 +41,7 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 - **Todo gratis.** Sin APIs de pago.
 - **No copiar código de vegetableleaf/clashai**: no tiene licencia. ClashRoyaleBuildABot y RoyaleSim sí se pueden usar.
 - **No subir IL_Replay** ni trozos suyos: no indica licencia.
-- **No disfrazar al bot de persona ante desconocidos** (gestos, emotes): eso, solo en amistosas con el dueño.
+- **No disfrazar al bot de persona ante desconocidos** (gestos, emotes): eso, solo en amistosas con el dueño. Con los demás, solo saludos: "buena suerte" al empezar y "Good game!" al acabar.
 - **Una mejora se demuestra con partidas**, no con el acierto al imitar. Dar siempre el margen de error y decir
   qué no se ha probado con el juego real.
 
@@ -159,7 +159,8 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - `adornos.Dobles` quita la tropa mía que se ve también como del rival. Pendiente: le supone al rival 14 cartas o más por partida, y son 8.
 - Una carta que entra en la mano parece otra mientras se mueve (hasta 0,7 s). Basta creérsela una vez para bloquear un hueco toda la partida:
   `SEGUNDOS` en `juego/mazo.py`. Señal: `mazo` alto en `fallos`.
-- `juego/emotes.py`: emotes y gestos, solo con `/jugar` y las seis torres a nivel 11. El panel de emotes tapa la mano: nunca tirar una carta con él abierto.
+- `juego/remate.py`: tira el hechizo que acaba con una torre; los cerebros se lo guardaban (rey rival a 76 con la Bola de fuego en la mano).
+- `juego/emotes.py`: buena suerte al empezar cualquier partida y "Good game!" al acabar; los demás emotes y los gestos, solo con `/jugar` y las seis torres a nivel 11. El panel de emotes tapa la mano: nunca tirar una carta con él abierto.
 - **Niveles:** en `/batalla` cada lado tiene el suyo (28-12-2026: torres 2 contra 5) y el espejo supone 11 y 11. Es el primer encargo de `RELEVO.md`.
 - La vida del rey rival sale a distinta altura según el castillo: `Votante.rey` la busca. Con poca vida, el framework no acepta el número.
 - `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
@@ -200,6 +201,7 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.
 - `input tap` abre un programa por toque: 2,5 s cada uno en el Android 13 lento de la nube. `juego/toques.py` deja uno abierto
   (`juego/lector/Toques.java`) y manda la jugada entera en 0,1-0,6 s. `/estado` dice lo que tarda. Falta verlo en el TCL.
+- `espejo_v4` recuerda dónde estaba cada tropa la última vez que se le preguntó: pedirle otra mirada, o una del futuro, cambia las jugadas siguientes.
 - El detector no ve los hechizos del rival: la copia de la partida cree que conserva ese elixir y esa carta.
 - El bot no vuelve a tocar una carta hasta 2,5 s después si no la ve salir (`ESPERA_TOQUE`): con 1 s, si el celular iba lento, el segundo toque
   tiraba la carta que ya había ocupado ese hueco (19 de cada 100 en el simulador; ahora 0).

@@ -29,6 +29,7 @@ from loguru import logger
 from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
+from juego.remate import Remate
 from juego.politica import CON_COPIAS, CRIAS, FAMILIA, MEMORIA_OCULTA, MITAD, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -325,6 +326,7 @@ class PoliticaKata(PoliticaCerebro):
         self.azar = self.k.semilla(self.semilla, 0)
         self.torres = T.Torres()
         self.espejo = None
+        self.remate = Remate()
         self.seguras = set()                               # mis cartas que ya han pasado por la mano
         self.vistos = 0
         self.ultimo_tick = -99
@@ -384,6 +386,9 @@ class PoliticaKata(PoliticaCerebro):
         if vieja or tick - self.ultimo_tick < self.cada:
             return None
         self.ultimo_tick = tick
+        if r := self.remate.elegir(state, t):
+            hueco, x, y = r                                # el espejo lleva la mano en el mismo orden que la pantalla
+            return self._tirar(cartas[hueco + 1], hueco, y * F.W + x, hueco, state, tick)
         return self._elegir(state, cartas, tick)
 
     def _donde(self, carta, cartas, state):

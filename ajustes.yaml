@@ -20,5 +20,6 @@ piensa: 8
 cerebro: consejo
 # Dibujar la partida en la ventana de PowerShell: el campo, lo que ve el bot y lo que piensa. Con false no dibuja nada.
 vista: true
-# Emotes y tocar a veces otra carta como si la pensara. Solo en amistosas contra ti (/jugar y todas las torres a nivel 11).
+# Desear buena suerte al empezar cada partida. Los demás emotes y tocar a veces otra carta como si la pensara, solo en amistosas contra ti
+# (/jugar y todas las torres a nivel 11).
 emotes: true

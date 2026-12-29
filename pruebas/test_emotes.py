@@ -36,7 +36,8 @@ def juega(e, reloj, segundos, **k):
     salen = []
     for _ in range(int(segundos * 2)):
         s = estado(**k)
-        if e.amistosa(s) and (p := e.emote(s)):
+        amiga = e.amistosa(s)                              # como en el motor
+        if p := e.saluda(s) or (amiga and e.emote(s)):
             salen.append(p)
         reloj.t += 0.5
     return salen
@@ -50,16 +51,33 @@ def e():
     return x
 
 
-def test_con_desconocidos_nunca(e):
-    assert juega(e, e.r, 600, nivel=5) == [] and juega(e, e.r, 600, nivel=5, queda=175, elixir=6) == []
+def test_a_un_desconocido_solo_le_desea_suerte(e):
+    assert juega(e, e.r, 600, nivel=5, queda=173, elixir=6) == [E.SUERTE] and juega(e, e.r, 600, nivel=5) == []
+    e.nueva()
+    assert juega(e, e.r, 5, nivel=5, queda=160, elixir=2, mia=1750.0, suya=2184.0) == [E.SUERTE]      # aunque me saque nivel
+    e.nueva()
+    assert juega(e, e.r, 5, nivel=5, queda=160, elixir=2, enemigos=[12]) == []
     mezcla = estado()
     mezcla.towers.left_enemy_princess.level = 12
     assert not e.amistosa(mezcla)
 
 
-def test_saluda_una_vez_y_no_al_ir_a_tirar_la_primera(e):
-    assert juega(e, e.r, 10, queda=175, elixir=6) == [E.SUERTE]
+def test_se_despide_de_todos_una_vez_si_la_partida_se_acaba(e):
+    def fin(**k):
+        s = estado(nivel=5, queda=5, **k)
+        s.towers.left_enemy_princess.hp = 0.0
+        return s
+    assert e.saluda(estado(nivel=5, queda=5)) is None      # empatados: viene la prórroga
+    assert e.saluda(fin(enemigos=[9])) is None and e.saluda(fin(elixir=8)) is None
+    assert e.saluda(fin()) == E.BUENA and e.saluda(fin()) is None
     e.nueva()
+    assert e.saluda(estado(nivel=5, queda=5, extra=True)) == E.BUENA
+
+
+def test_saluda_una_vez_y_no_al_ir_a_tirar_la_primera(e):
+    assert juega(e, e.r, 10, queda=173, elixir=6) == [E.SUERTE]
+    e.nueva()
+    assert juega(e, e.r, 10, queda=177, elixir=6) == []    # aún se ve la animación
     assert juega(e, e.r, 10, queda=172, elixir=9) == []
     assert juega(e, e.r, 5, queda=165, elixir=2) == [E.SUERTE]            # después de tirarla
 
@@ -86,10 +104,10 @@ def test_alguno_suelto_y_como_mucho_una_burla(e):
 
 
 def test_otra_partida_vuelve_a_saludar_y_la_prorroga_no(e):
-    juega(e, e.r, 10, queda=175, elixir=6)
+    juega(e, e.r, 10, queda=173, elixir=6)
     juega(e, e.r, 5, queda=1)
     assert E.SUERTE not in juega(e, e.r, 5, queda=120, extra=True) and e.saludo
-    assert juega(e, e.r, 10, queda=175, elixir=6) == [E.SUERTE]
+    assert juega(e, e.r, 10, queda=173, elixir=6) == [E.SUERTE]
 
 
 def test_el_gesto_es_con_otra_carta_y_nunca_con_prisa(e):
@@ -139,15 +157,16 @@ def bot(monkeypatch):
     b._stop_event, b.pending_play, b.auto_start, b.play_action_delay = threading.Event(), None, False, 1.0
     b.visualizer = N(foto=foto(False))
     b.jugada = None
-    b.emotes = N(amistosa=lambda s: True, emote=lambda s: E.SUERTE, gesto=lambda s, h: (0, 0.0))
+    b.emotes = N(amistosa=lambda s: True, saluda=lambda s: None, emote=lambda s: E.PULGAR, gesto=lambda s, h: (0, 0.0), mantener=lambda s, proxima, elegida=None: None)
+    b.state_reader = N(card_detector=N(elegida=None))
     monkeypatch.setattr(Bot, "_handle_game_step", lambda self, s: self.jugada and self._make(self.jugada, "carta", s))
     return b
 
 
 def test_el_bot_manda_el_emote_solo_en_amistosas(bot):
     bot._handle_game_step(estado())
-    assert bot.emulator.mandados == [E.SUERTE] and bot.duda_panel == 0
-    for cambia in ({"auto_start": True}, {"emotes": None}, {"emotes": N(amistosa=lambda s: False)}):
+    assert bot.emulator.mandados == [E.PULGAR] and bot.duda_panel == 0
+    for cambia in ({"auto_start": True}, {"emotes": None}, {"emotes": N(amistosa=lambda s: False, saluda=lambda s: None)}):
         bot.toques.clear()
         bot.auto_start, bot.emotes = False, bot.emotes
         for k, v in cambia.items():
@@ -156,12 +175,73 @@ def test_el_bot_manda_el_emote_solo_en_amistosas(bot):
         assert bot.toques == []
 
 
+def test_con_batalla_saluda_pero_sin_gestos(bot):
+    from clashroyalebuildabot.bot.plays import Play
+    bot.auto_start, bot.emotes.saluda = True, lambda s: E.SUERTE
+    bot._handle_game_step(estado())
+    assert bot.emulator.mandados == [E.SUERTE]
+    bot.toques.clear()
+    bot.jugada = Play(hand_index=2, tile_x=3, tile_y=10)
+    bot._handle_game_step(estado())
+    assert bot.toques == [[bot._get_card_centre(2), bot._get_tile_centre(3, 10)]]
+
+
 def test_el_gesto_va_antes_y_la_carta_sale_igual(bot):
     from clashroyalebuildabot.bot.plays import Play
     bot.jugada = Play(hand_index=2, tile_x=3, tile_y=10)
     bot._handle_game_step(estado())
     otra, tirada = bot.toques                              # sin emote: espera a que salga la carta
     assert otra == [bot._get_card_centre(0)] and tirada == [bot._get_card_centre(2), bot._get_tile_centre(3, 10)]
+
+
+def test_deja_elegida_la_carta_que_piensa_tirar_y_no_cambia_sin_parar(e):
+    e.saludo = True
+    ideas, preguntas, toques, elegida = iter([None, 1, 1, 2, *[2] * 90]), [], [], None
+    for _ in range(80):                                    # 8 segundos a diez miradas por segundo
+        h = e.mantener(estado(enemigos=[12]), lambda: preguntas.append(e.r.t) or next(ideas), elegida)
+        if h is not None:
+            toques.append((round(e.r.t, 1), h))
+            elegida = h
+        e.r.t += 0.1
+    assert [h for _, h in toques] == [1, 2] and toques[1][0] - toques[0][0] >= E.CAMBIA
+    assert len(preguntas) <= 17                            # pensar cuesta: dos veces por segundo
+
+
+def test_el_saludo_y_los_emotes_van_antes_que_mantener(e):
+    assert e.mantener(estado(queda=172), lambda: 1) is None      # todavía no ha saludado
+    e.saludo = True
+    assert e.mantener(estado(queda=172), lambda: 1) == 1
+    e.r.t, e.toca = 50.0, 40.0
+    assert e.mantener(estado(), lambda: 1) is None and e.mantener(estado(elixir=7), lambda: 1) == 1
+
+
+def test_la_carta_mantenida_no_estorba_a_la_siguiente(bot):
+    from clashroyalebuildabot.bot.plays import Play
+    mano = bot.state_reader.card_detector
+    bot.emotes.emote, bot.emotes.mantener = lambda s: None, lambda s, proxima, elegida=None: None if elegida == 1 else 1
+    bot._handle_game_step(estado())
+    bot._handle_game_step(estado())                        # ya elegida: no la toca otra vez ni manda emotes
+    assert bot.toques == [[bot._get_card_centre(1)]] and mano.elegida == 1
+    bot.jugada = Play(hand_index=2, tile_x=3, tile_y=10)
+    bot._handle_game_step(estado())
+    assert bot.toques[1:] == [[bot._get_card_centre(2), bot._get_tile_centre(3, 10)]] and mano.elegida is None
+
+
+def test_mantener_solo_en_amistosas_y_si_falla_sigue_jugando(bot):
+    bot.emotes = E.Emotes(random.Random(1))
+    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: True
+    bot.policy = N(politica=N(proxima=lambda s: 3))
+    bot.auto_start = True
+    bot._handle_game_step(estado())
+    assert bot.toques == []
+    bot.auto_start = False
+    bot._handle_game_step(estado())
+    assert bot.toques == [[bot._get_card_centre(3)]]
+    bot.toques.clear()
+    bot.state_reader.card_detector.elegida, bot.emotes.piensa = None, 0.0
+    bot.policy.politica.proxima = lambda s: 1 / 0
+    bot._handle_game_step(estado())
+    assert bot.toques == [] and bot.sin_proxima
 
 
 def test_si_el_panel_quedo_abierto_no_tira_nada_hasta_cerrarlo(bot):

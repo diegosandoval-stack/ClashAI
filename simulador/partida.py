@@ -127,7 +127,7 @@ class Motor:
             allies=mias, enemies=suyas, elixir=int(elixir),
             towers=Towers(left_enemy_princess=Tower(hp=vida[el][izq]), right_enemy_princess=Tower(hp=vida[el][der]),
                           left_ally_princess=Tower(hp=vida[yo][izq]), right_ally_princess=Tower(hp=vida[yo][der]),
-                          enemy_king=Tower(hp=vida[el][0]), ally_king=Tower(hp=vida[yo][0])),
+                          enemy_king=Tower(hp=vida[el][0]), ally_king=Tower(hp=vida[yo][0], level=11)),
             timer=Timer(time_left=math.ceil(max(0.0, (300 if s["overtime"] else 180) - t)), overtime=s["overtime"]),
             cards=[sigue, *mano],
             ready=[i for i, c in enumerate(mano) if c is not None and elixir >= c.cost],

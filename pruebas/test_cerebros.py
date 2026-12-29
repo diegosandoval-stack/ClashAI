@@ -82,3 +82,41 @@ def test_solo_apunta_mejor_los_hechizos():
     from juego.consejo import es_hechizo
     assert all(es_hechizo(F.carta_id(c)) for c in ("the_log", "fireball", "arrows", "zap"))
     assert not any(es_hechizo(c) for c in (0, F.carta_id("hog_rider"), F.carta_id("cannon")))
+
+
+@hay_los_dos
+def test_preguntar_la_proxima_carta_no_cambia_como_juega():
+    """Se deja elegida antes de tirarla: preguntarlo no puede mover ni una jugada. La primera versión sí las movía."""
+    from juego.babaaini import PoliticaBabaaini
+    from juego.consejo import al_nivel_de_babaaini
+    dichas, iguales = [], []
+
+    def partida(pregunta):
+        hechas = []
+
+        def nuevo(mazo, reloj):
+            p = crear("consejo:futuro=-1")(mazo, reloj)
+            decide, otro = p.choose, p._mirar_otro
+
+            def choose(s):
+                j = decide(s)
+                if pregunta and j is None:
+                    dichas.append(p.proxima(s))
+                if j:
+                    hechas.append((round(reloj(), 2), j))
+                return j
+
+            def mirar_otro():
+                o, m = otro()
+                mia = al_nivel_de_babaaini(p.ultima[0])
+                mia[54] = o[54]                            # solo cuenta las veces que se mira
+                iguales.append(bool((o == mia).all()))
+                return o, m
+            p.choose, p._mirar_otro = choose, mirar_otro
+            return p
+        jugar(Motor(), [nuevo, crear("azar")], [MAZOS["hog_26"]] * 2, 5)
+        return hechas
+    con, sin = partida(True), partida(False)
+    assert con == sin and len(sin) > 8
+    assert {0, 1, 2, 3} >= set(dichas) - {None} and sum(h is not None for h in dichas) > 20
+    assert iguales and all(iguales) and PoliticaBabaaini.nivel == 16

@@ -126,3 +126,22 @@ def test_la_siguiente_solo_puede_ser_una_de_mis_ocho():
     libre.conocidas = [c for c in todas if c is not duena][:8]
     costes = libre._match_costs(otra)
     assert costes[0, n] == 9.0 and costes[1, n] < 0.1      # en la mano sí: puede ser otra partida con otro mazo
+
+
+def test_reconoce_la_carta_elegida_aunque_este_levantada():
+    """En el TCL sube 10 píxeles, se leía como hueco vacío y el bot no podía tirarla."""
+    m, huellas, cartas = mano_libre([]), M.art_embeddings(), ["zap", "fireball", "goblin_gang", "sparky", "tesla"]
+    def huella(foto):                                      # un recorte de un solo color es su carta; mezclado, ninguna
+        v = np.unique(foto)
+        return huellas[cartas[v[0] - 1]] if len(v) == 1 and v[0] else np.zeros(len(huellas["knight"]))
+    m.embed = lambda fotos: np.stack([huella(f) for f in fotos])
+    foto = np.zeros((652, 368, 3), np.uint8)
+    for i, (x0, y0, x1, y1) in enumerate(M.CARD_BOXES):
+        sube = M.SUBE if i == 1 else 0
+        foto[y0 - sube:y1 - sube, x0:x1] = i + 1
+    def lee(elegida):
+        m.elegida = elegida
+        return [c and c.name for c in [m.run(foto) for _ in range(3)][-1][0]][1:]
+    assert lee(None) == [None, "goblin_gang", "sparky", "tesla"]
+    assert lee(0) == ["fireball", "goblin_gang", "sparky", "tesla"]
+    assert lee(2) == [None, "goblin_gang", "sparky", "tesla"]          # si no llegó a levantarse, se lee donde está

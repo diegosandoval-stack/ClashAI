@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from clashroyalebuildabot.constants.screenshot import CARD_BOXES
 from clashroyalebuildabot.detectors.card_detector import CardDetector, art_embeddings
 from clashroyalebuildabot.game.cards import Cards
 from loguru import logger
@@ -30,6 +31,7 @@ VECES = 2             # miradas seguidas en el mismo hueco hasta creerse una car
 # Y empezada la partida, segundos. Al entrar en la mano, una carta se mueve y parece otra hasta 0,7 s: el 28-12-2026 leyó un Gólem de hielo
 # que no llevaba, llenó con él las ocho cartas y no volvió a tirar las Arqueras, con un hueco bloqueado toda la partida.
 SEGUNDOS = 1.0
+SUBE = 10             # píxeles que se levanta en la foto la carta elegida: sin contarlo, no la reconocía (TCL, 29-12-2026)
 
 
 class ManoLibre(CardDetector):
@@ -44,10 +46,12 @@ class ManoLibre(CardDetector):
             self.duenos = [sitio[d["names"][i].rsplit("_", 1)[0]] for i in valen]
         self.al_saber, self.reloj = al_saber, reloj
         self.conocidas: list = []
+        self.elegida = None                                # el hueco que se dejó elegido sin tirar la carta
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
 
     def reset(self) -> None:
         super().reset()
+        self.elegida = None
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
         self._saber([])
 
@@ -85,8 +89,19 @@ class ManoLibre(CardDetector):
         vacio[:] = np.minimum(vacio, SIGUIENTE + self.MEMORY_BONUS)
         return costes
 
+    def _bajada(self, image):
+        """La foto con la carta elegida puesta en su sitio, si de verdad está levantada."""
+        x0, y0, x1, y1 = CARD_BOXES[self.elegida + 1]
+        quieta, subida = image[y0:y1, x0:x1], image[y0 - SUBE:y1 - SUBE, x0:x1]
+        a, b = (1 - self.embed([quieta, subida]) @ np.concatenate([self.art_vectors[:-1], self.extra]).T).min(1)
+        if a <= b:
+            return image
+        image = image.copy()
+        image[y0:y1, x0:x1] = subida.copy()
+        return image
+
     def run(self, image):
-        cartas, listas = super().run(image)
+        cartas, listas = super().run(image if self.elegida is None else self._bajada(image))
         nuevas, ahora = [], self.reloj()
         espera = SEGUNDOS if len(self.conocidas) >= self.HAND_SIZE - 1 else 0      # las cuatro primeras están quietas
         for i, c in enumerate(cartas):

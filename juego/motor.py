@@ -14,6 +14,7 @@ from juego.grabar import Grabadora
 from juego.kata import PoliticaKata, abrir
 from juego.nombres import poner_nombres
 from juego.pantalla import DICE, adaptar_medidas, usar_lector_propio
+from juego.suelo import quitar_rojo
 from juego.torres import torres_firmes
 from juego.toques import preparar, usar_toques_propios
 from juego.vista import Vista
@@ -54,6 +55,7 @@ def clase_bot():
     class BotSinRepetir(Bot):
         cortes = ()                                        # por qué se cortó la imagen, cada vez
         emotes = None                                      # ``Emotes``, solo si juega contra el dueño
+        sin_proxima = False
         amistosa, duda_panel = False, 0.0                  # ``duda_panel``: hasta cuándo puede seguir abierto el panel de emotes
 
         def step(self, state):
@@ -95,25 +97,47 @@ def clase_bot():
             super()._click_screen(name, state)
 
         def _handle_game_step(self, state):
-            if self.emotes is None or self.auto_start:     # con /batalla los rivales son desconocidos
+            if self.emotes is None:
                 return super()._handle_game_step(state)
             if self.duda_panel > time.monotonic():         # con el panel abierto, tirar una carta mandaría una frase
                 if E.panel_abierto(self.visualizer.foto):
                     E.cerrar(self)
                     return
                 self.duda_panel = min(self.duda_panel, time.monotonic() + 5)
-            self.amistosa = self.emotes.amistosa(state)
+            self.amistosa = self.emotes.amistosa(state) and not self.auto_start      # con /batalla los rivales son desconocidos
             super()._handle_game_step(state)
-            punto = self.emotes.emote(state) if self.amistosa and self.pending_play is None else None
+            mano = self.state_reader.card_detector
+            if self.pending_play is not None:
+                return
+            punto = None                                   # con una carta elegida no se abre el panel
+            if mano.elegida is None:
+                punto = self.emotes.saluda(state) or (self.emotes.emote(state) if self.amistosa else None)
             if punto:
                 self.duda_panel = float("inf")             # si se corta el cable a medias, al volver se mira
                 self.duda_panel = 0.0 if E.mandar(self, punto) else time.monotonic() + 5
+            elif self.amistosa and (hueco := self.emotes.mantener(state, lambda: self._proxima(state), mano.elegida)) is not None:
+                self.emulator.tap_sequence([self._get_card_centre(hueco)])
+                mano.elegida = hueco
+
+        def _proxima(self, state):
+            """Qué carta piensa tirar. Es un adorno: si falla, se deja de preguntar y el bot sigue jugando."""
+            pregunta = getattr(getattr(self.policy, "politica", None), "proxima", None)      # CR-Kata no lo sabe decir
+            if pregunta is None or self.sin_proxima:
+                return None
+            try:
+                return pregunta(state)
+            except Exception:
+                self.sin_proxima = True
+                logger.exception("No se pudo saber la próxima carta: no la dejo elegida")
+                return None
 
         def _make(self, play, card, state):
-            if self.amistosa and self.emotes is not None and (g := self.emotes.gesto(state, play.hand_index)):
+            mano = self.state_reader.card_detector
+            if self.amistosa and self.emotes is not None and getattr(mano, "elegida", None) is None and (g := self.emotes.gesto(state, play.hand_index)):
                 self.emulator.tap_sequence([self._get_card_centre(g[0])])
                 self._stop_event.wait(g[1])
             super()._make(play, card, state)
+            mano.elegida = None
             self.pending_play = Tirada(**vars(self.pending_play))
 
     return BotSinRepetir
@@ -134,7 +158,7 @@ class Motor:
         self.vistas: list[str] = []                        # las cartas ya conocidas de esta partida
         self.serial, self.ganas, self.piensa, self.cerebro = serial, ganas, piensa, cerebro
         self.vista = vista                                 # dibujar la partida en la ventana
-        self.emotes = emotes                               # emotes y gestos en las amistosas contra el dueño
+        self.emotes = emotes                               # buena suerte en todas; emotes y gestos, solo contra el dueño
         self.bot = None
         self.hilo: threading.Thread | None = None
         self.politica: PoliticaKata | None = None
@@ -189,11 +213,12 @@ class Motor:
         self.politica.formas = self.formas
         grabadora = Grabadora(self.politica, self.mazo_puesto, vista=Vista() if self.vista else None)
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
-        self.bot.emotes = E.Emotes() if self.emotes and not buscar_partidas else None
+        self.bot.emotes = E.Emotes() if self.emotes else None
         adaptar_medidas(self.bot.state_reader)
         poner_nombres(self.bot.state_reader)
         torres_firmes(self.bot.state_reader)
         M.leer_mano_libre(self.bot.state_reader, self._sabe)
+        quitar_rojo(self.bot.state_reader)
         preparar(self.bot.emulator)
 
     def apagar(self) -> None:

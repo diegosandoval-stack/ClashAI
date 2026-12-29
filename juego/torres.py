@@ -10,6 +10,9 @@ y gana la lectura con más cifras que se repita. En las fotos de dos amistosas, 
 
 La vida del rey rival sale a distinta altura según el aspecto de su castillo, y con poca vida el framework no acepta el número porque apenas
 queda barra de color: el 28-12-2026 se quedó en 3096 con el rey a 219. Aquí se busca a qué altura está y se lee ahí.
+
+Y al revés: los escombros de algunas torres (las moradas del dueño) tienen el color de la barra, y el framework las creía en pie: el 29-12-2026 una
+torre caída se quedó en 57 de vida los últimos 98 segundos. Sin número y sin parecerse a su foto durante ``CAIDA`` segundos, ha caído.
 """
 from __future__ import annotations
 
@@ -23,6 +26,7 @@ from clashroyalebuildabot.game.towers import UNKNOWN_HP
 from clashroyalebuildabot.utils.image import crop
 
 EN_PIE = 0.5          # parecido con su foto del principio: en 4 amistosas, escombros 0,40 como mucho; entre rayos, 0,55
+CAIDA = 3.0           # segundos sin número y sin parecerse a su foto para darla por caída aunque quede color de barra
 REVIVE = 1.0          # segundos en pie para levantar una torre que se dio por caída
 ENTERA = 1000         # menos que esto no tiene ninguna torre princesa entera
 FALTA_CIFRA = 1.2     # segundos hasta creerse una bajada grande que además pierde una cifra: 1538 leído como 538
@@ -69,6 +73,7 @@ class Votante:
 
     def __init__(self, modelo):
         self.modelo, self.imagen, self.torres, self.ahora, self.repaso = modelo, None, [], 0.0, {}
+        self.leida = {}                                    # torre -> cuándo se leyó su número por última vez
         self.olvidar_rey()
 
     def olvidar_rey(self):
@@ -86,6 +91,7 @@ class Votante:
         for i in dudas:
             cuando, que = self.repaso.get(self.torres[i][0], (-1.0, None))
             lecturas[i] = que if self.ahora - cuando < VALE else None
+        self.leida.update((n, self.ahora) for (n, _), v in zip(self.torres, lecturas) if v is not None)
         return lecturas
 
     def rey(self):
@@ -127,10 +133,10 @@ class TorresFirmes(H.TowerHPReader):
     def reset(self) -> None:
         super().reset()
         self._filters = {n: Filtro() for n in H.TOWER_BOXES}
-        self.fotos, self.vidas, self.otra, self.arriba = {}, {}, {}, {}
+        self.fotos, self.vidas, self.otra, self.arriba, self.sin_verla = {}, {}, {}, {}, {}
         self.filtro_rey = Filtro()
         if isinstance(self._model, Votante):
-            self._model.repaso = {}
+            self._model.repaso, self._model.leida = {}, {}
             self._model.olvidar_rey()
 
     @staticmethod
@@ -173,8 +179,14 @@ class TorresFirmes(H.TowerHPReader):
             if t.hp == UNKNOWN_HP:
                 continue
             self.vidas[n] = t.hp
+            con_numero = ahora - self._model.leida.get(n, ahora) < VALE
+            if si or con_numero or n not in self.fotos or "ally" in n:      # las mías ya se ven caer bien, y tapadas engañarían
+                self.sin_verla.pop(n, None)
+            elif ahora - self.sin_verla.setdefault(n, ahora) >= CAIDA:
+                cambios[n] = dataclasses.replace(t, hp=0)
+                continue
             # La primera foto pudo salir con una tropa delante: si se lee el número y no se parece durante 3 s, se cambia.
-            if si or self._unseen_since[n] is not None:
+            if si or not con_numero or self._unseen_since[n] is not None:      # sin número pueden ser los escombros
                 self.otra.pop(n, None)
             elif n not in self.fotos or ahora - self.otra.setdefault(n, ahora) >= 3:
                 self.fotos[n] = cuerpos[n]
