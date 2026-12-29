@@ -152,8 +152,11 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
   con `/jugar` y las seis torres a nivel 11. Pidió también los gestos para todas y se le dijo que no. No se hace que el bot parezca una persona ante desconocidos: sería
   engañarlos y esconder un bot prohibido. Si la cuenta llegara a nivel 11, esa señal ya no bastaría: buscar otra antes.
 - **Mantener la carta** (`Emotes.mantener`, lo pidió el 29-12-2026; solo contra él; sin ver aún en el celular): deja elegida la carta que piensa tirar
-  (`PoliticaConsejo.proxima`: cuál tiraría con el elixir de dentro de 2 s) y cambia si cambia de idea. No retrasa ninguna jugada. En las 90 cartas de 4
-  partidas grabadas, 60 de cada 100 salen ya elegidas, 48 desde 1 s antes y 26 desde 2 s: las demás son respuestas rápidas. Una prueba comprueba que
+  (`PoliticaConsejo.proxima`: cuál tiraría con el elixir de dentro de 2 s) y cambia si cambia de idea. **Desde el 29-12-2026 la aguanta según la prisa**
+  (lo pidió él; `PoliticaConsejo._espera`): nada con el rival en su lado o 9 de elixir, 0,5-1,5 s con tropas peleando y 2,5-5 s en calma, cada vez distinto.
+  Eso sí retrasa jugadas; los remates con hechizo no esperan. Contra el mismo bot sin espera, 13-11 en el simulador (54 %, entre 35 y 72; solo Ss-babaaini decidiendo, semillas
+  5000-5500): no se ve que pierda fuerza, pero son pocas. De las cartas en calma, 70 de cada 100 llevan 3 s o más elegidas; de todas, 21, porque casi siempre hay prisa.
+  Antes de aguantarla, en las 90 cartas de 4 partidas grabadas, 60 de cada 100 salen ya elegidas, 48 desde 1 s antes y 26 desde 2 s: las demás son respuestas rápidas. Una prueba comprueba que
   preguntarlo no mueve ni una jugada.
   Visto en el TCL: tocar otra vez la elegida no la suelta; la carta sube 10 píxeles (`ManoLibre._bajada`), y con una tropa se tiñe de rojo **solo el suelo**
   del rival, no las tropas. `juego/suelo.py` lo quita antes de leer la foto: de 32 tropas ve 21 con el rojo y 29 limpiándolo (rojo imitado sobre

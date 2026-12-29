@@ -117,7 +117,7 @@ class Emotes:
 
     def mantener(self, s, proxima, elegida=None):
         """El hueco de la carta que piensa tirar, para dejarla elegida desde ya; o ``None``. ``proxima()`` dice cuál es y ``elegida``, la que
-        ya lo está. No retrasa nada: cuando toca tirar se tira igual, sea esa u otra (tocar otra vez la elegida no la suelta)."""
+        ya lo está. Cuánto la aguanta lo dice ``PoliticaConsejo._espera``. Tocar otra vez la elegida no la suelta."""
         ahora, t = self.reloj(), s.timer.time_left
         if ahora < self.piensa:
             return None

@@ -244,6 +244,21 @@ def test_mantener_solo_en_amistosas_y_si_falla_sigue_jugando(bot):
     assert bot.toques == [] and bot.sin_proxima
 
 
+def test_solo_espera_con_la_carta_contra_el_dueno(bot):
+    dichas = []
+    bot.emotes = E.Emotes(random.Random(1))
+    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: True
+    p = N(proxima=lambda s: 2, sujetar=dichas.append, paciente=None)
+    bot.policy, bot.auto_start = N(politica=p), True
+    s = estado()
+    s.cards = [None, *(N(name=n) for n in "abcd")]
+    bot._handle_game_step(s)
+    assert p.paciente is False and dichas == []            # con /batalla
+    bot.auto_start = False
+    bot._handle_game_step(s)
+    assert p.paciente is True and dichas == ["c"]
+
+
 def test_si_el_panel_quedo_abierto_no_tira_nada_hasta_cerrarlo(bot):
     bot.duda_panel, bot.emulator.abierto, bot.jugada = float("inf"), True, "no se debe tirar"
     bot.visualizer.foto = foto(True)
