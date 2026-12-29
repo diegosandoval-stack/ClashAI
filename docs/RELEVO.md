@@ -71,6 +71,8 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    4. Si los niveles se saben con la partida empezada, corregir vida máxima y daño sin perder lo que ya hay en el campo.
    5. Medir con `evaluacion.variado`, los dos jugando 11 contra 14 y luego 14 contra 11: el que sabe los niveles contra el de ahora, 120 partidas o más.
       Y 11 contra 11 tiene que dar exactamente las mismas jugadas que antes.
+   Niveles de las cartas de la cuenta del bot (dichos por el dueño, 29-12-2026): Bola de fuego 5, Caballero 4, Mini P.E.K.K.A 5, Gigante 3, Flechas 3,
+   Arqueras 6, Esqueletos 5, Esbirros 2. Es el mazo que llevó contra desconocidos a las 0:21 y 0:33. Cambian al mejorarlas: preguntar antes de fiarse.
 2. **Que una carta mal leída se pueda deshacer.** En `espejo.cpp`, `mi_carta` marca `segura` para siempre. Si una carta que está en la mano se
    rechaza (`-2`) unas 10 miradas, que ocupe el sitio de la segura que menos se ha visto y no está en la mano. En el PC ya se evita casi siempre
    (`SEGUNDOS` en `juego/mazo.py`); esto es la red de seguridad. Compilar `espejo.dll` una sola vez para 1 y 2.
