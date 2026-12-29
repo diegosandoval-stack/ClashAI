@@ -5,6 +5,10 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 ## Ahora mismo (29-12-2026)
 
+- **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
+  el rival no ve qué carta llevas elegida en tu mano, solo cuándo sale. Se quitó el `self.amistosa and` en `juego/motor.py` (`politica.paciente`
+  y la llamada a `self.emotes.mantener`). Falta verlo en una partida contra desconocidos: antes solo se midió contra el propio bot (encargo de
+  "Mantener la carta" en Hallazgos/Emotes).
 - Hechos en el PC y probados con las partidas guardadas, sin ver aún en el celular: la carta falsa que bloqueaba un hueco, la vida del rey rival y
   las fotos con la calidad que ve el bot.
 - Falta que el dueño reinicie el bot: a las 0:00 del 29-12-2026 seguía encendido el de las 23:07, sin ninguno de estos arreglos. Tras el reinicio, mirar
@@ -104,6 +108,12 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 (Aquí apunta el Claude del PC lo que ve en cada partida: fecha, momento, qué pasó y qué sospecha. Lo más nuevo, arriba.)
 
+- 2026-12-29 1:08, amistosa perdida en la prórroga con la torre izquierda del dueño a 12: el Veneno era la carta siguiente y tenía hasta 9 de elixir. **Corregido**
+  en `juego/remate.py`: cuenta el Veneno (8 veces 20 a nivel 11, visto en el celular) y, si rematar gana la partida (rey, o cualquier torre en la prórroga), tira la
+  tropa más barata para sacar el hechizo y guarda el elixir para él. La carta siguiente se deduce del orden cuando la foto no se reconoce (172 bien, 35 mal,
+  51 sin saber, en 20 partidas). También: la otra torre estuvo 44 s a 32 y gastó la Descarga en defender; ahora un hechizo de 3 o menos remata aunque ataquen.
+  Repetido sobre la grabación, esa torre caía a 2:05 y sacaba el Veneno con 6 s de margen. En esa partida la regla de antes remató una torre a 1:27: primera
+  vez vista en el celular. Falta medirlo (encargo 4).
 - 2026-12-29 0:30, 27 s sin tirar nada con 8 de elixir y perdió torre y casi el rey: el reloj del juego y las cartas no se movían (0 % de píxeles) y el agua sí.
   **Se le fue internet al celular**; al volver, el ataque ya estaba encima. A las 23:08 del 28 pasó otra vez, 10,7 s. Desde el celular, el router
   responde en 4 ms e internet entre 32 y 707, con 6 % perdido. El bot no puede hacer nada ahí.
@@ -141,14 +151,18 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 ## Emotes y gestos (pedido del dueño; hecho en el PC el 28-12-2026, sin ver aún en una amistosa)
 
-- `juego/emotes.py`, y `emotes: true` en `ajustes.yaml`. Buena suerte al empezar, uno suelto cada 40-80 s si hay calma, "Good game!" al final si gana,
-  y como mucho una burla por partida. Gesto: toca otra carta 0,1-0,35 s antes de tirar la suya.
+- `juego/emotes.py`, y `emotes: true` en `ajustes.yaml`. Buena suerte al empezar, uno suelto cada 40-80 s si hay calma, "Good game!" al final si gana.
+  **Desde el 29-12-2026, burla (`RISA`) cada vez que le toca un emote mientras va ganando** (lo pidió el dueño; antes, como mucho una por partida).
+  Gesto: toca otra carta 0,1-0,35 s antes de tirar la suya.
 - A desconocidos, solo buena suerte al empezar y "Good game!" al acabar (lo pidió el 29-12-2026: son saludos). Los demás emotes y los gestos, **solo en amistosas contra él**:
   con `/jugar` y las seis torres a nivel 11. Pidió también los gestos para todas y se le dijo que no. No se hace que el bot parezca una persona ante desconocidos: sería
   engañarlos y esconder un bot prohibido. Si la cuenta llegara a nivel 11, esa señal ya no bastaría: buscar otra antes.
 - **Mantener la carta** (`Emotes.mantener`, lo pidió el 29-12-2026; solo contra él; sin ver aún en el celular): deja elegida la carta que piensa tirar
-  (`PoliticaConsejo.proxima`: cuál tiraría con el elixir de dentro de 2 s) y cambia si cambia de idea. No retrasa ninguna jugada. En las 90 cartas de 4
-  partidas grabadas, 60 de cada 100 salen ya elegidas, 48 desde 1 s antes y 26 desde 2 s: las demás son respuestas rápidas. Una prueba comprueba que
+  (`PoliticaConsejo.proxima`: cuál tiraría con el elixir de dentro de 2 s) y cambia si cambia de idea. **Desde el 29-12-2026 la aguanta según la prisa**
+  (lo pidió él; `PoliticaConsejo._espera`): nada con el rival en su lado o 9 de elixir, 0,5-1,5 s con tropas peleando y 2,5-5 s en calma, cada vez distinto.
+  Eso sí retrasa jugadas; los remates con hechizo no esperan. Contra el mismo bot sin espera, 13-11 en el simulador (54 %, entre 35 y 72; solo Ss-babaaini decidiendo, semillas
+  5000-5500): no se ve que pierda fuerza, pero son pocas. De las cartas en calma, 70 de cada 100 llevan 3 s o más elegidas; de todas, 21, porque casi siempre hay prisa.
+  Antes de aguantarla, en las 90 cartas de 4 partidas grabadas, 60 de cada 100 salen ya elegidas, 48 desde 1 s antes y 26 desde 2 s: las demás son respuestas rápidas. Una prueba comprueba que
   preguntarlo no mueve ni una jugada.
   Visto en el TCL: tocar otra vez la elegida no la suelta; la carta sube 10 píxeles (`ManoLibre._bajada`), y con una tropa se tiñe de rojo **solo el suelo**
   del rival, no las tropas. `juego/suelo.py` lo quita antes de leer la foto: de 32 tropas ve 21 con el rojo y 29 limpiándolo (rojo imitado sobre

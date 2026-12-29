@@ -88,19 +88,19 @@ def test_en_apuros_nada(e):
     assert juega(e, e.r, 600, elixir=7) == []              # podría querer tirar
 
 
-def test_alguno_suelto_y_como_mucho_una_burla(e):
+def test_se_burla_siempre_que_va_ganando(e):
     salen = juega(e, e.r, 600)
     assert 7 <= len(salen) <= 15 and E.RISA not in salen   # empatados no se burla
     e.nueva()
-    burlas = 0
-    for _ in range(40):
-        s = estado()
-        s.towers.left_enemy_princess.hp = 0.0
-        for _ in range(400):
-            if e.amistosa(s) and (p := e.emote(s)):
-                burlas += p == E.RISA
-            e.r.t += 0.5
-    assert burlas == 1
+    s = estado()
+    s.towers.left_enemy_princess.hp = 0.0
+    total, burlas = 0, 0
+    for _ in range(16000):
+        if e.amistosa(s) and (p := e.emote(s)):
+            total += 1
+            burlas += p == E.RISA
+        e.r.t += 0.5
+    assert total >= 5 and burlas == total                  # cada emote que toca, mientras va ganando, es burla
 
 
 def test_otra_partida_vuelve_a_saludar_y_la_prorroga_no(e):
@@ -227,14 +227,11 @@ def test_la_carta_mantenida_no_estorba_a_la_siguiente(bot):
     assert bot.toques[1:] == [[bot._get_card_centre(2), bot._get_tile_centre(3, 10)]] and mano.elegida is None
 
 
-def test_mantener_solo_en_amistosas_y_si_falla_sigue_jugando(bot):
+def test_mantener_funciona_en_toda_partida_y_si_falla_sigue_jugando(bot):
     bot.emotes = E.Emotes(random.Random(1))
-    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: True
+    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: False
     bot.policy = N(politica=N(proxima=lambda s: 3))
-    bot.auto_start = True
-    bot._handle_game_step(estado())
-    assert bot.toques == []
-    bot.auto_start = False
+    bot.auto_start = True                                  # también con /batalla: el rival no ve la carta elegida
     bot._handle_game_step(estado())
     assert bot.toques == [[bot._get_card_centre(3)]]
     bot.toques.clear()
@@ -242,6 +239,23 @@ def test_mantener_solo_en_amistosas_y_si_falla_sigue_jugando(bot):
     bot.policy.politica.proxima = lambda s: 1 / 0
     bot._handle_game_step(estado())
     assert bot.toques == [] and bot.sin_proxima
+
+
+def test_espera_con_la_carta_en_toda_partida(bot):
+    dichas = []
+    bot.emotes = E.Emotes(random.Random(1))
+    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: False
+    p = N(proxima=lambda s: 2, sujetar=dichas.append, paciente=None)
+    bot.policy, bot.auto_start = N(politica=p), True
+    s = estado()
+    s.cards = [None, *(N(name=n) for n in "abcd")]
+    bot._handle_game_step(s)
+    assert p.paciente is True and dichas == ["c"]           # también con /batalla
+    bot.auto_start = False
+    bot.toques.clear()
+    bot.state_reader.card_detector.elegida = None
+    bot._handle_game_step(s)
+    assert p.paciente is True
 
 
 def test_si_el_panel_quedo_abierto_no_tira_nada_hasta_cerrarlo(bot):

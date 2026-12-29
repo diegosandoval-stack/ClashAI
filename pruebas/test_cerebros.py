@@ -139,3 +139,50 @@ def test_cuenta_los_niveles_que_lleva_el_rival():
     o, filas = partida()
     babaaini.con_niveles(o, 11, -3)
     assert filas[:2, 11].tolist() == [14, 11] and set(o[192:200]) == {14}
+
+
+def _campo(elixir=5, rival=(), mias=()):
+    from types import SimpleNamespace as N
+    return N(elixir=elixir, enemies=[N(position=N(tile_y=y)) for y in rival], allies=[N(position=N(tile_y=y)) for y in mias])
+
+
+def _paciente():
+    import random
+
+    from juego.consejo import PoliticaConsejo
+    p = object.__new__(PoliticaConsejo)
+    p.t, p.mias, p.suerte = 0.0, [11, 12, 13, 14], random.Random(1)
+    p.reloj = lambda: p.t
+    p._suelta()
+    return p
+
+
+def test_con_prisa_tira_ya_y_con_calma_aguanta_la_carta():
+    from juego import consejo as C
+    p, vistos = _paciente(), set()
+    for _ in range(50):
+        p._suelta()
+        calma, pelea = p._espera(_campo()), p._espera(_campo(rival=[20]))
+        assert C.CON_CALMA[0] <= calma <= C.CON_CALMA[1] and C.EN_BATALLA[0] <= pelea <= C.EN_BATALLA[1]
+        vistos.add(round(calma, 1))
+    assert len(vistos) > 10                                # no siempre el mismo tiempo
+    assert p._espera(_campo(mias=[20])) <= C.EN_BATALLA[1] < p._espera(_campo(rival=[30]))
+    assert p._espera(_campo(rival=[12])) == p._espera(_campo(elixir=9)) == 0
+
+
+def test_aguanta_solo_la_elegida_y_nunca_se_queda_parado():
+    p = _paciente()
+    p.ver = _campo()
+
+    def puede(t, **k):
+        p.t, m = t, np.ones(2307, np.uint8)
+        p.ver = _campo(**k)
+        p._aguanta(m)
+        return [bool(c.any()) for c in m[1:2305].reshape(4, 576)]
+    p.azar_espera = 1.0                                    # 5 segundos
+    assert puede(0) == [False] * 4
+    p.sujeta = 12, 1.0
+    assert puede(4) == [False] * 4 and puede(4, rival=[10]) == [True] * 4      # en cuanto hay peligro, lo que haga falta
+    assert puede(6.1) == [False, True, False, False]
+    p.sujeta = None
+    assert puede(7.1) == [True] * 4                        # no se pudo elegir ninguna: no espera más

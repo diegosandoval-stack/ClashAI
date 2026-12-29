@@ -4,6 +4,8 @@ Cada uno opina con sus probabilidades y se promedian. Así no hay que elegir cer
 """
 from __future__ import annotations
 
+import random
+
 import numpy as np
 from clashroyalebuildabot.game import game_data
 
@@ -16,6 +18,12 @@ DATOS = game_data.data()["cards"]
 # Con cuántos ticks se pregunta qué carta tiraría, y lo segura que debe estar. En las 90 cartas de 4 partidas (29-12-2026): 60 de cada 100 salen
 # ya elegidas, 48 desde 1 s antes o más y 26 desde 2 s; en 28 estaba elegida otra. Toca la mano 1,6 veces por carta.
 ADELANTE, SEGURA = 40, 0.8
+# En toda partida (``paciente``), cuántos segundos deja la carta elegida antes de tirarla. Depende de la prisa (lo pidió el dueño): con el rival en mi
+# lado o el elixir casi lleno, nada; con tropas peleando, poco; con el campo en calma, más. Cada vez un tiempo distinto.
+CON_CALMA, EN_BATALLA = (2.5, 5.0), (0.5, 1.5)
+LLENO = 9             # elixir con el que ya no espera: se desperdiciaría
+SOBRA = 2.0           # segundos de más hasta dejarle tirar cualquiera, por si cambia de idea o no se pudo elegir ninguna
+DUDOSA, TERCA = 0.5, 0.2      # con calma elige aunque no esté tan seguro, y no suelta la elegida mientras le guste al menos esto
 
 
 def es_hechizo(carta: int) -> bool:
@@ -34,6 +42,9 @@ def al_nivel_de_babaaini(o):
 
 
 class PoliticaConsejo(PoliticaMastermind):
+    paciente, ver = False, None                            # ``paciente``: aguantar la carta elegida, en toda partida
+    suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
+
     def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
         claro en vez de sortear entre las casillas buenas."""
@@ -55,9 +66,50 @@ class PoliticaConsejo(PoliticaMastermind):
         if self.ultima is None or len(state.cards) < 5:
             return None
         mias, p = self._gustos(ADELANTE)
+        if self.paciente and not p.any():                  # aún no le llega el elixir: la que querrá cuando le llegue
+            mias, p = self._gustos(ADELANTE * 3)
         mano = [F.carta_id(c.name) if c else 0 for c in state.cards[1:]]
         h = int(p.argmax())
-        return mano.index(mias[h]) if p[h] >= SEGURA and mias[h] in mano else None
+        if self.sujeta and self.sujeta[0] in mano and self.sujeta[0] in mias and p[mias.index(self.sujeta[0])] >= TERCA:
+            return mano.index(self.sujeta[0])
+        return mano.index(mias[h]) if p[h] >= (DUDOSA if self.paciente else SEGURA) and mias[h] in mano else None
+
+    def sujetar(self, carta: str):
+        """Esa carta se acaba de dejar elegida en la pantalla."""
+        self.sujeta = F.carta_id(carta), self.reloj()
+
+    def _suelta(self):
+        self.sujeta = self.desde = None                    # (carta, cuándo se eligió), y desde cuándo puede pensar la siguiente
+        self.azar_espera = self.suerte.random()
+
+    def _espera(self, s) -> float:
+        """Segundos que debe llevar elegida la carta, según la prisa que haya."""
+        if s.elixir >= LLENO or any(e.position.tile_y <= 17 for e in s.enemies):
+            return 0.0
+        pelean = any(e.position.tile_y <= 24 for e in s.enemies) or any(a.position.tile_y >= 16 for a in s.allies)
+        poco, mucho = EN_BATALLA if pelean else CON_CALMA
+        return poco + (mucho - poco) * self.azar_espera
+
+    def _aguanta(self, m):
+        """Quita de lo que puede tirar las cartas que aún no llevan elegidas lo suficiente. Los cerebros deciden entre las demás o esperar."""
+        ahora = self.reloj()
+        if self.desde is None:
+            self.desde = ahora
+        espera = self._espera(self.ver)
+        if not espera or ahora - self.desde >= espera + SOBRA:
+            return
+        lista = self.sujeta[0] if self.sujeta and ahora - self.sujeta[1] >= espera else 0
+        for h, celdas in enumerate(m[1:2305].reshape(4, 576)):
+            if not lista or self.mias[h] != lista:
+                celdas[:] = 0
+
+    def _elegir(self, state, cartas, tick):
+        self.ver = state
+        return super()._elegir(state, cartas, tick)
+
+    def _tirar(self, *a, **k):
+        self._suelta()
+        return super()._tirar(*a, **k)
 
     def _gustos(self, ticks):
         """Cuánto le gusta cada carta de la mano con el elixir que habrá entonces. Usa la última mirada, sin pedir otra: el espejo recuerda dónde
@@ -86,6 +138,8 @@ class PoliticaConsejo(PoliticaMastermind):
 
     def _accion(self, o, m):
         self.ultima = o.copy(), list(self.mias)
+        if self.paciente:
+            self._aguanta(m)
         accion = self._decide(o, m)
         if accion:                                         # hasta ver salir la carta, esa mirada ya no vale
             self.ultima = None
@@ -94,6 +148,7 @@ class PoliticaConsejo(PoliticaMastermind):
     def _nueva_partida(self):
         super()._nueva_partida()
         self.ultima = None
+        self._suelta()
 
     def _decide(self, o, m):
         self.idea = None

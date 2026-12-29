@@ -389,6 +389,8 @@ class PoliticaKata(PoliticaCerebro):
         if r := self.remate.elegir(state, t):
             hueco, x, y = r                                # el espejo lleva la mano en el mismo orden que la pantalla
             return self._tirar(cartas[hueco + 1], hueco, y * F.W + x, hueco, state, tick)
+        if self.remate.guarda:
+            return None
         return self._elegir(state, cartas, tick)
 
     def _donde(self, carta, cartas, state):
