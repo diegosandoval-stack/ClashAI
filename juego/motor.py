@@ -10,6 +10,7 @@ from loguru import logger
 from juego import mazo as M
 from juego.grabar import Grabadora
 from juego.kata import PoliticaKata, abrir
+from juego.nombres import poner_nombres
 from juego.pantalla import adaptar_medidas, usar_lector_propio
 from juego.toques import preparar, usar_toques_propios
 from simulador.nombres import separa
