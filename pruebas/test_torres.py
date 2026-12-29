@@ -75,3 +75,44 @@ def test_lee_todas_las_torres_de_la_foto(ojos):
     torres = mirar(foto, 1)
     from juego.torres import CUERPO
     assert all(1000 < getattr(torres, n).hp < 6000 for n in CUERPO)
+
+
+class CifrasDeMentira:
+    """Lee ``vida`` si el recorte contiene entera la franja roja, y ``nivel`` si contiene la azul."""
+    def __init__(self, vida, nivel=11.0):
+        self.vida, self.nivel, self.recortes = vida, nivel, 0
+
+    def read(self, recortes):
+        self.recortes += len(recortes)
+        return [self.vida if (r[:, 37] == (255, 0, 0)).all(1).sum() >= 6 else self.nivel if (r[:, 37] == (0, 0, 255)).all(1).any() else None
+                for r in recortes]
+
+
+def test_la_vida_del_rey_rival_se_busca_a_la_altura_que_este():
+    """28-12-2026: el número salía más arriba de lo esperado y el bot creyó que el rey tenía 3096 cuando le quedaban 219."""
+    from juego.torres import REY, Votante, H
+    x = H.TOWER_BOXES[REY][0]
+    for fila in (14, 30, 46):
+        foto = np.zeros((652, 368, 3), np.uint8)
+        v = Votante(CifrasDeMentira(219.0))
+        v.imagen, v.ahora = foto, 1.0
+        foto[fila:fila + 6, x - 5:x + 79] = (0, 0, 255)      # sin barra solo se ve el nivel
+        assert v.rey() is None and v.altura is None
+        foto[fila:fila + 6, x - 5:x + 79] = (255, 0, 0)
+        assert v.rey() is None                             # aún no toca mirar otra vez
+        for _ in range(3):
+            v.ahora += 1
+            assert v.rey() == 219
+        assert v.altura <= fila <= v.altura + 26           # el número cae dentro del recuadro
+
+
+def test_la_vida_del_rey_llega_a_las_torres_y_se_olvida_en_la_siguiente(ojos):
+    t, foto, mirar = ojos
+    entera = mirar(foto, 1).enemy_king.hp
+    t._model.rey = lambda: 219.0
+    assert mirar(foto, 3).enemy_king.hp == 219
+    del t._model.rey
+    assert mirar(foto, 1).enemy_king.hp == 219             # si deja de leerse, se queda con lo último
+    t._model.altura = 7
+    t.reset()
+    assert t._model.altura is None and mirar(foto, 1).enemy_king.hp == entera

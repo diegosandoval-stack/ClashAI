@@ -14,6 +14,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
+VISTAS = Path(__file__).parents[1] / "runs" / "partidas_vistas.json"      # las que ya se avisaron; fuera de git
 TORRES = ("rival izq", "rival der", "bot izq", "bot der", "rival rey", "bot rey")
 
 
@@ -24,6 +25,10 @@ def leer(carpeta: Path) -> list[dict]:
             miradas.append(json.loads(x))
         except ValueError:                                 # la última línea puede quedar a medias si se cerró el bot
             pass
+    # Al empezar la siguiente, el bot apunta aquí su primera mirada: no es de esta partida.
+    for i, (a, b) in enumerate(zip(miradas, miradas[1:])):
+        if 150 < b["queda"] <= 180 and not b["extra"] and a["queda"] <= 180 and segundo(a) > 60:
+            return miradas[:i + 1]
     return miradas
 
 
@@ -94,8 +99,10 @@ def resumen(carpeta, miradas) -> str:
 
 def fotos(carpeta, miradas, salida, cuantas=6) -> int:
     from PIL import Image
+
+    from juego.grabar import fotos_de
     a, b = miradas[0]["t"] - 0.2, miradas[-1]["t"] + 0.2
-    lista = sorted((f for f in carpeta.glob("*.jpg") if a <= float(f.stem) <= b), key=lambda f: float(f.stem))
+    lista = [f for f in fotos_de(carpeta) if a <= float(f.stem) <= b]
     lista = [lista[round(i * (len(lista) - 1) / (cuantas - 1))] for i in range(cuantas)] if len(lista) > cuantas else lista
     if lista:
         imagenes = [Image.open(f) for f in lista]
@@ -108,15 +115,21 @@ def fotos(carpeta, miradas, salida, cuantas=6) -> int:
     return len(lista)
 
 
-def espera(raiz: Path, callada=60.0, cada=5.0) -> Path:
-    """La próxima partida que se juegue, cuando lleve ``callada`` segundos sin apuntar nada: ya terminó."""
+def espera(raiz: Path, callada=60.0, cada=5.0, vistas: Path = VISTAS) -> Path:
+    """La próxima partida sin avisar, cuando lleve ``callada`` segundos sin apuntar nada: ya terminó. Las avisadas quedan escritas, así que
+    lo que se juegue sin nadie vigilando sale en cuanto se vuelve a poner. La primera vez, las que ya hay no cuentan."""
     def horas():
-        return {f.parent: f.stat().st_mtime for f in raiz.glob("*/miradas.jsonl")}
-    antes = horas()
+        return {f.parent.name: f.stat().st_mtime for f in raiz.glob("*/miradas.jsonl")}
+    try:
+        hechas = set(json.loads(vistas.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        hechas = {d for d, hora in horas().items() if time.time() - hora >= callada}
     while True:
         for d, hora in sorted(horas().items()):
-            if hora != antes.get(d) and time.time() - hora >= callada:
-                return d
+            if d not in hechas and time.time() - hora >= callada:
+                vistas.parent.mkdir(parents=True, exist_ok=True)
+                vistas.write_text(json.dumps(sorted({*hechas, d})), encoding="utf-8")
+                return raiz / d
         time.sleep(cada)
 
 

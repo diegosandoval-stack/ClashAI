@@ -7,6 +7,9 @@ parece casi siempre 0,8 o más, aunque esté teñida; los escombros, 0,40 o meno
 
 El número tampoco se leía bien: 1538 salía 538 siempre, y a una torre con 2893 le creía 40. Se amplía un poco, se lee desde 28 posiciones
 y gana la lectura con más cifras que se repita. En las fotos de dos amistosas, números bien leídos: de 36 a 149 de 158.
+
+La vida del rey rival sale a distinta altura según el aspecto de su castillo, y con poca vida el framework no acepta el número porque apenas
+queda barra de color: el 28-12-2026 se quedó en 3096 con el rey a 219. Aquí se busca a qué altura está y se lee ahí.
 """
 from __future__ import annotations
 
@@ -29,6 +32,9 @@ VOTOS = 2
 VALE = 0.7            # segundos que vale un repaso
 CUERPO = {"left_enemy_princess": (70, 146, 112, 173), "right_enemy_princess": (256, 146, 299, 173),
           "left_ally_princess": (73, 384, 113, 409), "right_ally_princess": (259, 384, 299, 409)}
+REY = "enemy_king"
+ALTURAS = range(0, 44, 2)                             # dónde puede empezar su recuadro; en 18 partidas, entre 2 y 41
+TAMANOS = (1, 1), (1.1, 1.1), (1.2, 1)                # ampliaciones (ancho, alto) que se turnan: 1134 y 1231 solo salen con alguna
 CAJA = (0, -11)       # las de arriba se midieron en el celular del dueño, donde el recuadro del número sube 11 píxeles
 
 
@@ -63,6 +69,10 @@ class Votante:
 
     def __init__(self, modelo):
         self.modelo, self.imagen, self.torres, self.ahora, self.repaso = modelo, None, [], 0.0, {}
+        self.olvidar_rey()
+
+    def olvidar_rey(self):
+        self.altura, self.rey_visto, self.turno = None, -1.0, 0
 
     def read(self, recortes):
         lecturas = list(self.modelo.read(recortes))
@@ -70,10 +80,29 @@ class Votante:
         if dudas:
             i = min(dudas, key=lambda i: self.repaso.get(self.torres[i][0], (-1.0, None))[0])
             self.repaso[self.torres[i][0]] = self.ahora, self._votada(H.TOWER_BOXES[self.torres[i][0]])
+        for i, (n, _) in enumerate(self.torres):
+            if n == REY:
+                lecturas[i] = None                         # el rey rival lo lee ``rey``
         for i in dudas:
             cuando, que = self.repaso.get(self.torres[i][0], (-1.0, None))
             lecturas[i] = que if self.ahora - cuando < VALE else None
         return lecturas
+
+    def rey(self):
+        """La vida del rey rival, o ``None`` si no se ve o aún no toca mirarla. Hasta el primer golpe no hay número."""
+        if self.ahora - self.rey_visto < (VALE if self.altura is None else VALE / 2):
+            return None
+        self.rey_visto, self.turno = self.ahora, self.turno + 1
+        x0, _, x1, _ = H.TOWER_BOXES[REY]
+        ancho, alto = TAMANOS[self.turno % len(TAMANOS)]
+        alturas = ALTURAS if self.altura is None else range(self.altura - 8, self.altura + 9)
+        lee = self.modelo.read([self._ampliado((x0, y, x1, y + 32), 0, 0, ancho, alto) for y in alturas])
+        v = votar(lee)
+        if self.altura is None and v is not None:
+            if v < 100:                                    # sin barra solo está el nivel, de dos cifras
+                return None
+            self.altura = round(np.median([y for y, que in zip(alturas, lee) if que == v]))
+        return v
 
     def _votada(self, caja):
         for escala in AMPLIA:
@@ -82,10 +111,10 @@ class Votante:
                 return v
         return None
 
-    def _ampliado(self, caja, x, y, escala):
+    def _ampliado(self, caja, x, y, escala, alto=None):
         a, b, c, d = caja
         an, al = c - a, d - b
-        z = crop(self.imagen, (a + x, b + y, a + x + round(an / escala), b + y + round(al / escala)))
+        z = crop(self.imagen, (a + x, b + y, a + x + round(an / escala), b + y + round(al / (alto or escala))))
         return cv2.resize(z, (an, al), interpolation=cv2.INTER_CUBIC)
 
 
@@ -99,8 +128,10 @@ class TorresFirmes(H.TowerHPReader):
         super().reset()
         self._filters = {n: Filtro() for n in H.TOWER_BOXES}
         self.fotos, self.vidas, self.otra, self.arriba = {}, {}, {}, {}
+        self.filtro_rey = Filtro()
         if isinstance(self._model, Votante):
             self._model.repaso = {}
+            self._model.olvidar_rey()
 
     @staticmethod
     def _cuerpo(imagen, torre):
@@ -148,6 +179,9 @@ class TorresFirmes(H.TowerHPReader):
             elif n not in self.fotos or ahora - self.otra.setdefault(n, ahora) >= 3:
                 self.fotos[n] = cuerpos[n]
                 self.otra.pop(n, None)
+        rey, vida = getattr(torres, REY), self._model.rey()
+        if vida is not None:
+            cambios[REY] = dataclasses.replace(rey, hp=self.filtro_rey.update(rey.hp, vida, ahora, H.full_hp(REY, rey.level)))
         if cambios:
             self._towers = torres = dataclasses.replace(torres, **cambios)
         return torres

@@ -10,7 +10,8 @@ ESCRITO = ["knight", "archers_ev1", "minions", "musketeer_hero", "giant", "minip
 
 
 def mano_libre(avisos):
-    m = M.ManoLibre(avisos.append)
+    hora = iter(range(10**6))                              # un segundo por mirada
+    m = M.ManoLibre(avisos.append, lambda: float(next(hora)))
     m._is_coloured = lambda foto: True
     huellas = M.art_embeddings()
     m.embed = lambda fotos: np.stack([huellas.get(f, np.zeros(len(huellas["knight"]))) for f in m.cartas])
@@ -58,6 +59,24 @@ def test_otra_partida_con_otro_mazo_empieza_de_cero():
     assert [c.name for c in avisos[-1]] == ["golem", "bats", "miner", "poison"]
     m.reset()
     assert avisos[-1] == []
+
+
+def test_una_carta_que_solo_asoma_al_moverse_no_entra_en_el_mazo():
+    """28-12-2026: un Gólem de hielo leído un instante ocupó el sitio de las Arqueras y no volvieron a salir."""
+    avisos, hora = [], [0.0]
+    m = mano_libre(avisos)
+    m.reloj = lambda: hora[0]
+
+    def durante(segundos, *mano):
+        for _ in range(round(segundos * 10)):
+            hora[0] += 0.1
+            leidas, _ = mira(m, "blank", *mano)
+        return leidas[1:]
+    assert durante(0.3, "musketeer", "arrows", "giant", "knight") == ["musketeer", "arrows", "giant", "knight"]
+    assert durante(0.7, "ice_golem", "arrows", "giant", "knight")[0] is None
+    assert durante(0.7, "archers", "arrows", "giant", "knight")[0] is None
+    assert durante(0.6, "archers", "arrows", "giant", "knight")[0] == "archers"
+    assert [c.name for c in avisos[-1]] == ["musketeer", "arrows", "giant", "knight", "archers"]
 
 
 def test_se_guarda_en_el_pc_y_manda_sobre_los_ajustes(tmp_path):

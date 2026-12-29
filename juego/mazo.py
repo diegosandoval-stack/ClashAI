@@ -7,6 +7,7 @@ tres se saben cuando asoman.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -26,10 +27,13 @@ SIGUIENTE, VENTAJA = 0.42, 0.05      # la carta pequeña de "siguiente" se ve pe
 EXTRA = Path(__file__).with_name("cartas_extra.npz")
 PARECIDO_EXTRA, VENTAJA_EXTRA = 0.42, 0.03
 VECES = 2             # miradas seguidas en el mismo hueco hasta creerse una carta nueva
+# Y empezada la partida, segundos. Al entrar en la mano, una carta se mueve y parece otra hasta 0,7 s: el 28-12-2026 leyó un Gólem de hielo
+# que no llevaba, llenó con él las ocho cartas y no volvió a tirar las Arqueras, con un hueco bloqueado toda la partida.
+SEGUNDOS = 1.0
 
 
 class ManoLibre(CardDetector):
-    def __init__(self, al_saber=lambda cartas: None):
+    def __init__(self, al_saber=lambda cartas: None, reloj=time.monotonic):
         """``al_saber(cartas)``: se llama cada vez que se conoce una carta más de la partida, y con [] al empezar otra."""
         nombres = {n.removesuffix("_ev1") for n in art_embeddings()}
         super().__init__([getattr(Cards, n.upper()) for n in sorted(nombres) if F.carta_id(n) and hasattr(Cards, n.upper())])
@@ -38,13 +42,13 @@ class ManoLibre(CardDetector):
             valen = [i for i, n in enumerate(d["names"].tolist()) if n.rsplit("_", 1)[0] in sitio]
             self.extra = d["vectors"][valen]
             self.duenos = [sitio[d["names"][i].rsplit("_", 1)[0]] for i in valen]
-        self.al_saber = al_saber
+        self.al_saber, self.reloj = al_saber, reloj
         self.conocidas: list = []
-        self.seguidas = [(None, 0)] * self.HAND_SIZE
+        self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
 
     def reset(self) -> None:
         super().reset()
-        self.seguidas = [(None, 0)] * self.HAND_SIZE
+        self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
         self._saber([])
 
     def _saber(self, cartas):
@@ -83,15 +87,16 @@ class ManoLibre(CardDetector):
 
     def run(self, image):
         cartas, listas = super().run(image)
-        nuevas = []
+        nuevas, ahora = [], self.reloj()
+        espera = SEGUNDOS if len(self.conocidas) >= self.HAND_SIZE - 1 else 0      # las cuatro primeras están quietas
         for i, c in enumerate(cartas):
-            antes, veces = self.seguidas[i]
-            self.seguidas[i] = c, veces + 1 if c is antes else 1
+            antes, veces, desde = self.seguidas[i]
+            self.seguidas[i] = (c, veces + 1, desde) if c is antes else (c, 1, ahora)
             if i and c is not None and c not in self.conocidas:      # la siguiente no se da por segura hasta que entra en la mano
-                if self.seguidas[i][1] >= VECES:
+                if self.seguidas[i][1] >= VECES and ahora - self.seguidas[i][2] >= espera:
                     nuevas.append(c)
                 else:
-                    cartas[i] = None                       # vista una sola vez: aún no se juega
+                    cartas[i] = None                       # aún no es segura: no se juega
         if nuevas:
             if len(self.conocidas) + len(nuevas) > 8:      # otra partida con otro mazo, y no se vio el final de la anterior
                 nuevas = [c for c in cartas if c is not None]

@@ -2,6 +2,7 @@
 import functools
 import io
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -13,7 +14,7 @@ if not (K.BIBLIOTECA.exists() and (K.KATA / "weights" / "decision.json").exists(
 from evaluacion.comparar import con_formas  # noqa: E402
 from evaluacion.repasar import lee, repasa  # noqa: E402
 from juego import babaaini  # noqa: E402
-from juego.grabar import Grabadora, informe  # noqa: E402
+from juego.grabar import TORRES, Grabadora, informe  # noqa: E402
 from simulador.nombres import separa  # noqa: E402
 
 
@@ -69,6 +70,31 @@ def test_el_informe_trae_varias_partidas_y_no_pesa(tmp_path, monkeypatch):
     assert len(datos) <= 45_000 and lee(io.BytesIO(datos))[1] == [{"t": 3}]
 
 
+def test_las_fotos_son_las_que_vio_y_el_informe_las_manda_ligeras(tmp_path):
+    import zipfile
+
+    from PIL import Image
+
+    from juego.grabar import fotos_de
+    d = tmp_path / "2026-12-29_000000"
+    d.mkdir()
+    (d / "mazo.json").write_text("{}")
+    (d / "miradas.jsonl").write_text("{}")
+    vista = np.random.default_rng(0).integers(0, 255, (652, 368, 3), np.uint8)
+    p = SimpleNamespace(espejo=SimpleNamespace(lista=lambda: np.zeros((0, 5))), formas=None, fallos={}, retrasos=[])
+    g = Grabadora(p, [], tmp_path)
+    g.espejo, g.sitio, g.foto = p.espejo, d, vista
+    torre = SimpleNamespace(hp=1.0, level=1)
+    g._apunta(SimpleNamespace(timer=SimpleNamespace(time_left=9, overtime=False), elixir=5, cards=[], ready=[], allies=[], enemies=[],
+                              towers=SimpleNamespace(**{n: torre for n in TORRES})), None, 100.0, 0.0)
+    (d / "9.0.jpg").write_bytes(b"de antes")
+    assert [f.name for f in fotos_de(d)] == ["9.0.jpg", "100.0.png"]
+    assert (np.asarray(Image.open(d / "100.0.png")) == vista).all()
+    _, datos = informe(tmp_path, tmp_path / "no_hay")
+    z = zipfile.ZipFile(io.BytesIO(datos))
+    assert z.read("9.0.jpg") == b"de antes" and Image.open(z.open("100.0.jpg")).format == "JPEG"
+
+
 def test_si_no_puede_grabar_el_bot_sigue(tmp_path):
     class Falsa:
         espejo, formas, fallos = object(), None, {}
@@ -86,6 +112,7 @@ def test_guarda_fotos_cuando_no_reconoce_la_pantalla(tmp_path, monkeypatch):
     import juego.grabar as G
     monkeypatch.setattr(G, "DUDAS", 3)
     ahora = [0.0]
+    monkeypatch.setattr(G.time, "time_ns", lambda: int(ahora[0] * 1e9))      # si no, dos fotos caen en el mismo milisegundo
     g = Grabadora(None, [], tmp_path, reloj=lambda: ahora[0])
     for pantalla in ["UNKNOWN"] * 30 + ["LOBBY"] * 30:
         g.run(np.zeros((652, 368, 3), np.uint8), N(screen=N(name=pantalla)))

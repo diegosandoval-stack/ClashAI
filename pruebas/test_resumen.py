@@ -1,5 +1,6 @@
 """El resumen corto de una partida grabada (evaluacion/resumen.py)."""
 import json
+import os
 
 from evaluacion import resumen as R
 
@@ -27,6 +28,8 @@ def test_espera_a_que_termine_una_partida_nueva(tmp_path):
     vieja, nueva = tmp_path / "2026-12-28_220000", tmp_path / "2026-12-28_230000"
     vieja.mkdir()
     (vieja / "miradas.jsonl").write_text("{}")
+    os.utime(vieja / "miradas.jsonl", (0, 0))
+    vistas = tmp_path / "runs" / "vistas.json"
 
     def jugar():
         time.sleep(0.3)
@@ -37,6 +40,16 @@ def test_espera_a_que_termine_una_partida_nueva(tmp_path):
             time.sleep(0.1)
     hilo = threading.Thread(target=jugar)
     hilo.start()
-    assert R.espera(tmp_path, callada=0.6, cada=0.05) == nueva
+    assert R.espera(tmp_path, callada=0.6, cada=0.05, vistas=vistas) == nueva
     assert not hilo.is_alive()                             # no la dio por terminada a medias
     hilo.join()
+    otra = tmp_path / "2026-12-28_231000"                  # se jugó sin nadie vigilando
+    otra.mkdir()
+    (otra / "miradas.jsonl").write_text("{}")
+    assert R.espera(tmp_path, callada=0.1, cada=0.05, vistas=vistas) == otra
+
+
+def test_la_primera_mirada_de_la_siguiente_no_cuenta(tmp_path):
+    ms = [mirada(0, 170), mirada(150, 20), mirada(170, 0), mirada(171, 120), mirada(200, 95, True), mirada(230, 176)]
+    (tmp_path / "miradas.jsonl").write_text("\n".join(map(json.dumps, ms)), encoding="utf-8")
+    assert R.leer(tmp_path) == ms[:5]                      # la prórroga (2:00), sí

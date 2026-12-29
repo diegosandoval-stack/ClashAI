@@ -1,7 +1,7 @@
 """Guarda lo que el bot vio y decidió en cada partida, para poder arreglar en la nube lo que falle en el juego real.
 
 Cada partida es una carpeta de ``partidas/`` (fuera de git): ``miradas.jsonl`` con una línea por mirada y una foto cada pocos
-segundos. ``informe()`` comprime las últimas para mandarlas por Discord. Un fallo al grabar nunca para el juego.
+segundos, idéntica a la que miró (PNG: hasta el 28-12-2026 se guardaban peores de lo que él veía). ``informe()`` comprime las últimas para mandarlas por Discord. Un fallo al grabar nunca para el juego.
 """
 from __future__ import annotations
 
@@ -26,6 +26,21 @@ CADA_DUDA, DUDAS = 3.0, 80           # segundos entre esas fotos y cuántas se g
 TOPE = 3_000_000      # bytes: Discord admite 10 MB, pero el dueño tiene que volver a subirlo con mal internet
 OTRAS, DUDAS_INFORME = 9, 12         # partidas anteriores y fotos sin reconocer que viajan en el informe
 TORRES = ("left_enemy_princess", "right_enemy_princess", "left_ally_princess", "right_ally_princess", "enemy_king", "ally_king")
+
+
+def fotos_de(partida: Path) -> list[Path]:
+    """Las fotos de una partida en orden. Las viejas son .jpg."""
+    return sorted((f for f in Path(partida).iterdir() if f.suffix in (".png", ".jpg")), key=lambda f: float(f.stem))
+
+
+def ligera(foto: Path) -> bytes:
+    """Para mandarla con mal internet."""
+    if foto.suffix == ".jpg":
+        return foto.read_bytes()
+    from PIL import Image
+    b = io.BytesIO()
+    Image.open(foto).save(b, "JPEG", quality=70)
+    return b.getvalue()
 
 
 class Grabadora:
@@ -99,7 +114,7 @@ class Grabadora:
         if self.foto is not None and (jugada or t - self.ultima_foto >= CADA_FOTO) and t - self.ultima_foto >= 2:
             self.ultima_foto = t
             from PIL import Image
-            Image.fromarray(self.foto[..., :3]).save(self.sitio / f"{t:.1f}.jpg", quality=70)
+            Image.fromarray(self.foto[..., :3]).save(self.sitio / f"{t:.1f}.png", compress_level=1)
 
     def _nueva(self):
         self.carpeta.mkdir(exist_ok=True)
@@ -121,14 +136,16 @@ def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, by
     if not partidas and not dudas:
         raise RuntimeError("todavía no hay ninguna partida grabada")
     sitio = partidas[-1] if partidas else dudas[0].parent
-    fotos = sorted(sitio.glob("*.jpg"), key=lambda f: float(f.stem)) if partidas else []
+    fotos = [(f"{f.stem}.jpg", ligera(f)) for f in fotos_de(sitio)] if partidas else []
     otras = partidas[-OTRAS - 1:-1][::-1]
     while True:
         b = io.BytesIO()
         with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador), *fotos):
+            for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador)):
                 if f.exists():
                     z.write(f, f.name)
+            for nombre, foto in fotos:
+                z.writestr(nombre, foto)
             if (registro := Path(carpeta) / REGISTRO.name).exists():
                 z.writestr(REGISTRO.name, registro.read_bytes()[-60_000:])
             for f in dudas:

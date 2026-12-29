@@ -3,6 +3,11 @@
 Bot de Clash Royale que juega amistosas contra su dueño, desde una cuenta de prueba, controlado por un Discord
 privado. El objetivo es que el dueño mejore. Responder siempre en español y sin jerga: no es programador.
 
+## Empezar una conversación
+
+En el PC del dueño, usar la skill `empezar`; al avisar el vigilante, `analizar-partida`; al terminar, `cerrar-sesion` (`.claude/skills/`). En la nube,
+leer `docs/RELEVO.md` ("Ahora mismo" y "Encargos") y seguir por el primero. Nada importante se queda solo en el chat: va a `RELEVO.md`.
+
 ## Estado
 
 Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
@@ -36,6 +41,7 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 - **Todo gratis.** Sin APIs de pago.
 - **No copiar código de vegetableleaf/clashai**: no tiene licencia. ClashRoyaleBuildABot y RoyaleSim sí se pueden usar.
 - **No subir IL_Replay** ni trozos suyos: no indica licencia.
+- **No disfrazar al bot de persona ante desconocidos** (gestos, emotes): eso, solo en amistosas con el dueño.
 - **Una mejora se demuestra con partidas**, no con el acierto al imitar. Dar siempre el margen de error y decir
   qué no se ha probado con el juego real.
 
@@ -151,6 +157,10 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - La prórroga empieza leyéndose "2:00" sin el "+": hasta el 28-12-2026 el bot creía que era otra partida, lo olvidaba todo y Mastermind fallaba en
   cada mirada (necesita ver las seis torres al empezar), así que no tiraba nada. Lo arreglan `segundo_de_partida` y `_torres_del_principio`.
 - `adornos.Dobles` quita la tropa mía que se ve también como del rival. Pendiente: le supone al rival 14 cartas o más por partida, y son 8.
+- Una carta que entra en la mano parece otra mientras se mueve (hasta 0,7 s). Basta creérsela una vez para bloquear un hueco toda la partida:
+  `SEGUNDOS` en `juego/mazo.py`. Señal: `mazo` alto en `fallos`.
+- **Niveles:** en `/batalla` cada lado tiene el suyo (28-12-2026: torres 2 contra 5) y el espejo supone 11 y 11. Es el primer encargo de `RELEVO.md`.
+- La vida del rey rival sale a distinta altura según el castillo: `Votante.rey` la busca. Con poca vida, el framework no acepta el número.
 - `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
 - `juego/adornos.py` quita lo que lleva 20 s clavado en una casilla: en el campo de Navidad un regalo del río era un Megaesbirro mío el 62 % del
   tiempo. De 125 fondos de SudhishNeel, 11 engañan así al detector.
