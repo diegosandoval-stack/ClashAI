@@ -22,6 +22,9 @@ Nuestra red `Vidente` queda como plan B.
 Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 
+**Desde el 29-12-2026 se reparte el trabajo** entre un Claude en el PC del dueño (analiza partidas) y otro en la nube (simula, mide, entrena), para
+gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los encargos pendientes y cómo analizar una partida en pocas líneas.
+
 ## Reglas que no se rompen
 
 - **`/batalla` se queda**, con la confirmación de "SI". Lo decidió el dueño. No hacer que el bot busque rivales por su cuenta.
@@ -40,7 +43,7 @@ Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
 
 - **Nube (aquí):** programar, simular y entrenar. 4 núcleos, 15 GB de RAM, sin GPU. Se borra al quedar inactiva: guardar
   avances de entrenamiento a menudo y subir a git lo que valga la pena.
-- **PC del dueño:** solo instalar y ejecutar. HP EliteBook x360 1040 G8, Windows 11, i7-1185G7, 16 GB, Iris Xe, sin
+- **PC del dueño:** jugar, ejecutar y analizar las partidas grabadas (`docs/RELEVO.md`). HP EliteBook x360 1040 G8, Windows 11, i7-1185G7, 16 GB, Iris Xe, sin
   NVIDIA. Android en emulador. No entrena.
 - **Internet de casa muy malo:** descargas pequeñas, reanudables y una sola vez. Nada depende de la nube en plena partida.
 
