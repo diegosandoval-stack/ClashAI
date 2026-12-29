@@ -61,3 +61,10 @@ def test_el_consejo_con_todo_el_peso_en_uno_opina_como_el(peso, manda):
         return hechas, r
     igual = partida(f"consejo:peso={peso}")[0] == partida("mastermind")[0]
     assert igual == (manda == "mastermind")
+
+
+def test_solo_apunta_mejor_los_hechizos():
+    from cerebro import features as F
+    from juego.consejo import es_hechizo
+    assert all(es_hechizo(F.carta_id(c)) for c in ("the_log", "fireball", "arrows", "zap"))
+    assert not any(es_hechizo(c) for c in (0, F.carta_id("hog_rider"), F.carta_id("cannon")))

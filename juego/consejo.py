@@ -5,16 +5,26 @@ Cada uno opina con sus probabilidades y se promedian. Así no hay que elegir cer
 from __future__ import annotations
 
 import numpy as np
+from clashroyalebuildabot.game import game_data
+
+from cerebro import features as F
 
 from .babaaini import PoliticaBabaaini, red
 from .mastermind import PoliticaMastermind, codigo
 
+DATOS = game_data.data()["cards"]
+
+
+def es_hechizo(carta: int) -> bool:
+    return carta > 0 and DATOS[F.NOMBRES[carta - 1]]["type"] == "spell"
+
 
 class PoliticaConsejo(PoliticaMastermind):
-    def __init__(self, *args, peso: float = 0.5, **ajustes):
-        """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini."""
+    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, **ajustes):
+        """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
+        claro en vez de sortear entre las casillas buenas."""
         super().__init__(*args, **ajustes)
-        self.peso, self.otra = peso, red()
+        self.peso, self.pulso, self.otra = peso, pulso, red()
 
     def _mirar_otro(self):
         yo = self.nivel, self.escala
@@ -45,7 +55,8 @@ class PoliticaConsejo(PoliticaMastermind):
                 b = np.asarray(casillas[elegida], np.float64) / self.calma
             vale = np.ones(len(z), bool) if legal is None else np.asarray(legal, bool)
             z, b = (np.maximum(v - v[vale].max(), -60) if vale.any() else v for v in (z, b))
-            r = sortea(self.peso * z + (1 - self.peso) * b, legal, 1.0, top_p, rng)
+            apunta = paso == 3 and self.pulso != 1 and elegida < 4 and es_hechizo(self.mias[elegida])
+            r = sortea(self.peso * z + (1 - self.peso) * b, legal, self.pulso if apunta else 1.0, top_p, rng)
             if paso == 2:
                 elegida = r
             return r
