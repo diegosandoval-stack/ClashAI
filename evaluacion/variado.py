@@ -19,6 +19,24 @@ VISTA = 0.1, 0.15, 0.02, 1, 1        # pierde, desvia, lee_mal, tarde y toque: l
 MAZOS = Path(__file__).parents[1] / "datos" / "mazos_liga.json"
 
 
+# Mazos con nombre para ``--mazo``. El del dueño y los más usados de cada tipo en liga alta.
+MIOS = {
+    "dueno": "mega_knight royal_hogs_ev1 minipekka mother_witch zappies fireball barbarian_barrel skeletons",
+    "barril": "dart_goblin goblin_barrel_ev1 ice_spirit inferno_tower knight_hero princess skeleton_army_ev1 the_log",
+    "mortero": "barbarian_barrel cannon_cart fireball goblin_gang ice_wizard_hero mortar_ev1 rascals skeleton_barrel_ev1",
+    "hog": "cannon_ev1 fireball hog_rider ice_golem ice_spirit musketeer_hero skeletons_ev1 the_log",
+}
+# Por orden: el primero que lleve dice de qué tipo es.
+TIPOS = [("ballesta/mortero", "x_bow mortar"), ("globo/sabueso", "balloon lava_hound"), ("gigantes", "golem giant goblin_giant electro_giant royal_giant"),
+         ("barril/minero/excavadora", "goblin_barrel miner goblin_drill graveyard wall_breakers"), ("montapuercos", "hog_rider"), ("cochinos", "royal_hogs"),
+         ("ariete/puente", "battle_ram ram_rider bandit royal_ghost"), ("pesadas", "mega_knight pekka elite_barbarians sparky")]
+
+
+def tipo(mazo) -> str:
+    cartas = {c.removesuffix("_ev1").removesuffix("_hero") for c in mazo}
+    return next((n for n, lista in TIPOS if cartas & set(lista.split())), "otros")
+
+
 def _una(t):
     *t, confunde, torre, niveles = t
     from evaluacion import comparar
@@ -61,19 +79,32 @@ def main():
     ap.add_argument("--torre", type=int, nargs=2, default=(0, 0), help="1: se le da por caída una torre suya que sigue en pie")
     ap.add_argument("--niveles", type=int, nargs=2, default=(11, 11), help="nivel de cartas y torres de a y de b")
     ap.add_argument("--sabe", action="store_true", help="a sabe cuántos niveles le lleva b")
+    ap.add_argument("--mazo", help="a juega siempre con este: un nombre de MIOS u ocho cartas separadas por comas")
+    ap.add_argument("--mazo-b", help="lo mismo para b")
+    ap.add_argument("--lleva", help="solo rivales de a que lleven esta carta")
     ap.add_argument("--salida", type=Path, required=True)
     o = ap.parse_args()
     todos = json.loads(MAZOS.read_text(encoding="utf-8"))
+    def fijo(m):
+        return MIOS.get(m, m.replace(",", " ")).split()
+
+    def pareja(s):
+        """[el de a, el de b]: el rival es el mismo para cualquier ``--mazo``."""
+        a, b = random.Random(s).sample([m for m in todos if not o.lleva or any(c.startswith(o.lleva) for c in m)], 2)
+        return [fijo(o.mazo) if o.mazo else a, fijo(o.mazo_b) if o.mazo_b else b]
     filas = [json.loads(x) for x in o.salida.read_text().splitlines()] if o.salida.exists() else []
     hechas = {(f["semilla"], f["lado"]) for f in filas}
-    tareas = [(o.a, o.b, s, lado, random.Random(s).sample(todos, 2), o.confunde, o.torre, (*o.niveles, o.sabe))
+    tareas = [(o.a, o.b, s, lado, pareja(s)[::-1] if lado and (o.mazo or o.mazo_b) else pareja(s), o.confunde, o.torre, (*o.niveles, o.sabe))
               for s in range(o.semilla, o.semilla + o.partidas // 2) for lado in (0, 1) if (s, lado) not in hechas]
     o.salida.parent.mkdir(parents=True, exist_ok=True)
     with Pool(o.procesos, _preparar, VISTA) as pool, o.salida.open("a") as f:
         for fila in pool.imap_unordered(_una, tareas):
             filas.append(fila)
             print(json.dumps(fila), file=f, flush=True)
-    print(f"{o.a} contra {o.b}, mazos variados: {resumen(filas)}")
+    print(f"{o.a} contra {o.b}, mazo {o.mazo or 'variado'} contra {o.mazo_b or 'variados'}: {resumen(filas)}")
+    for n in dict.fromkeys(n for n, _ in [*TIPOS, ("otros", "")]):
+        if suyas := [f for f in filas if tipo(f["rival"]) == n]:
+            print(f"  contra {n}: {resumen(suyas)}")
 
 
 if __name__ == "__main__":

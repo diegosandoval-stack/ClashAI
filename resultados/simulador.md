@@ -210,6 +210,10 @@ variados, viendo como en el celular, semillas 5000-5059.
 | --- | --- | --- |
 | 11 contra 14 | 0 | 120 |
 | 14 contra 11 | 120 | 0 |
+| 11 contra 12 (semillas 5200-5259) | 11 | 109 |
+| 12 contra 11 | 110 | 10 |
 
 **Con 3 niveles menos se pierde siempre**, 240 de 240, se sepa o no: ni las coronas (-2,50 y -2,55) ni lo que aguanta (142 y 140 s) cambian. Es el bot contra
-sí mismo; una persona puede fallar más. Contra desconocidos, lo que hace falta es subir las cartas. Se repite con 1 nivel de diferencia.
+sí mismo; una persona puede fallar más. Contra desconocidos, lo que hace falta es subir las cartas.
+Con 1 nivel, quien sabe la diferencia gana 121 y pierde 119 sumando las dos tandas (50 % [44-57]): **saber los niveles no ayuda**, al menos contándoselo
+así. Un solo nivel de menos ya deja en un 9 % de victorias. No se corrigió la partida adelantada del espejo (haría falta tocar el C++).

@@ -56,7 +56,8 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    dejar la copia sin superficie (`setDisplaySurface(copia, null)`), ponerla al recibir `f`, esperar la primera imagen y volver a quitarla. Ojo: no puede
    llegar la imagen vieja, y si nada cambia en pantalla no hay redibujado (plazo y `NO_NEW_IMAGE`). Probar en el Android 13 de la nube que cada foto es
    nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
-0b. **Optimizar el bot para el mazo del dueño (predeterminado desde el 29-12-2026, 2:35):** `mega_knight`, `royal_hogs` (evolución), `minipekka`, `mother_witch`,
+0b. *(En la nube desde el 29-12-2026, 8:06 UTC. Se mide con `evaluacion.variado --mazo dueno`; `consejo:futuro=-1,sin_suelo,sin_remate,sin_prorroga` apaga esas reglas.)*
+   **Optimizar el bot para el mazo del dueño (predeterminado desde el 29-12-2026, 2:35):** `mega_knight`, `royal_hogs` (evolución), `minipekka`, `mother_witch`,
    `zappies`, `fireball`, `barbarian_barrel`, `skeletons`. (a) Con `evaluacion/variado.py`, `consejo` con ese mazo contra `consejo` con mazos variados, viendo
    como en el celular: cuánto gana y contra qué tipos pierde. (b) Con ese mazo, probar `peso` (cuánto manda cada cerebro), `calma` y `pulso`: quedarse solo con lo
    que gane fuera del margen, con semillas nuevas. (c) Si algún cambio de una carta lo mejora claramente, proponérselo: el mazo lo decide él.
@@ -64,9 +65,9 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 0c. **Otro detector para comparar:** `sacha9214/clash-ai` (MIT, `models/yolo/clashai_yolo11s.pt`, 18,6 MB, aprendió con vídeos de celular). Medir nombres
    contra el nuestro en fotos reales; abrir los pesos en modo seguro. Su autor tarda unos 350 ms por mirada en procesador: tal cual es lento para el PC.
    También su idea de votar el nombre de cada tropa durante toda su vida: aquí la misma tropa pasó por 7 nombres en 10 s.
-1. *(En la nube desde el 29-12-2026, 6:10 UTC: midiendo la prueba barata, `con_niveles` en `juego/babaaini.py`, con
-   `evaluacion.variado --niveles 11 14 --sabe` y 14 11. Está apagada, `saca = 0`: el bot del PC juega igual que antes. No tocar esos archivos.
-   Con 3 niveles menos se pierden 240 de 240, se sepa o no: subir las cartas vale más que esto. Repitiéndolo con 1 nivel.)*
+1. *(Medido el 29-12-2026: **aparcado**. Saber los niveles no hace ganar más: 121-119 con 1 nivel de diferencia, 120-120 con 3. Y el nivel lo decide casi todo:
+   con 1 menos se gana el 9 %, con 3 menos, nada. Lo que ayuda contra desconocidos es subir las cartas. `con_niveles` queda apagado, `saca = 0`.
+   Detalles en `resultados/simulador.md`. Lo de abajo queda por si se retoma.)*
    **Daño y vida según el nivel** (lo pidió el dueño; en sus amistosas todo es 11 y no cambia nada). Hoy `Espejo::inicio` pone
    `card_level = king_level = 11` en los dos lados. En las partidas del 28-12-2026 sus torres eran de nivel 2, sus tropas de 3 a 5 y todo lo
    del rival de 5: el espejo cree que un duelo se empata y lo pierde. Cada nivel son cerca de un 10 % más de vida y de daño. Pasos:

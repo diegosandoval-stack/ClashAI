@@ -199,3 +199,12 @@ def test_si_el_reloj_retrocede_mastermind_no_olvida_la_partida():
     o[0] = 3560
     p._velocidades(o)
     assert enc.prev_tick[0] <= 3560                        # su código solo empieza de cero si la mirada es anterior a esta
+
+
+@hay_los_dos
+def test_se_pueden_apagar_nuestras_reglas_para_medirlas():
+    con, sin = (crear("consejo:futuro=-1" + r)(MAZOS["hog_26"], lambda: 0.0) for r in ("", ",sin_suelo,sin_remate,sin_prorroga"))
+    assert not con.suelo.sirve("the_log", 5, 10) and sin.suelo.sirve("the_log", 5, 10)
+    assert con.prorroga and not sin.prorroga and con.futuro == sin.futuro == -1
+    sin._nueva_partida()                                   # siguen apagadas en la siguiente partida
+    assert sin.suelo.sirve("the_log", 5, 10) and sin.remate.elegir(None, 0.0) is None

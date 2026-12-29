@@ -304,6 +304,8 @@ def empatadas(vidas):
 class PoliticaKata(PoliticaCerebro):
     """Reutiliza de ``PoliticaCerebro`` el reloj y cómo se deduce qué jugó el rival."""
 
+    prorroga = True                                        # ``empatadas`` y ``_reabre``; se apaga solo para medir
+
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
                  piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
@@ -375,7 +377,7 @@ class PoliticaKata(PoliticaCerebro):
             self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina == 1)
         self.suelo.mira(state.enemies, t)
         vidas = self.torres.leer(state.towers)
-        if t > ACABA + 1:                                  # se sigue jugando: es la prórroga, y a ella se llega empatados
+        if self.prorroga and t > ACABA + 1:                                  # se sigue jugando: es la prórroga, y a ella se llega empatados
             vidas = empatadas(vidas)
             if not self.espejo.vive:
                 self._reabre(tick)

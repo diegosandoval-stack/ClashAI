@@ -68,11 +68,35 @@ def azar(mazo, reloj):
     return _Azar(reloj)
 
 
+def _sin_reglas(resto):
+    partes = [p for p in resto.split(",") if p]
+    return ",".join(p for p in partes if not p.startswith("sin_")), [p for p in partes if p.startswith("sin_")]
+
+
+def _apaga(p, reglas):
+    """El mismo bot sin alguna de nuestras reglas, para medir si ayudan: ``sin_suelo``, ``sin_remate``, ``sin_prorroga``."""
+    nueva = p._nueva_partida
+
+    def _nueva_partida():
+        nueva()
+        if "sin_suelo" in reglas:
+            p.suelo.sirve = lambda *a: True
+        if "sin_remate" in reglas:
+            p.remate.elegir = lambda *a: None
+    if "sin_prorroga" in reglas:
+        p.prorroga = False
+    p._nueva_partida = _nueva_partida
+    p._nueva_partida()
+    return p
+
+
 def crear(nombre: str):
     """``vidente:umbral=0.3,red_de=modelo/otra.pt`` es el bot vidente con esos ajustes."""
     base, _, resto = nombre.partition(":")
+    resto, quitadas = _sin_reglas(resto)
     ajustes = {k: v if k == "red_de" else float(v) for k, v in (p.split("=") for p in resto.split(",") if p)}
-    return functools.partial(BOTS[base], **ajustes) if ajustes else BOTS[base]
+    nuevo = functools.partial(BOTS[base], **ajustes) if ajustes else BOTS[base]
+    return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
 BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "azar": azar}
