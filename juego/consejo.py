@@ -46,11 +46,11 @@ class PoliticaConsejo(PoliticaMastermind):
     paciente, ver = False, None                            # ``paciente``: aguantar la carta elegida, en toda partida
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
-    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, **ajustes):
+    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
-        claro en vez de sortear entre las casillas buenas."""
+        claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado."""
         super().__init__(*args, **ajustes)
-        self.peso, self.pulso, self.otra = peso, pulso, red()
+        self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, red()
         self.ultima = None                                 # la última mirada y mis cuatro cartas, para ``proxima``
         self.idea = None                                   # para la vista: ganas de tirar (0 a 1) y cuánto le gusta cada carta
 
@@ -176,7 +176,10 @@ class PoliticaConsejo(PoliticaMastermind):
             vale = np.ones(len(z), bool) if legal is None else np.asarray(legal, bool)
             z, b = (np.maximum(v - v[vale].max(), -60) if vale.any() else v for v in (z, b))
             apunta = paso == 3 and self.pulso != 1 and elegida < 4 and es_hechizo(self.mias[elegida])
-            r = sortea(self.peso * z + (1 - self.peso) * b, legal, self.pulso if apunta else 1.0, top_p, rng)
+            mezcla = self.peso * z + (1 - self.peso) * b
+            if paso == 1 and self.prisa and any(e.position.tile_y <= 16 for e in self.ver.enemies):
+                mezcla[1] += self.prisa
+            r = sortea(mezcla, legal, self.pulso if apunta else 1.0, top_p, rng)
             if paso == 2:
                 elegida = r
             return r

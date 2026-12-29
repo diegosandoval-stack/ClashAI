@@ -209,3 +209,23 @@ def test_se_pueden_apagar_nuestras_reglas_para_medirlas():
     assert con.prorroga and not sin.prorroga and con.futuro == sin.futuro == -1
     sin._nueva_partida()                                   # siguen apagadas en la siguiente partida
     assert sin.suelo.sirve("the_log", 5, 10) and sin.remate.elegir(None, 0.0) is None
+
+
+@hay_los_dos
+def test_prisa_anima_a_tirar_solo_si_hay_que_defender(monkeypatch):
+    from types import SimpleNamespace as N
+
+    from juego import consejo
+    p = crear("consejo:futuro=-1,prisa=2,calma=0.3")(MAZOS["hog_26"], lambda: 0.0)
+    assert (p.prisa, p.calma) == (2.0, 0.3)
+    vistos = []
+    falso = N(_draw_masked=lambda z, *a: vistos.append(np.array(z)) or 0)
+    monkeypatch.setattr(consejo, "codigo", lambda: falso)
+    monkeypatch.setattr(consejo.PoliticaMastermind, "_accion", lambda *a: falso._draw_masked(np.zeros(2), None, 1.0, 1.0, None))
+    monkeypatch.setattr(p, "_mirar_otro", lambda: (None, None))
+    p.mias = [1, 2, 3, 4]
+    p.otra = lambda o, m: (np.log([0.5, 0.125, 0.125, 0.125, 0.125]), np.zeros((4, 576)))
+    for y in (20, 10):
+        p.ver = N(enemies=[N(position=N(tile_y=y))])
+        p._decide(np.zeros(7024, np.int32), np.ones(2307, np.uint8))
+    assert vistos[1][1] - vistos[0][1] == 2.0 and vistos[1][0] == vistos[0][0]

@@ -8,6 +8,7 @@ from clashroyalebuildabot.actions import actions_for_deck
 from clashroyalebuildabot.bot.plays import Play, affordable_hand, tiles_for
 from clashroyalebuildabot.bot.policy import ScoringPolicy
 
+from cerebro import features as F
 from cerebro.vidente import cargar
 from juego.defensa import Defensa
 from juego.kata import PoliticaKata
@@ -47,7 +48,7 @@ def mastermind(mazo, reloj, **ajustes):
 def consejo(mazo, reloj, **ajustes):
     """Mastermind y Ss-babaaini decidiendo juntos. ``peso``: lo que cuenta Mastermind."""
     from juego.consejo import PoliticaConsejo
-    return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k == "peso" else int(v) for k, v in ajustes.items()})
+    return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k in ("peso", "prisa", "pulso", "calma") else int(v) for k, v in ajustes.items()})
 
 
 class _Azar:

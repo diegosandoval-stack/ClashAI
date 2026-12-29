@@ -24,7 +24,15 @@ CAMPOS = ("tropas", "h_ids", "h_feat", "esc", "mazo", "mano", "sigue", "y_carta"
 HECHIZO = torch.tensor([False] + [F.CARTAS[n]["tipo"] == "spell" for n in F.NOMBRES])
 
 
-def leer(archivos, mazo=None, tope=None, solo_buenos=False):
+def importancia(d, parecido) -> np.ndarray:
+    """Lo que cuenta cada ejemplo de un buen jugador: más si su mazo comparte 3 cartas o más con ``parecido`` y si tiene tropas del rival en su lado."""
+    comunes = np.isin(d["mazo"], [F.carta_id(c) for c in parecido]).sum(1)
+    t = d["tropas"]
+    defiende = ((t[..., 0] > 0) & (t[..., 1] == 0) & (t[..., 3] < 16)).any(1)
+    return (np.where(comunes >= 4, 10.0, np.where(comunes == 3, 5.0, 1.0)) * np.where(defiende, 1.5, 1.0)).astype(np.float32)
+
+
+def leer(archivos, mazo=None, tope=None, solo_buenos=False, parecido=None):
     """Junta partes en memoria. ``mazo``: solo quien juega esas 8 cartas. ``bueno``: ver ``calidad.py``."""
     partes = []
     for a in archivos:
@@ -36,6 +44,8 @@ def leer(archivos, mazo=None, tope=None, solo_buenos=False):
         if mazo is not None:
             si = (d["mazo"] == np.array(sorted(F.carta_id(c) for c in mazo))).all(1)
             d = {k: v[si] for k, v in d.items()}
+        if parecido:
+            d["bueno"] = importancia(d, parecido)
         partes.append(d)
     d = {k: torch.from_numpy(np.concatenate([p[k] for p in partes])[:tope]) for k in CAMPOS}
     return d
@@ -68,7 +78,7 @@ def lote(d, i, g=None, pierde=0.1):
 def perdida(m, x, y_carta, casilla, falta, gana, bueno, peso_bueno=3.0):
     r, fc, plano = m(*x)
     j = y_carta >= 0
-    peso = torch.where(bueno, peso_bueno, torch.where(gana > 0, 1.5, 1.0))
+    peso = bueno if bueno.is_floating_point() else torch.where(bueno, peso_bueno, torch.where(gana > 0, 1.5, 1.0))
     pj = peso[j] / peso[j].mean()
     l_carta = (Fn.cross_entropy(m.cartas(fc[j], x[5][j]), y_carta[j], reduction="none") * pj).mean()
     l_casilla = (Fn.cross_entropy(m.casillas(r[j], fc[j], plano[j], y_carta[j]), casilla[j], reduction="none") * pj).mean()
@@ -121,6 +131,7 @@ def main():
     ap.add_argument("--desde", help="red de la que partir")
     ap.add_argument("--mazo", help="afinar solo con este mazo de simulador/mazos.json")
     ap.add_argument("--solo-buenos", action="store_true", help="solo jugadas de quien jugó bien y ganó")
+    ap.add_argument("--parecido", help="con --solo-buenos: ocho cartas; cuentan más los mazos que se les parecen y las defensas")
     ap.add_argument("--horas", type=float, default=1.0)
     ap.add_argument("--lote", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=1.5e-3)
@@ -136,7 +147,8 @@ def main():
     reserva = set(a.prueba.split(","))
     todas = sorted(p for p in Path(a.datos).glob("???.npz") if p.stem not in reserva)
     mazo = json.loads(Path("simulador/mazos.json").read_text())[a.mazo] if a.mazo else None
-    test = leer([Path(a.datos) / f"{r}.npz" for r in sorted(reserva)], mazo)
+    parecido = a.parecido.split(",") if a.parecido else None
+    test = leer([Path(a.datos) / f"{r}.npz" for r in sorted(reserva)], mazo, solo_buenos=bool(parecido))
     m = cargar(a.desde) if a.desde else Vidente(a.d, a.capas)
     m.train()
     opt = torch.optim.AdamW(m.parameters(), lr=a.lr, weight_decay=0.02, betas=(0.9, 0.98))
@@ -151,7 +163,7 @@ def main():
                 quedan = list(rng.permutation(todas))
             usar, quedan = quedan[:a.a_la_vez], quedan[a.a_la_vez:]
             d = None
-            d = leer(usar if mazo is None else todas, mazo, solo_buenos=a.solo_buenos)
+            d = leer(usar if mazo is None else todas, mazo, solo_buenos=a.solo_buenos, parecido=parecido)
         n = len(d["gana"])
         orden = torch.randperm(n, generator=g)
         for k in range(0, n - a.lote + 1, a.lote):

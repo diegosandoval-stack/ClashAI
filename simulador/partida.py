@@ -39,6 +39,12 @@ FIN = 300 * TICKS_S
 TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
 
 
+# Los números de las cartas desde el 7-12-2026 (RoyaleSim usa por defecto los de noviembre) y lo que su autor midió en esa versión del juego.
+TEMPORADA = {k: json.dumps(v) for k, v in {
+    "cards.CARD_TABLE": "client172612006_20261207", "status.BUFF_PULSE_AMOUNT": "per_pulse",
+    "combat.LOST_TARGET_SHOT": "client172612006_kept_point", "combat.STRAIGHT_SHOT_RANGE_END": "client172612006_spark_aim_tested"}.items()}
+
+
 class Motor:
     """Un motor por proceso: crearlo cuesta mucho más que empezar una partida."""
 
@@ -51,7 +57,7 @@ class Motor:
         self.caidas = [None, None]
         self.lentos = 0, 1                                # a qué lados les tarda el toque
         self.otra_carta = [0, 0]                          # toques que llegaron cuando en ese hueco ya había otra carta
-        self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
+        self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]], calibration_overrides=TEMPORADA)
         self.b.set_command_delay_ticks(RETRASO, RETRASO)
         self.nombres = [fila[0] for fila in json.loads(self.b.catalogue_json())]
         ids = {n: i for i, n in enumerate(self.nombres)}
