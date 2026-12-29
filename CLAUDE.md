@@ -105,6 +105,8 @@ El bot juega con cualquier mazo sin que se lo digan (`juego/mazo.py`, `ManoLibre
 las 8 que cree tener. Al empezar ve cinco; las otras tres las sabe cuando asoman, y desde entonces las recuerda. Antes, con los mazos al azar de
 los "mazos clásicos", confundía todas y tiraba hechizos creyendo que eran tropas: por eso "jugaba al azar" (28-12-2026). `mazo_visto.json` y
 `ajustes.yaml` solo sirven de relleno y para saber qué cartas son evolución o héroe (`cannon_ev1`, `musketeer_hero`).
+El framework no trae el dibujo de ningún héroe (292 de 400 mazos de liga llevan alguno): `juego/cartas_extra.npz` guarda sus vectores, sacados
+del dibujo oficial (`iconUrls.heroMedium` de la API de Supercell). Si sale una carta nueva, se añade ahí. Falta verlo en una mano real.
 El dueño anota quién ganó cada amistosa con `/resultado` (`juego/marcador.py`); viaja dentro
 del .zip de `/informe`, y aquí se pasa a `resultados/amistosas.csv`. `/estado` dice las cartas que ha visto en la partida.
 

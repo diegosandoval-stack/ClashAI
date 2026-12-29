@@ -32,6 +32,22 @@ def test_aprende_las_cartas_segun_pasan_y_una_rara_no_se_confunde():
     assert [c.name for c in avisos[-1]] == ["sparky", "goblin_gang", "tesla"]
 
 
+def test_lee_los_heroes_que_el_framework_no_conoce(monkeypatch):
+    """292 de 400 mazos de liga alta llevan alguno; antes ese hueco se quedaba sin leer y la carta no salía nunca."""
+    m = mano_libre([])
+    with np.load(M.EXTRA) as d:
+        heroes = {n: v for n, v in zip(d["names"].tolist(), d["vectors"]) if n.endswith("_hero") or n == "giant_ev1"}
+    huellas = M.art_embeddings()
+    monkeypatch.setattr(M, "art_embeddings", lambda: {**huellas, **heroes})
+    m.embed = lambda fotos: np.stack([{**huellas, **heroes}[f] for f in m.cartas])
+    for nombre in heroes:
+        m.reset()
+        for _ in range(2):
+            leidas, listas = mira(m, "zap", nombre, "cannon_ev1", "tesla", "bats")
+        assert leidas == ["zap", nombre.rsplit("_", 1)[0], "cannon", "tesla", "bats"] and listas == [0, 1, 2, 3]
+    assert len(heroes) >= 19
+
+
 def test_otra_partida_con_otro_mazo_empieza_de_cero():
     avisos = []
     m = mano_libre(avisos)

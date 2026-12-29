@@ -20,6 +20,11 @@ from simulador.nombres import separa
 ARCHIVO = Path(__file__).resolve().parents[1] / "mazo_visto.json"
 PARECIDO = 0.3        # distancia máxima: la buena da menos de 0,1 y dos cartas distintas nunca bajan de 0,44
 SIGUIENTE, VENTAJA = 0.42, 0.05      # la carta pequeña de "siguiente" se ve peor: vale si además gana con claridad a la segunda
+# Los héroes tienen otro dibujo y el framework no lo trae: su carta no se leía y atascaba el mazo. Sus vectores salen del dibujo oficial con
+# este recorte (5-95 % de ancho, 10-90 % de alto). Hecho lo mismo con las 43 evoluciones, sin usar su vector bueno: 41 bien y ninguna mal.
+# Las evoluciones van también, de segunda referencia.
+EXTRA = Path(__file__).with_name("cartas_extra.npz")
+PARECIDO_EXTRA, VENTAJA_EXTRA = 0.42, 0.03
 VECES = 2             # miradas seguidas en el mismo hueco hasta creerse una carta nueva
 
 
@@ -28,6 +33,11 @@ class ManoLibre(CardDetector):
         """``al_saber(cartas)``: se llama cada vez que se conoce una carta más de la partida, y con [] al empezar otra."""
         nombres = {n.removesuffix("_ev1") for n in art_embeddings()}
         super().__init__([getattr(Cards, n.upper()) for n in sorted(nombres) if F.carta_id(n) and hasattr(Cards, n.upper())])
+        with np.load(EXTRA) as d:
+            sitio = {c.name: i for i, c in enumerate(self.cards) if c}
+            valen = [i for i, n in enumerate(d["names"].tolist()) if n.rsplit("_", 1)[0] in sitio]
+            self.extra = d["vectors"][valen]
+            self.duenos = [sitio[d["names"][i].rsplit("_", 1)[0]] for i in valen]
         self.al_saber = al_saber
         self.conocidas: list = []
         self.seguidas = [(None, 0)] * self.HAND_SIZE
@@ -44,12 +54,25 @@ class ManoLibre(CardDetector):
 
     def _match_costs(self, crops):
         """Lo que no se parece a ninguna carta (una animación, el dedo) se lee como hueco vacío, no como la menos distinta."""
-        costes = super()._match_costs(crops)
+        fotos = self.embed(crops)
+        dibujos = 1 - fotos @ self.art_vectors.T           # el último es el hueco vacío
+        costes = np.full((len(crops), len(self.cards)), np.inf)
+        np.minimum.at(costes.T, self.art_owners, dibujos[:, :-1].T)
+        costes[:, self._deck_size:] = dibujos[:, -1:]
         cartas, vacio = costes[:, :self._deck_size], costes[:, self._deck_size:]
+        heroes = 1 - fotos @ self.extra.T
         mejor, segunda = np.partition(cartas[0], 1)[:2]
         vale = cartas <= PARECIDO
         if mejor <= SIGUIENTE and segunda - mejor >= VENTAJA and vacio[0, 0] > segunda:
             vale[0] = cartas[0] == mejor
+        for hueco, d in enumerate(heroes):
+            k = int(d.argmin())
+            otras = np.array(self.duenos) != self.duenos[k]
+            rivales = min(d[otras].min(), np.delete(cartas[hueco], self.duenos[k]).min(), vacio[hueco, 0])
+            if d[k] <= PARECIDO_EXTRA and rivales - d[k] >= VENTAJA_EXTRA:
+                vale[hueco] = False
+                vale[hueco, self.duenos[k]] = True
+                cartas[hueco, self.duenos[k]] = min(d[k], PARECIDO)
         cartas[~vale] = 9.0
         vacio[:] = np.minimum(vacio, SIGUIENTE + self.MEMORY_BONUS)
         return costes
