@@ -1,6 +1,7 @@
 """La grabación de cada partida, que se repite en la nube tal como la vio el bot."""
 import functools
 import io
+import json
 
 import numpy as np
 import pytest
@@ -45,6 +46,27 @@ def test_lo_grabado_se_repite_igual(cerebro, tmp_path):
     guardado, miradas = lee(io.BytesIO(datos))
     _, otra_vez = repasa(guardado, miradas, functools.partial(K.abrir, cerebro))
     assert otra_vez == jugadas
+
+
+def test_el_informe_trae_varias_partidas_y_no_pesa(tmp_path, monkeypatch):
+    """El dueño no pudo subir los de 9 MB."""
+    import os
+
+    import juego.grabar as G
+    from evaluacion.repasar import carpetas
+    for d in [f"2026-12-29_00000{n}" for n in range(4)] + [G.SIN_RECONOCER]:
+        (tmp_path / d).mkdir()
+        for k in range(30):
+            (tmp_path / d / f"{k}.0.jpg").write_bytes(os.urandom(2000))
+        if d != G.SIN_RECONOCER:
+            (tmp_path / d / "mazo.json").write_text("{}")
+            (tmp_path / d / "miradas.jsonl").write_text(json.dumps({"t": int(d[-1])}) + "\n")
+    nombre, datos = informe(tmp_path, tmp_path / "no_hay")
+    assert nombre == "2026-12-29_000003.zip" and len(carpetas(io.BytesIO(datos))) == 4
+    assert [lee(io.BytesIO(datos), c)[1][0]["t"] for c in carpetas(io.BytesIO(datos))] == [3, 0, 1, 2]
+    monkeypatch.setattr(G, "TOPE", 45_000)
+    _, datos = informe(tmp_path, tmp_path / "no_hay")
+    assert len(datos) <= 45_000 and lee(io.BytesIO(datos))[1] == [{"t": 3}]
 
 
 def test_si_no_puede_grabar_el_bot_sigue(tmp_path):

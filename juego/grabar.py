@@ -1,7 +1,7 @@
 """Guarda lo que el bot vio y decidió en cada partida, para poder arreglar en la nube lo que falle en el juego real.
 
 Cada partida es una carpeta de ``partidas/`` (fuera de git): ``miradas.jsonl`` con una línea por mirada y una foto cada pocos
-segundos. ``informe()`` la comprime para mandarla por Discord. Un fallo al grabar nunca para el juego.
+segundos. ``informe()`` comprime las últimas para mandarlas por Discord. Un fallo al grabar nunca para el juego.
 """
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ CADA_FOTO = 10.0      # segundos
 GUARDAR = 20          # partidas; las más viejas se borran
 SIN_RECONOCER = "sin_reconocer"      # fotos de cuando el bot no sabe en qué pantalla está, por si era una partida
 CADA_DUDA, DUDAS = 3.0, 80           # segundos entre esas fotos y cuántas se guardan
-TOPE = 9_000_000      # bytes: Discord no admite adjuntos de más de 10 MB
+TOPE = 3_000_000      # bytes: Discord admite 10 MB, pero el dueño tiene que volver a subirlo con mal internet
+OTRAS, DUDAS_INFORME = 9, 12         # partidas anteriores y fotos sin reconocer que viajan en el informe
 TORRES = ("left_enemy_princess", "right_enemy_princess", "left_ally_princess", "right_ally_princess", "enemy_king", "ally_king")
 
 
@@ -101,20 +102,31 @@ class Grabadora:
 
 
 def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, bytes]:
-    """La última partida en un .zip. Si no cabe en Discord, con menos fotos."""
+    """Las últimas partidas en un .zip ligero: la última con fotos, y de las anteriores (``otras/``) solo lo que vio y decidió."""
     partidas = sorted(d for d in Path(carpeta).glob("*") if (d / "miradas.jsonl").exists())
-    dudas = sorted((Path(carpeta) / SIN_RECONOCER).glob("*.jpg"))
+    dudas = sorted((Path(carpeta) / SIN_RECONOCER).glob("*.jpg"))[-DUDAS_INFORME:]
     if not partidas and not dudas:
         raise RuntimeError("todavía no hay ninguna partida grabada")
     sitio = partidas[-1] if partidas else dudas[0].parent
     fotos = sorted(sitio.glob("*.jpg"), key=lambda f: float(f.stem)) if partidas else []
-    fijos = [f for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador)) if f.exists()]
-    fijos += dudas                                         # como mucho 80 de unos 40 KB
+    otras = partidas[-OTRAS - 1:-1][::-1]
     while True:
         b = io.BytesIO()
         with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in [*fijos, *fotos]:
-                z.write(f, f"{SIN_RECONOCER}/{f.name}" if f.parent.name == SIN_RECONOCER else f.name)
-        if b.tell() <= TOPE or not fotos:
+            for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador), *fotos):
+                if f.exists():
+                    z.write(f, f.name)
+            for f in dudas:
+                z.write(f, f"{SIN_RECONOCER}/{f.name}")
+            for d in otras:
+                for f in (d / "mazo.json", d / "miradas.jsonl"):
+                    if f.exists():
+                        z.write(f, f"otras/{d.name}/{f.name}")
+        if b.tell() <= TOPE or not (fotos or dudas or otras):
             return f"{sitio.name}.zip", b.getvalue()
-        fotos = fotos[::2] if len(fotos) > 1 else []
+        if len(fotos) > 6:                                 # primero sobran fotos; después, partidas viejas
+            fotos = fotos[::2]
+        elif otras:
+            otras = otras[:-1]
+        else:
+            fotos, dudas = fotos[::2] if len(fotos) > 1 else [], dudas[:len(dudas) // 2]

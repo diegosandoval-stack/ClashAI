@@ -108,7 +108,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
     async def captura(i: discord.Interaction):
         await hacer(i, lambda: None, foto=True)
 
-    @comando("informe", "Archivo con lo que vio y decidió el bot en la última partida, para arreglar fallos")
+    @comando("informe", "Archivo con lo que vio y decidió el bot en las últimas 10 partidas, para arreglar fallos")
     async def informe_(i: discord.Interaction):
         await i.response.defer()
         try:

@@ -22,9 +22,16 @@ from juego.grabar import TORRES
 from simulador.nombres import separa
 
 
-def lee(ruta) -> tuple[dict, list[dict]]:
+def lee(ruta, carpeta: str = "") -> tuple[dict, list[dict]]:
     with zipfile.ZipFile(ruta) as z:
-        return json.loads(z.read("mazo.json")), [json.loads(x) for x in z.read("miradas.jsonl").decode("utf-8").splitlines()]
+        return (json.loads(z.read(carpeta + "mazo.json")),
+                [json.loads(x) for x in z.read(carpeta + "miradas.jsonl").decode("utf-8").splitlines()])
+
+
+def carpetas(ruta) -> list[str]:
+    """Las partidas del informe: "" es la última y las demás van en ``otras/``."""
+    with zipfile.ZipFile(ruta) as z:
+        return sorted((n.removesuffix("miradas.jsonl") for n in z.namelist() if n.endswith("miradas.jsonl")), key=lambda n: (n != "", n))
 
 
 def estado(m: dict) -> State:
@@ -58,7 +65,12 @@ def repasa(mazo, miradas, crear=None):
 
 
 def main():
-    mazo, miradas = lee(sys.argv[1])
+    for carpeta in carpetas(sys.argv[1]):
+        print(f"\n== {carpeta or 'última partida'}")
+        cuenta(*lee(sys.argv[1], carpeta))
+
+
+def cuenta(mazo, miradas):
     t0, t1 = miradas[0]["t"], miradas[-1]["t"]
     pausas = sorted((b["t"] - a["t"] for a, b in zip(miradas, miradas[1:])), reverse=True)
     tarda = sorted(m["tarda"] for m in miradas)
