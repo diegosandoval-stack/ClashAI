@@ -197,3 +197,6 @@ Apuntar los hechizos con más precisión (`pulso=0.3`), 120 partidas con mazos v
 `Dobles` (`juego/adornos.py`): una tropa suya vista también como del rival. Repitiendo tres amistosas: en la tercera deja de creer que el rival
 gastó P.E.K.K.A. y Príncipe oscuro; en las otras dos no cambia qué cartas le supone. Falta medirlo con partidas.
 Pendiente que se ve aquí: en cada amistosa le supone al rival 14 cartas distintas o más, y solo puede llevar 8.
+
+**Cuánto costaba dar por caída una torre en pie** (consejo sano contra consejo con ese fallo, mazos variados, 60 partidas): 40-20, el sano gana
+el 67 % [54-77]. En la prueba el fallo salta siempre que una torre propia baja de 2/3 de vida; en las amistosas reales no salta siempre.
