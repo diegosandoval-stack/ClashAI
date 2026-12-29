@@ -18,7 +18,7 @@ DATOS = game_data.data()["cards"]
 # Con cuántos ticks se pregunta qué carta tiraría, y lo segura que debe estar. En las 90 cartas de 4 partidas (29-12-2026): 60 de cada 100 salen
 # ya elegidas, 48 desde 1 s antes o más y 26 desde 2 s; en 28 estaba elegida otra. Toca la mano 1,6 veces por carta.
 ADELANTE, SEGURA = 40, 0.8
-# Contra el dueño (``paciente``), cuántos segundos deja la carta elegida antes de tirarla. Depende de la prisa (lo pidió el 29-12-2026): con el rival en mi
+# En toda partida (``paciente``), cuántos segundos deja la carta elegida antes de tirarla. Depende de la prisa (lo pidió el dueño): con el rival en mi
 # lado o el elixir casi lleno, nada; con tropas peleando, poco; con el campo en calma, más. Cada vez un tiempo distinto.
 CON_CALMA, EN_BATALLA = (2.5, 5.0), (0.5, 1.5)
 LLENO = 9             # elixir con el que ya no espera: se desperdiciaría
@@ -42,7 +42,7 @@ def al_nivel_de_babaaini(o):
 
 
 class PoliticaConsejo(PoliticaMastermind):
-    paciente, ver = False, None                            # ``paciente``: aguantar la carta elegida, solo contra el dueño
+    paciente, ver = False, None                            # ``paciente``: aguantar la carta elegida, en toda partida
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
     def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, **ajustes):

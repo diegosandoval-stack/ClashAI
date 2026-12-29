@@ -227,14 +227,11 @@ def test_la_carta_mantenida_no_estorba_a_la_siguiente(bot):
     assert bot.toques[1:] == [[bot._get_card_centre(2), bot._get_tile_centre(3, 10)]] and mano.elegida is None
 
 
-def test_mantener_solo_en_amistosas_y_si_falla_sigue_jugando(bot):
+def test_mantener_funciona_en_toda_partida_y_si_falla_sigue_jugando(bot):
     bot.emotes = E.Emotes(random.Random(1))
-    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: True
+    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: False
     bot.policy = N(politica=N(proxima=lambda s: 3))
-    bot.auto_start = True
-    bot._handle_game_step(estado())
-    assert bot.toques == []
-    bot.auto_start = False
+    bot.auto_start = True                                  # también con /batalla: el rival no ve la carta elegida
     bot._handle_game_step(estado())
     assert bot.toques == [[bot._get_card_centre(3)]]
     bot.toques.clear()
@@ -244,19 +241,21 @@ def test_mantener_solo_en_amistosas_y_si_falla_sigue_jugando(bot):
     assert bot.toques == [] and bot.sin_proxima
 
 
-def test_solo_espera_con_la_carta_contra_el_dueno(bot):
+def test_espera_con_la_carta_en_toda_partida(bot):
     dichas = []
     bot.emotes = E.Emotes(random.Random(1))
-    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: True
+    bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: False
     p = N(proxima=lambda s: 2, sujetar=dichas.append, paciente=None)
     bot.policy, bot.auto_start = N(politica=p), True
     s = estado()
     s.cards = [None, *(N(name=n) for n in "abcd")]
     bot._handle_game_step(s)
-    assert p.paciente is False and dichas == []            # con /batalla
+    assert p.paciente is True and dichas == ["c"]           # también con /batalla
     bot.auto_start = False
+    bot.toques.clear()
+    bot.state_reader.card_detector.elegida = None
     bot._handle_game_step(s)
-    assert p.paciente is True and dichas == ["c"]
+    assert p.paciente is True
 
 
 def test_si_el_panel_quedo_abierto_no_tira_nada_hasta_cerrarlo(bot):

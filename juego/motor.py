@@ -106,8 +106,8 @@ def clase_bot():
                 self.duda_panel = min(self.duda_panel, time.monotonic() + 5)
             self.amistosa = self.emotes.amistosa(state) and not self.auto_start      # con /batalla los rivales son desconocidos
             politica = getattr(self.policy, "politica", None)
-            if hasattr(politica, "sujetar"):               # contra él, deja la carta elegida más o menos tiempo según la prisa
-                politica.paciente = self.amistosa and not self.sin_proxima
+            if hasattr(politica, "sujetar"):               # deja la carta elegida más o menos tiempo según la prisa, en toda partida
+                politica.paciente = not self.sin_proxima
             super()._handle_game_step(state)
             mano = self.state_reader.card_detector
             if self.pending_play is not None:
@@ -118,7 +118,7 @@ def clase_bot():
             if punto:
                 self.duda_panel = float("inf")             # si se corta el cable a medias, al volver se mira
                 self.duda_panel = 0.0 if E.mandar(self, punto) else time.monotonic() + 5
-            elif self.amistosa and (hueco := self.emotes.mantener(state, lambda: self._proxima(state), mano.elegida)) is not None:
+            elif (hueco := self.emotes.mantener(state, lambda: self._proxima(state), mano.elegida)) is not None:
                 self.emulator.tap_sequence([self._get_card_centre(hueco)])
                 mano.elegida = hueco
                 if hasattr(politica, "sujetar"):

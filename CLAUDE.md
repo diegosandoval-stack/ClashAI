@@ -42,6 +42,9 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 - **No copiar código de vegetableleaf/clashai**: no tiene licencia. ClashRoyaleBuildABot y RoyaleSim sí se pueden usar.
 - **No subir IL_Replay** ni trozos suyos: no indica licencia.
 - **No disfrazar al bot de persona ante desconocidos** (gestos, emotes): eso, solo en amistosas con el dueño. Con los demás, solo saludos: "buena suerte" al empezar y "Good game!" al acabar.
+  **Aparte:** dejar la carta elegida unos segundos antes de tirarla (`paciente` en `juego/consejo.py`, `Emotes.mantener`) no es un gesto: el rival no ve qué
+  carta tienes elegida en tu propia mano, solo cuándo sale. Por eso, desde el 29-12-2026 el dueño pidió activarlo **en toda partida**, no solo en amistosas
+  (se quitó el `self.amistosa and` en `juego/motor.py`).
 - **Una mejora se demuestra con partidas**, no con el acierto al imitar. Dar siempre el margen de error y decir
   qué no se ha probado con el juego real.
 
