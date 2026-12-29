@@ -108,6 +108,11 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 (Aquí apunta el Claude del PC lo que ve en cada partida: fecha, momento, qué pasó y qué sospecha. Lo más nuevo, arriba.)
 
+- 2026-12-29 1:44 y 1:47, dos partidas contra desconocidos ganadas (2-1 y 2-0). El error «missing initial tower levels», que salía en el último segundo de casi todas,
+  era Mastermind creyendo que empezaba otra partida: al mirar adelante, pasado el final el reloj retrocede. **Corregido** en `juego/mastermind.py` y reproducido con
+  las grabaciones (4 y 5 errores antes, 0 ahora). No cambiaba el resultado. A la 1:44 la Bola de fuego remató una torre que el Gigante ya acababa: ahora los
+  hechizos de 4 o más esperan 2,5 s. Siguen sobrando segundos con Bola de fuego y Flechas en la mano (107-149 por partida): encargo 4.
+- El dueño va a jugar con héroes y evoluciones: mirar si la mano y las tropas se leen bien (`sin leer`, `None` en la mano). El bot no usa la habilidad de los héroes.
 - 2026-12-29 1:08, amistosa perdida en la prórroga con la torre izquierda del dueño a 12: el Veneno era la carta siguiente y tenía hasta 9 de elixir. **Corregido**
   en `juego/remate.py`: cuenta el Veneno (8 veces 20 a nivel 11, visto en el celular) y, si rematar gana la partida (rey, o cualquier torre en la prórroga), tira la
   tropa más barata para sacar el hechizo y guarda el elixir para él. La carta siguiente se deduce del orden cuando la foto no se reconoce (172 bien, 35 mal,

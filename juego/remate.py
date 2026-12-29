@@ -12,9 +12,10 @@ from clashroyalebuildabot.game.cards import Cards as _Cards
 Cards = {c.name: c for c in vars(_Cards).values() if hasattr(c, "target_anywhere")}
 
 SITIOS = {"enemy_king": (9, 28), "left_enemy_princess": (3, 25), "right_enemy_princess": (14, 25)}
-CALMA = 1.5           # segundos con esa vida antes de gastar un hechizo en una torre lateral: a menudo la tira la tropa que ya le pega
+CALMA, CALMA_CARO = 1.5, 2.5           # segundos con esa vida antes de gastar un hechizo en una torre lateral: a menudo la tira la tropa que ya le pega
 ESPERA = 3.5          # segundos que tarda en saberse si cayó
 INTENTOS = 2          # por torre: si no cae, la vida o el nivel se leyeron mal
+# Los caros esperan más: el Gigante pega cada 1,5 s, y a la 1:44 del 29-12-2026 tiró la Bola de fuego a una torre que él ya estaba acabando.
 BARATO = 3            # un hechizo de este elixir o menos se gasta en una torre lateral aunque estén atacando
 AL_RATO = {"poison": (160, 9.5)}      # lo que quita en total a nivel 11 (visto en el celular: 8 veces 20) y lo que tarda en saberse
 QUIETA = 0.8          # segundos seguidos en la mano para creerse una carta: al entrar parece otra
@@ -92,7 +93,9 @@ class Remate:
             desde = self.debil.setdefault(torre, t)
             hueco = min(m for m in mano if m[0] >= vida)[1]           # el más flojo que baste
             carta = s.cards[hueco + 1]
-            if t < self.hasta or self.intentos.get(torre, 0) >= INTENTOS or not gana and (atacan and carta.cost > BARATO or t - desde < CALMA):
+            caro = carta.cost > BARATO
+            if t < self.hasta or self.intentos.get(torre, 0) >= INTENTOS or not gana and (
+                    caro and atacan or t - desde < (CALMA_CARO if caro else CALMA)):
                 continue
             self.guarda = False
             self.hasta = t + AL_RATO.get(carta.name, (0, ESPERA))[1]

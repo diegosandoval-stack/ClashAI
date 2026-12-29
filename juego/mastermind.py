@@ -92,6 +92,8 @@ class PoliticaMastermind(PoliticaBabaaini):
         """Su código saca la velocidad de dos miradas separadas 5 ticks justos. Aquí el ritmo varía: se le pone dónde estaba cada
         una hace 5 ticks, según el desplazamiento que ya da el espejo."""
         enc, tick = self.bot.enc, int(o[0])
+        if tick < int(enc.prev_tick[0]):                   # al final no hay más allá que mirar: sin esto creería que es otra partida
+            enc.prev_tick[0] = tick
         if not 1 <= tick - int(enc.prev_tick[0]) <= 20:
             return
         filas = o[224:224 + 34 * o[48]].reshape(-1, 34)

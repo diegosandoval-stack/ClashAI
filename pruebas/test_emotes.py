@@ -166,7 +166,7 @@ def bot(monkeypatch):
 def test_el_bot_manda_el_emote_solo_en_amistosas(bot):
     bot._handle_game_step(estado())
     assert bot.emulator.mandados == [E.PULGAR] and bot.duda_panel == 0
-    for cambia in ({"auto_start": True}, {"emotes": None}, {"emotes": N(amistosa=lambda s: False, saluda=lambda s: None)}):
+    for cambia in ({"auto_start": True}, {"emotes": None}, {"emotes": N(amistosa=lambda s: False, saluda=lambda s: None, mantener=lambda *a: None)}):
         bot.toques.clear()
         bot.auto_start, bot.emotes = False, bot.emotes
         for k, v in cambia.items():

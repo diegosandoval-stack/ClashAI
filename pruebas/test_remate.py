@@ -34,7 +34,7 @@ def test_sin_elixir_o_sin_hechizo_no_hace_nada():
 def test_la_torre_lateral_espera_a_que_haya_calma():
     r = Remate()
     assert r.elegir(estado(izq=80), 0) is None and r.elegir(estado(izq=80, enemigos=[10]), 2) is None
-    assert r.elegir(estado(izq=80), 2.5) == (1, 3, 25)
+    assert r.elegir(estado(izq=80), 2.4) is None and r.elegir(estado(izq=80), 2.6) == (1, 3, 25)      # quizá la acabe una tropa
     assert Remate().elegir(estado(der=80, extra=True), 0) == (1, 14, 25)             # en la prórroga gana la partida
 
 

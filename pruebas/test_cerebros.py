@@ -186,3 +186,16 @@ def test_aguanta_solo_la_elegida_y_nunca_se_queda_parado():
     assert puede(6.1) == [False, True, False, False]
     p.sujeta = None
     assert puede(7.1) == [True] * 4                        # no se pudo elegir ninguna: no espera más
+
+
+def test_si_el_reloj_retrocede_mastermind_no_olvida_la_partida():
+    """29-12-2026, en el último segundo de cada partida: «missing initial tower levels»."""
+    from types import SimpleNamespace as N
+
+    from juego.mastermind import PoliticaMastermind
+    p = object.__new__(PoliticaMastermind)
+    enc = N(prev_tick=np.array([3580]), prev_ent_pos=[{7: (1.0, 2.0)}])
+    p.bot, o = N(enc=enc), np.zeros(7024, np.int32)
+    o[0] = 3560
+    p._velocidades(o)
+    assert enc.prev_tick[0] <= 3560                        # su código solo empieza de cero si la mirada es anterior a esta
