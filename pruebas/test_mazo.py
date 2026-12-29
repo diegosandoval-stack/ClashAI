@@ -90,3 +90,20 @@ def test_un_toque_no_se_da_por_bueno_por_leer_mal_un_elixir():
     estado = lambda elixir, carta: SimpleNamespace(elixir=elixir, cards=[None, None, carta, None, None])  # noqa: E731
     assert not t.landed(estado(8, Cards.GIANT)) and not t.landed(estado(8, None))
     assert t.landed(estado(5, Cards.GIANT)) and t.landed(estado(9, Cards.ZAP))
+
+
+def test_la_siguiente_solo_puede_ser_una_de_mis_ocho():
+    """En una amistosa real leyó Valquiria y Mago eléctrico como carta siguiente, que no estaban en el mazo."""
+    import numpy as np
+
+    from juego.mazo import ManoLibre
+    libre = ManoLibre()
+    todas = [c for c in libre.cards if c]
+    libre.embed = lambda fotos: fotos                      # en vez de fotos, el dibujo exacto de una carta en los cinco huecos
+    otra = np.repeat(libre.art_vectors[:1], 5, axis=0)
+    duena = libre.cards[libre.art_owners[0]]
+    n = libre.cards.index(duena)
+    assert libre._match_costs(otra)[0, n] < 0.1
+    libre.conocidas = [c for c in todas if c is not duena][:8]
+    costes = libre._match_costs(otra)
+    assert costes[0, n] == 9.0 and costes[1, n] < 0.1      # en la mano sí: puede ser otra partida con otro mazo

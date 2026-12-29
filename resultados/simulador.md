@@ -177,3 +177,9 @@ Todo con Hog 2.6 y `--formas`.
 | Gigante con Minero | 20-44 | 31,2 [21-43] |
 
 Falta confirmar Barril y Hog con otras semillas (540000) y pensando. Hog 2.6 pierde 0-8 contra Barril. El rival es siempre el mismo cerebro, no una persona.
+
+### ¿Cuánto vale nombrar bien las tropas del rival? (29-12-2026)
+
+`evaluacion/variado.py --confunde 0.18 0.42`: el mismo `consejo` contra sí mismo, mazos variados de liga, viendo mal y tarde como en el celular. A uno
+le salen con otro nombre el 18 % de las tropas del rival (como ahora); al otro, el 42 % (como antes de `juego/nombres.py`). Semilla 5700, 60 partidas:
+**42-18, 70 % [57-80]**. El error simulado es al azar entre todas las tropas, no los mismos cambios de nombre del celular.

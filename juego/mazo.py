@@ -61,6 +61,10 @@ class ManoLibre(CardDetector):
         costes[:, self._deck_size:] = dibujos[:, -1:]
         cartas, vacio = costes[:, :self._deck_size], costes[:, self._deck_size:]
         heroes = 1 - fotos @ self.extra.T
+        if len(self.conocidas) == 8:                       # la siguiente se ve pequeña: solo puede ser una de mis ocho
+            mias = np.array([c in self.conocidas for c in self.cards[:self._deck_size]])
+            cartas[0, ~mias] = 9.0
+            heroes[0, ~mias[self.duenos]] = 9.0
         mejor, segunda = np.partition(cartas[0], 1)[:2]
         vale = cartas <= PARECIDO
         if mejor <= SIGUIENTE and segunda - mejor >= VENTAJA and vacio[0, 0] > segunda:
