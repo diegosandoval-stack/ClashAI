@@ -25,6 +25,7 @@ class PoliticaConsejo(PoliticaMastermind):
         claro en vez de sortear entre las casillas buenas."""
         super().__init__(*args, **ajustes)
         self.peso, self.pulso, self.otra = peso, pulso, red()
+        self.idea = None                                   # para la vista: ganas de tirar (0 a 1) y cuánto le gusta cada carta
 
     def _mirar_otro(self):
         yo = self.nivel, self.escala
@@ -34,7 +35,16 @@ class PoliticaConsejo(PoliticaMastermind):
         finally:
             self.nivel, self.escala = yo
 
+    def _idea(self, tirar, gusta):
+        def reparte(v):
+            v = np.exp(np.clip(np.asarray(v, np.float64) - np.max(v), -60, 0))
+            return v / v.sum()
+        p = reparte(gusta)
+        cartas = sorted(((int(self.mias[h]), float(p[h])) for h in range(4) if self.mias[h] > 0 and p[h] >= 0.02), key=lambda c: -c[1])
+        return float(reparte(tirar)[1]), cartas
+
     def _accion(self, o, m):
+        self.idea = None
         if not m[1:2305].any():
             return super()._accion(o, m)
         otro, _ = self._mirar_otro()
@@ -53,6 +63,8 @@ class PoliticaConsejo(PoliticaMastermind):
                 b = np.concatenate([np.asarray(primero[1:5], np.float64) / self.calma, np.full(len(z) - 4, -1e6)])
             else:
                 b = np.asarray(casillas[elegida], np.float64) / self.calma
+            if paso == 1:
+                self.idea = self._idea(self.peso * z + (1 - self.peso) * b, primero[1:5])
             vale = np.ones(len(z), bool) if legal is None else np.asarray(legal, bool)
             z, b = (np.maximum(v - v[vale].max(), -60) if vale.any() else v for v in (z, b))
             apunta = paso == 3 and self.pulso != 1 and elegida < 4 and es_hechizo(self.mias[elegida])

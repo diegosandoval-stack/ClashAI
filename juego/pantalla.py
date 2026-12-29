@@ -1,9 +1,11 @@
 """Adaptar el framework al celular del dueño, un TCL 40 XL: tiene Android 13, y el juego sale con otras medidas."""
 from __future__ import annotations
 
+from collections import deque
 from pathlib import Path
 
 LECTOR = Path(__file__).parent / "lector" / "lector.jar"      # se compila con juego/lector/construir.sh
+DICE = deque(maxlen=5)                                        # lo último que dijo el lector, por si se cae
 ANDROID_MINIMO = 33                                           # Android 13
 
 
@@ -13,6 +15,11 @@ def usar_lector_propio() -> None:
 
     emulator.MIN_SDK = ANDROID_MINIMO
     jpeg_screen.JPEG_SERVER_PATH = str(LECTOR)
+
+    def apunta(process) -> None:
+        for linea in process.stdout or ():
+            DICE.append(linea.rstrip())
+    jpeg_screen.JpegScreen._log_output = staticmethod(apunta)
 
 
 # El framework se midió en un celular donde el juego deja una franja libre arriba. En otros (el TCL del dueño, a 720x1280) no la deja:

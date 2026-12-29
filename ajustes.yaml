@@ -18,3 +18,5 @@ piensa: 8
 # Quién decide: consejo (Mastermind v1 y Ss-babaaini juntos, 114 MB), uno solo (mastermind o babaaini) o kata (CR-Kata).
 # Solo kata usa "piensa".
 cerebro: consejo
+# Dibujar la partida en la ventana de PowerShell: el campo, lo que ve el bot y lo que piensa. Con false no dibuja nada.
+vista: true

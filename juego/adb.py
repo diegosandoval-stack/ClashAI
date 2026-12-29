@@ -24,9 +24,9 @@ class Adb:
                 "No veo ningún celular. Revisa que el cable esté bien puesto, que sirva para datos y que la depuración por USB esté activada.")
         return self.serial if self.serial in vivos else vivos[0]
 
-    def comprobar(self) -> None:
-        """Lanza un error que se entienda si no hay celular o emulador listo."""
-        self._serial_real()
+    def comprobar(self) -> str:
+        """El serial del celular conectado. Lanza un error que se entienda si no hay ninguno listo."""
+        return self._serial_real()
 
     def _correr(self, *args: str, timeout: float = 20) -> bytes:
         r = subprocess.run([self.ruta, "-s", self._serial_real(), *args], capture_output=True, timeout=timeout)

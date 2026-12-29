@@ -1,6 +1,7 @@
 """Enciende y apaga el bot que juega, en un hilo aparte para que Discord siga respondiendo."""
 from __future__ import annotations
 
+import subprocess
 import threading
 import time
 
@@ -11,12 +12,14 @@ from juego import mazo as M
 from juego.grabar import Grabadora
 from juego.kata import PoliticaKata, abrir
 from juego.nombres import poner_nombres
-from juego.pantalla import adaptar_medidas, usar_lector_propio
+from juego.pantalla import DICE, adaptar_medidas, usar_lector_propio
 from juego.toques import preparar, usar_toques_propios
+from juego.vista import Vista
 from simulador.nombres import separa
 
 
 ESPERA_TOQUE = 2.5    # segundos hasta dar por perdido un toque. Con 1 (el del framework) y toques lentos, el 19 % salía con otra carta
+REINTENTA = 120.0     # segundos que intenta volver a ver el celular si se corta la imagen
 TARDANZA = 0.35       # segundos: si pensar una jugada tarda más en este PC, prueba menos jugadas
 
 
@@ -34,6 +37,12 @@ def clase_tirada():
     return Tirada
 
 
+def es_del_celular(error: Exception) -> bool:
+    from clashroyalebuildabot.jpeg_screen import ScreenServerError
+    from clashroyalebuildabot.utils.error_handling import WikifiedError
+    return isinstance(error, (WikifiedError, ScreenServerError, OSError, EOFError, subprocess.SubprocessError))
+
+
 def clase_bot():
     """El ``Bot`` del framework pulsa "jugar otra vez" y "OK" aunque no deba buscar rivales. Aquí, fuera de una partida no toca nada."""
     from clashroyalebuildabot.bot.bot import Bot
@@ -41,6 +50,41 @@ def clase_bot():
     Tirada = clase_tirada()
 
     class BotSinRepetir(Bot):
+        cortes = ()                                        # por qué se cortó la imagen, cada vez
+
+        def step(self, state):
+            try:
+                return super().step(state)
+            except Exception as e:
+                if not es_del_celular(e) or self._stop_event.is_set() or not self._reconectar(e):
+                    raise
+                return state
+
+        def _reconectar(self, error) -> bool:
+            """El framework se apaga al primer corte de imagen (un cable que se mueve basta). Aquí se vuelve a abrir solo el lector: cambiar
+            otra vez el tamaño de la pantalla recargaría el juego en plena partida."""
+            motivo = " ".join(str(error).split())[:160] + (f" [{DICE[-1]}]" if DICE else "")
+            self.cortes = (*self.cortes, f"{time.strftime('%H:%M:%S')} {motivo}")
+            logger.warning(f"Se cortó la imagen del celular: {motivo}. La vuelvo a abrir.")
+            e, hasta = self.emulator, time.monotonic() + REINTENTA
+            while not self._stop_event.is_set() and time.monotonic() < hasta:
+                try:
+                    if e.screen is not None:
+                        e.screen.close()
+                    with e._input_lock:
+                        e._stop_input_shell()
+                    e._last_frame = None
+                    e._set_display()                       # no hace nada si sigue como estaba
+                    e._start_screen()
+                    preparar(e)
+                    logger.info("Vuelvo a ver el celular.")
+                    return True
+                except Exception as otro:
+                    if not es_del_celular(otro):
+                        raise
+                    self._stop_event.wait(1.0)
+            return False
+
         def _click_screen(self, name, state=None):
             if not self.auto_start:
                 return
@@ -62,10 +106,11 @@ def torres_16():
 
 
 class Motor:
-    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0, cerebro: str = "kata"):
+    def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0, cerebro: str = "kata", vista: bool = False):
         self.poner(mazo)
         self.vistas: list[str] = []                        # las cartas ya conocidas de esta partida
         self.serial, self.ganas, self.piensa, self.cerebro = serial, ganas, piensa, cerebro
+        self.vista = vista                                 # dibujar la partida en la ventana
         self.bot = None
         self.hilo: threading.Thread | None = None
         self.politica: PoliticaKata | None = None
@@ -118,7 +163,7 @@ class Motor:
         acciones = actions_for_deck(self.mazo)
         self.politica = abrir(self.cerebro, self.mazo, ganas=self.ganas, piensa=self.piensa, limite=TARDANZA, futuro=-1)
         self.politica.formas = self.formas
-        grabadora = Grabadora(self.politica, self.mazo_puesto)
+        grabadora = Grabadora(self.politica, self.mazo_puesto, vista=Vista() if self.vista else None)
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
         adaptar_medidas(self.bot.state_reader)
         poner_nombres(self.bot.state_reader)
@@ -151,4 +196,5 @@ class Motor:
             f" Fallos al decidir: {self.politica.fallos['error']} ({self.politica.ultimo_error})."
             if self.politica.fallos.get("error") else "") + (
             f" Retraso de la pantalla: {np.median(self.politica.retrasos) / 20:.1f} s." if len(self.politica.retrasos) >= 3 else "") + (
+            f" La imagen se cortó {len(c)} veces y volvió (la última: {c[-1]})." if (c := getattr(self.bot, "cortes", ())) else "") + (
             f" Cada jugada tarda {np.median(ms) / 1000:.2f} s en tocar." if (ms := getattr(getattr(self.bot, "emulator", None), "toques_ms", None)) else "") + mazo

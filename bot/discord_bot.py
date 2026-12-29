@@ -8,6 +8,7 @@ import asyncio
 import io
 import os
 import re
+import sys
 from pathlib import Path
 
 import discord
@@ -16,7 +17,7 @@ from discord import app_commands
 
 from juego import marcador
 from juego.adb import Adb
-from juego.grabar import informe
+from juego.grabar import REGISTRO, informe
 from juego.mazo import guardado
 from juego.motor import Motor
 
@@ -79,7 +80,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
     @comando("jugar", "Enciende el bot: juega la partida que tú empieces (no busca rivales)")
     async def jugar(i: discord.Interaction):
         def f():
-            adb.comprobar()
+            motor.serial = adb.comprobar()                 # con otro serial, el framework reinicia adb y tarda 5 s más
             motor.encender(buscar_partidas=False)
             return "Encendido. Empieza una partida de **entrenamiento** (usa /captura y /tocar)."
         await hacer(i, f)
@@ -92,7 +93,7 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
             return
 
         def f():
-            adb.comprobar()
+            motor.serial = adb.comprobar()                 # con otro serial, el framework reinicia adb y tarda 5 s más
             motor.encender(buscar_partidas=True)
             return "Encendido, buscando partida. Usa /parar para detenerlo."
         await hacer(i, f)
@@ -141,15 +142,24 @@ def crear(dueno: int, servidor: int, motor: Motor, adb: Adb) -> discord.Client:
     return cliente
 
 
+def registrar():
+    """En la ventana, solo lo importante (el framework escribe diez líneas por segundo); lo mismo queda en un archivo para /informe."""
+    from loguru import logger
+    logger.remove()
+    logger.add(sys.stderr, level="INFO", format="{time:HH:mm:ss} {level} {message}")
+    logger.add(REGISTRO, level="INFO", rotation="500 KB", retention=1, encoding="utf-8")
+
+
 def main():
     leer_env(RAIZ / ".env")
     faltan = [k for k in ("DISCORD_TOKEN", "DISCORD_DUENO_ID", "DISCORD_SERVIDOR_ID") if not os.environ.get(k)]
     if faltan:
         raise SystemExit(f"Faltan en el archivo .env: {', '.join(faltan)} (mira .env.ejemplo)")
+    registrar()
     ajustes = yaml.safe_load((RAIZ / "ajustes.yaml").read_text(encoding="utf-8"))
     serial = ajustes["dispositivo"]
     motor = Motor(guardado(ajustes["mazo"]), serial, piensa=int(ajustes.get("piensa", 0)),
-                  cerebro=ajustes.get("cerebro", "kata"))
+                  cerebro=ajustes.get("cerebro", "kata"), vista=bool(ajustes.get("vista", True)))
     cliente = crear(int(os.environ["DISCORD_DUENO_ID"]), int(os.environ["DISCORD_SERVIDOR_ID"]), motor, Adb(serial))
     try:
         cliente.run(limpio(os.environ["DISCORD_TOKEN"]))

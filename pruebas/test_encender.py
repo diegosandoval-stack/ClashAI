@@ -63,3 +63,59 @@ def test_enciende_mira_y_se_apaga(motor):
     assert motor.encendido and motor.error is None
     motor.apagar()
     assert celular.cerrado.is_set() and not motor.encendido
+
+
+class CelularCortado(Celular):
+    """Al quinto vistazo se suelta el cable, y vuelve a los dos intentos."""
+
+    def __init__(self, device_serial):
+        super().__init__(device_serial)
+        self.screen, self.input_shell, self._input_lock, self._last_frame = None, None, threading.Lock(), None
+        self.tamanos, self.arranques, self.roto = 0, 0, False
+
+    def take_screenshot(self):
+        from clashroyalebuildabot.utils.error_handling import WikifiedError
+        if self.miradas == 4 and not self.arranques:
+            self.roto = True
+        if self.roto:
+            raise WikifiedError("008", "Lost the connection to the screen server.")
+        return super().take_screenshot()
+
+    def _stop_input_shell(self):
+        pass
+
+    def _set_display(self):
+        self.tamanos += 1
+
+    def _start_screen(self):
+        self.arranques += 1
+        if self.arranques < 2:
+            raise OSError("sin celular")
+        self.roto = False
+
+
+def test_si_se_corta_la_imagen_vuelve_solo(motor, monkeypatch):
+    import clashroyalebuildabot.bot.bot as B
+    monkeypatch.setattr(B, "Emulator", CelularCortado)
+    motor.encender()
+    celular = motor.bot.emulator
+    assert espera(lambda: celular.miradas >= 8)
+    assert motor.encendido and celular.arranques == 2 and not celular.cerrado.is_set()
+    assert "se cortó 1 veces" in motor.resumen()
+
+
+def test_si_no_vuelve_se_apaga_y_dice_por_que(motor, monkeypatch):
+    import clashroyalebuildabot.bot.bot as B
+
+    import juego.motor as M
+
+    class Muerto(CelularCortado):
+        def _start_screen(self):
+            self.arranques += 1
+            raise OSError("sin celular")
+    monkeypatch.setattr(B, "Emulator", Muerto)
+    monkeypatch.setattr(M, "REINTENTA", 1.5)
+    motor.encender()
+    celular = motor.bot.emulator
+    assert espera(lambda: not motor.encendido)
+    assert celular.cerrado.is_set() and "Lost the connection" in motor.error

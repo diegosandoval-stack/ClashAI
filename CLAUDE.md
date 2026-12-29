@@ -7,7 +7,7 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 
 Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
 El emulador ya está instalado en el PC del dueño y arranca con su Iris Xe (28-12-2026). El 28-12-2026 el bot quedó
-instalado en el PC ("Todo bien"), con Discord y el TCL por USB: `/captura` funciona. Falta comprobar que lee bien una partida real.
+instalado en el PC ("Todo bien"), con Discord y el TCL por USB: `/captura` funciona. Ya juega amistosas reales con el dueño, que las gana, pero cada vez más reñidas.
 **Bloqueo:** Clash Royale (17.456.261206) se cierra al abrirlo en el emulador de Google. Informe del PC del 28-12-2026: a los 0,2 s, antes
 de dibujar nada, el código de protección del juego (`gfsqezd`, en `CoreComponentFactory`) mira datos del sistema y lanza el error `02`. No es
 memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en wesmar/wsa-next, 266), aunque `02` no está documentado.
@@ -140,6 +140,12 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   (26 a 29 de 44). No está en el bot.
 - Los enlaces de `cdn.discordapp.com` de los `/informe` se pueden bajar desde aquí: es la vía cuando su wifi no deja subirlos al chat. Caducan en un día.
 - TowerBench (ofthevalley.cc/towerbench, 28-12-2026): en mazos variados, Mastermind v1 y Ss-babaaini son el 1 y el 2. Son los del `consejo`.
+- **Encender el bot entero antes de subir** (`pruebas/test_encender.py`): el 28-12-2026 subí `motor.py` sin una línea y `/jugar` fallaba siempre.
+- Si se corta la imagen del celular, `BotSinRepetir._reconectar` reabre solo el lector (cambiar `wm size` recargaría el juego) hasta 2 minutos.
+  El motivo sale en `/estado` y en `registro.txt`, que viaja en `/informe`. El framework se apagaba al primer corte ("Emulator closed").
+- `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
+- `juego/adornos.py` quita lo que lleva 20 s clavado en una casilla: en el campo de Navidad un regalo del río era un Megaesbirro mío el 62 % del
+  tiempo. De 125 fondos de SudhishNeel, 11 engañan así al detector.
 - El dueño quiere que aprenda de profesionales. IL_Replay quitó nombres y trofeos: NO se puede comprobar quién lo es, así
   que no llamarlos profesionales. `entrenamiento/calidad.py` marca a los que ganaron clasificatorias con todo al máximo
   y sin desperdiciar elixir, y `imitar.py` les da 3 veces más peso (`--solo-buenos`: solo ellos).

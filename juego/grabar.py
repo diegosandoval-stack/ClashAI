@@ -14,9 +14,11 @@ from pathlib import Path
 
 from loguru import logger
 
+from juego.adornos import Adornos
 from juego.marcador import ARCHIVO as MARCADOR
 
 CARPETA = Path(__file__).resolve().parents[1] / "partidas"
+REGISTRO = CARPETA / "registro.txt"     # avisos y errores del bot, por ejemplo por qué se cortó la imagen
 CADA_FOTO = 10.0      # segundos
 GUARDAR = 20          # partidas; las más viejas se borran
 SIN_RECONOCER = "sin_reconocer"      # fotos de cuando el bot no sabe en qué pantalla está, por si era una partida
@@ -29,11 +31,13 @@ TORRES = ("left_enemy_princess", "right_enemy_princess", "left_ally_princess", "
 class Grabadora:
     """Hace de ``policy`` (delega en la de verdad) y de ``visualizer`` (recibe la foto) del bot del framework."""
 
-    def __init__(self, politica, mazo, carpeta: Path = CARPETA, reloj=time.monotonic):
+    def __init__(self, politica, mazo, carpeta: Path = CARPETA, reloj=time.monotonic, vista=None):
+        self.vista = vista                                 # la partida en la ventana de PowerShell
         self.politica, self.mazo, self.carpeta, self.reloj = politica, mazo, Path(carpeta), reloj
         self.espejo = self.sitio = self.foto = None
         self.ultima_foto = self.ultima_duda = -99.0
         self.rota = False
+        self.adornos = Adornos()
 
     def run(self, foto, state) -> None:
         self.foto = foto
@@ -54,7 +58,15 @@ class Grabadora:
 
     def choose(self, state):
         t0 = self.reloj()
+        if self.adornos is not None:
+            try:
+                self.adornos.quitar(state, t0)
+            except Exception:
+                self.adornos = None
+                logger.exception("No se pudieron quitar los adornos del campo; el bot sigue jugando")
         jugada = self.politica.choose(state)
+        if self.vista is not None:
+            self.vista.mirar(state, jugada, self.politica)
         if not self.rota:
             try:
                 self._apunta(state, jugada, t0, self.reloj() - t0)
@@ -116,6 +128,8 @@ def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, by
             for f in (sitio / "mazo.json", sitio / "miradas.jsonl", Path(marcador), *fotos):
                 if f.exists():
                     z.write(f, f.name)
+            if (registro := Path(carpeta) / REGISTRO.name).exists():
+                z.writestr(REGISTRO.name, registro.read_bytes()[-60_000:])
             for f in dudas:
                 z.write(f, f"{SIN_RECONOCER}/{f.name}")
             for d in otras:
