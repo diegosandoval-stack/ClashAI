@@ -21,7 +21,7 @@ MAZOS = Path(__file__).parents[1] / "datos" / "mazos_liga.json"
 
 # Mazos con nombre para ``--mazo``. El del dueño y los más usados de cada tipo en liga alta.
 MIOS = {
-    "dueno": "mega_knight royal_hogs_ev1 minipekka mother_witch zappies fireball barbarian_barrel skeletons",
+    "dueno": "mega_knight_ev1 royal_hogs_ev1 minipekka mother_witch zappies fireball barbarian_barrel skeletons",
     "barril": "dart_goblin goblin_barrel_ev1 ice_spirit inferno_tower knight_hero princess skeleton_army_ev1 the_log",
     "mortero": "barbarian_barrel cannon_cart fireball goblin_gang ice_wizard_hero mortar_ev1 rascals skeleton_barrel_ev1",
     "hog": "cannon_ev1 fireball hog_rider ice_golem ice_spirit musketeer_hero skeletons_ev1 the_log",

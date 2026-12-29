@@ -10,6 +10,7 @@ import numpy as np
 from clashroyalebuildabot.game import game_data
 
 from cerebro import features as F
+from cerebro import tablero as T
 
 from .babaaini import PoliticaBabaaini, red
 from .mastermind import PoliticaMastermind, codigo
@@ -46,11 +47,16 @@ class PoliticaConsejo(PoliticaMastermind):
     paciente, ver = False, None                            # ``paciente``: aguantar la carta elegida, en toda partida
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
-    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, **ajustes):
+    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
-        claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado."""
+        claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
+        ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada."""
         super().__init__(*args, **ajustes)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, red()
+        self.humano, self.tercero = humano, None
+        if humano:
+            from .humano import Humano
+            self.tercero = Humano()
         self.ultima = None                                 # la última mirada y mis cuatro cartas, para ``proxima``
         self.idea = None                                   # para la vista: ganas de tirar (0 a 1) y cuánto le gusta cada carta
 
@@ -149,6 +155,8 @@ class PoliticaConsejo(PoliticaMastermind):
     def _nueva_partida(self):
         super()._nueva_partida()
         self.ultima = None
+        if getattr(self, "tercero", None):
+            self.tercero.torres = T.Torres()
         self._suelta()
 
     def _decide(self, o, m):
@@ -179,6 +187,10 @@ class PoliticaConsejo(PoliticaMastermind):
             mezcla = self.peso * z + (1 - self.peso) * b
             if paso == 1 and self.prisa and any(e.position.tile_y <= 16 for e in self.ver.enemies):
                 mezcla[1] += self.prisa
+            if self.tercero and paso == 2 and self.tercero.mira(self, self.ver):
+                mezcla[:4] += self.humano * self.tercero.cartas(self.mias, vale[:4])
+            elif self.tercero and paso == 3 and elegida < 4:
+                mezcla = mezcla + self.humano * self.tercero.casillas(self.mias[elegida])
             r = sortea(mezcla, legal, self.pulso if apunta else 1.0, top_p, rng)
             if paso == 2:
                 elegida = r

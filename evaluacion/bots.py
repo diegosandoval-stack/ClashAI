@@ -48,7 +48,7 @@ def mastermind(mazo, reloj, **ajustes):
 def consejo(mazo, reloj, **ajustes):
     """Mastermind y Ss-babaaini decidiendo juntos. ``peso``: lo que cuenta Mastermind."""
     from juego.consejo import PoliticaConsejo
-    return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k in ("peso", "prisa", "pulso", "calma") else int(v) for k, v in ajustes.items()})
+    return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k in ("peso", "prisa", "pulso", "calma", "humano") else int(v) for k, v in ajustes.items()})
 
 
 class _Azar:
