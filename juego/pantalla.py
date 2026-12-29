@@ -1,7 +1,9 @@
 """Adaptar el framework al celular del dueño, un TCL 40 XL: tiene Android 13, y el juego sale con otras medidas."""
 from __future__ import annotations
 
+import time
 from collections import deque
+from dataclasses import replace
 from pathlib import Path
 
 LECTOR = Path(__file__).parent / "lector" / "lector.jar"      # se compila con juego/lector/construir.sh
@@ -28,6 +30,10 @@ def usar_lector_propio() -> None:
 CAMPO = {"normal": (33.5, 16.64, 506.9, 13.36), "sin_franja": (32.5, 16.86, 505.0, 13.64)}
 SUBE = {"enemy_princess": -11, "enemy_king": -13}             # cuánto suben los recuadros de la vida de las torres del rival
 SUBE_RELOJ = -13
+# En la prórroga el reloj sale sobre un cuadro rojo que late, y a ratos el framework no se fía de lo que lee: creía acabada la partida y dormía un
+# segundo. El 29-12-2026 pasó a ciegas del 11 al 28 % de tres prórrogas. La barra de elixir desaparece en cuanto acaba de verdad: si hace menos de
+# SIGUE segundos estaba en partida y la barra está, sigue en partida.
+SIGUE = 8.0
 
 
 class Medidas:
@@ -71,11 +77,38 @@ def _baja(caja, y):
     return caja[0], caja[1] + y, caja[2], caja[3] + y
 
 
-def adaptar_medidas(lector) -> Medidas:
+def _elixir(pantalla, foto):
+    """El elixir que marca la barra, o ``None`` si no hay barra."""
+    from clashroyalebuildabot.constants.screenshot import ELIXIR_NUMBER_BOX
+    from clashroyalebuildabot.detectors import elixir_reader
+    from clashroyalebuildabot.utils.image import crop
+
+    if not elixir_reader.bar_shows(foto):
+        return None
+    (numero,) = pantalla.elixir.read([crop(foto, ELIXIR_NUMBER_BOX)])
+    return numero if numero is not None and numero <= elixir_reader.MAX_ELIXIR else elixir_reader.elixir_from_bar(foto)
+
+
+def adaptar_medidas(lector, reloj=time.monotonic) -> Medidas:
     """Conecta las medidas al ``StateReader`` del framework."""
     medidas = Medidas()
     medidas.poner("normal")
-    en_partida, tropas = lector.screen_detector.in_battle, lector.unit_detector.run
+    pantalla, tropas = lector.screen_detector, lector.unit_detector.run
+    leido, visto = pantalla.in_battle, None                # ``visto``: el último reloj leído con seguridad, y cuándo
+
+    def en_partida(foto):
+        nonlocal visto
+        if leido(foto):
+            visto = pantalla.last_timer, reloj()
+            return True
+        return False
+
+    def sigue(foto):
+        if visto is None or reloj() - visto[1] > SIGUE or (elixir := _elixir(pantalla, foto)) is None:
+            return False
+        pantalla.last_elixir = elixir
+        pantalla.last_timer = replace(visto[0], time_left=max(0.0, visto[0].time_left - int(reloj() - visto[1])))
+        return True
 
     def in_battle(foto):
         if en_partida(foto):
@@ -85,7 +118,7 @@ def adaptar_medidas(lector) -> Medidas:
         if en_partida(foto):
             return True
         medidas.poner(antes)
-        return False
+        return sigue(foto)
 
     lector.screen_detector.in_battle = in_battle
     lector.unit_detector.run = lambda foto, *a, **k: tropas(medidas.campo(foto), *a, **k)

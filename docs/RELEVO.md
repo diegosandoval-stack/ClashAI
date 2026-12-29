@@ -114,6 +114,16 @@ la partida (1 y 2). Para entrenar de verdad hace falta una GPU gratis de Kaggle,
 Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente libre es 630000.
 
 ## Hallazgos del PC
+- **Serie de 10 partidas con el mazo del Megacaballero (desde las 2:44 del 29-12-2026; se revisan de dos en dos).** Rivales de unas 10.000 copas; sus tropas y torres, de nivel 14;
+  las del bot, de 12 a 15: aquí el nivel no explica las derrotas. (1) 2:44, perdió. (2) 2:47, perdió. (3) 2:51, ganó: Bola de fuego al rey a 97 (regla de
+  `remate.py`). (4) 2:56, perdió. El resultado se ve en las fotos de `partidas/sin_reconocer` (final y copas de la pantalla de VS). **Las cuatro se decidieron en la prórroga, y ahí estaba
+  medio ciego:** el reloj rojo no se leía con seguridad, el framework daba la partida por acabada y dormía 1 s. A ciegas 20, 28, 29, 11 y 41 % de las cinco prórrogas de más de 20 s
+  (36 s de 88 en la 4). Corregido en `juego/pantalla.py` (`SIGUE`): si hace un momento había partida y la barra de elixir está, sigue. De 80 fotos dudosas, 50 eran
+  partida y ahora las reconoce; las otras 30 son menús y finales, y las rechaza.
+  **En la 1, la 2 y la 4 acabó con 7-10 de elixir y el Megacaballero en la mano sin poder tirarlo:** con la evolución lista le pasa un brillo blanco y se leía a ratos como nada o como
+  Príncipe oscuro. Corregido en `juego/mazo.py` (`RECUERDA`, `BRILLO`, `CLARA`). **Ballesta:** 24 s de la partida 1 con una apuntando, 4 o más de elixir y sin tirar. Una parte
+  era la pausa con la carta elegida, que solo se saltaba con tropas en mi lado; ahora también con Ballesta o Mortero al otro lado (`ASEDIO` en `juego/consejo.py`).
+  El resto es del cerebro: encargo 5, ahora con el mazo del dueño. Tarda de media 2-5 s en tirar algo cuando una tropa entra en su lado (medido en 20 partidas).
 - **Partidas de las 2:07 a las 2:27 del 29-12-2026: por qué empezó a perder.** (1) Con Hog 2.6 fue por detrás en 4 de 4; con el inicial iba por delante en casi
   todas. (2) **Mis mediciones lo frenaron**: de unas 8 miradas por segundo a 2-4 desde las 2:14; al pararlas volvió a 0,11 s entre miradas. Prioridad baja no basta:
   con partida, nada. (3) **Prórroga a ciegas** (2:16): la torre cayó en el último segundo sin leerse, el espejo dio la partida por perdida y las reglas simples

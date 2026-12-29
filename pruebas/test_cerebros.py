@@ -141,9 +141,9 @@ def test_cuenta_los_niveles_que_lleva_el_rival():
     assert filas[:2, 11].tolist() == [14, 11] and set(o[192:200]) == {14}
 
 
-def _campo(elixir=5, rival=(), mias=()):
+def _campo(elixir=5, rival=(), mias=(), tropa="knight"):
     from types import SimpleNamespace as N
-    return N(elixir=elixir, enemies=[N(position=N(tile_y=y)) for y in rival], allies=[N(position=N(tile_y=y)) for y in mias])
+    return N(elixir=elixir, enemies=[N(position=N(tile_y=y), unit=N(name=tropa)) for y in rival], allies=[N(position=N(tile_y=y)) for y in mias])
 
 
 def _paciente():
@@ -168,6 +168,7 @@ def test_con_prisa_tira_ya_y_con_calma_aguanta_la_carta():
     assert len(vistos) > 10                                # no siempre el mismo tiempo
     assert p._espera(_campo(mias=[20])) <= C.EN_BATALLA[1] < p._espera(_campo(rival=[30]))
     assert p._espera(_campo(rival=[12])) == p._espera(_campo(elixir=9)) == 0
+    assert p._espera(_campo(rival=[18], tropa="x_bow")) == 0 < p._espera(_campo(rival=[18]))      # la Ballesta ya pega desde el otro lado
 
 
 def test_aguanta_solo_la_elegida_y_nunca_se_queda_parado():

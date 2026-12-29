@@ -39,6 +39,11 @@ DUDOSA, VENTAJA_DUDOSA = 0.58, 0.06
 # Sabidas las ocho, segundos que tiene que seguir ahí una carta ajena para creer que el mazo es otro: el 29-12-2026 leyó durante segundo y medio unos
 # Rompemuros que no llevaba, olvidó las ocho y jugó el último minuto con huecos sin leer.
 FIRME = 4.0
+# Con la evolución lista, un brillo blanco recorre la carta y durante medio segundo no se parece a nada, o se parece a otra: el 29-12-2026 el Megacaballero
+# parpadeaba, se leyó como Príncipe oscuro y el bot acabó dos partidas con elixir y sin poder tirarlo. Si en ese hueco estaba esa carta hace menos de
+# RECUERDA segundos, sigue siendo la que más se parece de las que faltan y el hueco no está vacío, es ella.
+RECUERDA, BRILLO, LLENO = 15.0, 0.72, 0.8
+CLARA = 0.2           # y una carta ajena leída peor que esto (el Príncipe oscuro salía a 0,28-0,35) cede ante una mía dudosa: la buena da menos de 0,1
 SUBE = 10             # píxeles que se levanta en la foto la carta elegida: sin contarlo, no la reconocía (TCL, 29-12-2026)
 
 
@@ -57,10 +62,11 @@ class ManoLibre(CardDetector):
         self.foto = None
         self.elegida = None                                # el hueco que se dejó elegido sin tirar la carta
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
+        self.estaba = {}                                   # hueco: (mi carta leída ahí con claridad, cuándo)
 
     def reset(self) -> None:
         super().reset()
-        self.elegida = None
+        self.elegida, self.estaba = None, {}
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
         self._saber([])
 
@@ -122,12 +128,24 @@ class ManoLibre(CardDetector):
             suyos = np.array(self.duenos) == i
             if suyos.any():
                 d[:, j] = np.minimum(d[:, j], heroes[:, suyos].min(1))
+        ahora = self.reloj()
         for hueco in range(1, self.HAND_SIZE):
-            if vale[hueco].any():
+            if vale[hueco, mias].any():
+                self.estaba[hueco] = mias[int(np.where(vale[hueco, mias], cartas[hueco, mias], 9.0).argmin())], ahora
                 continue
+            if vacio[hueco, 0] < LLENO:                    # se tiró: lo que entre ahora es otra
+                self.estaba.pop(hueco, None)
+            era, visto = self.estaba.get(hueco, (None, 0.0))
             libres = [j for j, i in enumerate(mias) if not vale[:, i].any()]
             orden = sorted(libres, key=lambda j: d[hueco, j])
+            if orden and mias[orden[0]] == era and ahora - visto <= RECUERDA and d[hueco, orden[0]] <= BRILLO:
+                vale[hueco], vale[hueco, era] = False, True
+                cartas[hueco, era] = PARECIDO
+                continue
+            if vale[hueco].any() and cartas[hueco, vale[hueco]].min() <= CLARA:      # no es mía: ``run`` decide si es otro mazo
+                continue
             if len(orden) > 1 and d[hueco, orden[0]] <= min(DUDOSA, vacio[hueco, 0]) and d[hueco, orden[1]] - d[hueco, orden[0]] >= VENTAJA_DUDOSA:
+                vale[hueco] = False
                 vale[hueco, mias[orden[0]]] = True
                 cartas[hueco, mias[orden[0]]] = PARECIDO
 

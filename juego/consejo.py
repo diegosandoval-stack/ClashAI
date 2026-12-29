@@ -21,6 +21,7 @@ ADELANTE, SEGURA = 40, 0.8
 # En toda partida (``paciente``), cuántos segundos deja la carta elegida antes de tirarla. Depende de la prisa (lo pidió el dueño): con el rival en mi
 # lado o el elixir casi lleno, nada; con tropas peleando, poco; con el campo en calma, más. Cada vez un tiempo distinto.
 CON_CALMA, EN_BATALLA = (2.5, 5.0), (0.5, 1.5)
+ASEDIO, APUNTA = {"x_bow", "mortar"}, 21      # desde el otro lado del río ya pegan a mi torre: con una delante tampoco espera (29-12-2026, le costó una partida)
 LLENO = 9             # elixir con el que ya no espera: se desperdiciaría
 SOBRA = 2.0           # segundos de más hasta dejarle tirar cualquiera, por si cambia de idea o no se pudo elegir ninguna
 DUDOSA, TERCA = 0.5, 0.2      # con calma elige aunque no esté tan seguro, y no suelta la elegida mientras le guste al menos esto
@@ -84,7 +85,7 @@ class PoliticaConsejo(PoliticaMastermind):
 
     def _espera(self, s) -> float:
         """Segundos que debe llevar elegida la carta, según la prisa que haya."""
-        if s.elixir >= LLENO or any(e.position.tile_y <= 17 for e in s.enemies):
+        if s.elixir >= LLENO or any(e.position.tile_y <= (APUNTA if e.unit.name in ASEDIO else 17) for e in s.enemies):
             return 0.0
         pelean = any(e.position.tile_y <= 24 for e in s.enemies) or any(a.position.tile_y >= 16 for a in s.allies)
         poco, mucho = EN_BATALLA if pelean else CON_CALMA
