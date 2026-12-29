@@ -1,0 +1,85 @@
+"""Pone mejor nombre a las tropas que ve el detector del framework.
+
+El detector las encuentra bien, pero confunde muchas: a la Mosquetera del rival la llama murciélago, y casi nunca acierta con el Mago o los
+Bárbaros de élite. Aquí se vuelve a decidir el nombre con lo que la red ya ha calculado por dentro (192 números por casilla), con una
+red pequeña entrenada con partidas etiquetadas a mano (``entrenamiento/nombres.py``). Dónde está cada tropa y de quién es no cambian.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+from loguru import logger
+
+PESOS = Path(__file__).with_name("nombres.npz")
+CAPA = "/model/norm/LayerNormalization"
+DUDA = 0.04                                                # por debajo no hay tropa que nombrar
+# De estas casi no hubo ejemplos al entrenar: si el detector las ve claras, se le cree.
+RARAS = ("giant_snowball", "phoenix_large", "phoenix_small", "royal_guardian", "boss_bandit", "goblinstein_doctor",
+         "spirit_empress_mounted", "bomb")
+
+
+def logit(p):
+    p = np.clip(p, 1e-3, 1 - 1e-3)
+    return np.log(p / (1 - p))
+
+
+class Nombres:
+    """Se pone en el lugar de la red del detector (``UnitDetector.model``)."""
+
+    def __init__(self, red, tropas: list[str], pesos: Path = PESOS):
+        import openvino as ov
+        from openvino import opset13 as op
+        z = np.load(pesos)
+        if tropas != z["tropas"].tolist():
+            raise ValueError("el detector ha cambiado su lista de tropas: hay que volver a entrenar los nombres")
+        self.raras = np.isin(tropas, RARAS)
+        self.k = float(z["k"])
+        # También con OpenVINO: las cuentas de numpy se pelean con él por el procesador y tardaban cuatro veces más que la red.
+        w1, b1, w2, b2 = (z[n].astype(np.float32) for n in ("w1", "b1", "w2", "b2"))
+        x = op.parameter([-1, w1.shape[1]], np.float32)
+        h = op.gelu(op.add(op.matmul(x, op.constant(w1), False, True), op.constant(b1)), "tanh")
+        capa_nueva = ov.Model([op.add(op.matmul(h, op.constant(w2), False, True), op.constant(b2))], [x])
+        self.cabeza = ov.Core().compile_model(capa_nueva, "CPU", {"INFERENCE_NUM_THREADS": 1}).create_infer_request()
+        m = ov.Core().read_model(red.path)
+        capa = next(o for o in m.get_ordered_ops() if o.get_friendly_name() == CAPA)
+        m.add_outputs([capa.output(0)])
+        self.red = red
+        self.dentro = ov.Core().compile_model(m, "CPU")
+        self.salidas = {n: o for o in self.dentro.outputs[:-1] for n in o.get_names() if n in red.output_shapes}
+        self.pedido = self.dentro.create_infer_request()
+
+    def __getattr__(self, nombre):
+        return getattr(self.red, nombre)
+
+    def nombrar(self, p, x):
+        """``p``: [celdas, tropas, 2 lados] del detector; ``x``: lo que tiene por dentro. Devuelve lo mismo con otro reparto de nombres."""
+        self.cabeza.infer({0: x})
+        z = self.k * logit(p.max(2)) + self.cabeza.get_output_tensor(0).data
+        q = np.exp(z - z.max(1, keepdims=True))
+        nuevo = p.max(1, keepdims=True) * q[:, :, None]
+        antes = p.max(2)
+        igual = self.raras[antes.argmax(1)] & (antes.max(1) > 0.5)
+        nuevo[igual] = p[igual]
+        return nuevo
+
+    def run_all(self, foto):
+        self.pedido.infer({0: foto})
+        r = {n: self.pedido.get_tensor(o).data.copy() for n, o in self.salidas.items()}
+        x = self.pedido.get_tensor(self.dentro.outputs[-1]).data[0]
+        p = r[self.red.output_name][0]
+        c, h, w = p.shape
+        plano = p.reshape(c, h * w)
+        j = np.flatnonzero(plano.max(0) > DUDA)
+        if len(j):
+            plano[:, j] = self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j]).reshape(len(j), c).T
+        return r
+
+
+def poner_nombres(lector) -> None:
+    """Lo conecta al ``StateReader`` del framework."""
+    d = lector.unit_detector
+    try:
+        d.model = Nombres(d.model, [u.name for u in d.units])
+    except Exception:                                      # mejor jugar viendo como antes que no jugar
+        logger.exception("No se pudieron mejorar los nombres de las tropas")

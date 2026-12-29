@@ -46,6 +46,7 @@ class Motor:
         self.pierde, self.desvia, self.azar = pierde, desvia, random.Random(0)
         self.lee_mal, self.tarde = lee_mal, tarde
         self.toque, self.espera = toque, espera           # miradas que tarda el toque en llegar, y segundos hasta darlo por perdido
+        self.confunde = 0.0, 0.0                          # a cada jugador, qué parte de las tropas del rival le salen con otro nombre
         self.lentos = 0, 1                                # a qué lados les tarda el toque
         self.otra_carta = [0, 0]                          # toques que llegaron cuando en ese hueco ya había otra carta
         self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]])
@@ -63,6 +64,9 @@ class Motor:
         self.tipos = [t if isinstance(t, str) else t.get("name") for t in json.loads(self.b.unit_types_json())]
         self.tropa_de = [getattr(Units, por_motor[b].upper()) if (b := tropa_base(t)) in por_motor else None
                          for t in self.tipos]
+        self.parecidas = {}                               # las que se pueden confundir entre sí: tropas con tropas, edificios con edificios
+        for u in sorted({t for t in self.tropa_de if t}, key=lambda t: t.name):
+            self.parecidas.setdefault(u.category, []).append(u)
         self.torres = self.b.tower_positions()
 
     def empezar(self, mazos, semilla: int, nivel: int = 11):
@@ -83,6 +87,10 @@ class Motor:
             tropa = self.tropa_de[tipo] if clase in (TROPA, EDIFICIO) and tipo >= 0 else None
             if tropa is None or (equipo != yo and banderas & 0b111):     # bajo tierra, invisible u oculta
                 continue
+            if equipo != yo and self.confunde[yo]:         # siempre el mismo error con la misma tropa, como el detector
+                suerte = random.Random(f"{e[0]} {yo}")
+                if suerte.random() < self.confunde[yo]:
+                    tropa = suerte.choice(self.parecidas[tropa.category])
             if self.pierde and self.azar.random() < self.pierde:
                 continue
             cx, cy = min(max(x // CASILLA, 0), 17), min(max(y // CASILLA, 0), 31)

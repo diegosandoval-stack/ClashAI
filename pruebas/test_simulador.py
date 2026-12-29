@@ -64,3 +64,19 @@ def test_el_fenix_entero_no_se_confunde_con_el_que_renace():
     m = Motor()
     nombre = {t: u.name for t, u in zip(m.tipos, m.tropa_de) if u}
     assert nombre["Phoenix"] == "phoenix_large" and nombre["PhoenixNoRespawn"] == "phoenix_small"
+
+
+def test_confunde_siempre_igual_a_la_misma_tropa():
+    """El detector no baila: a la Mosquetera la llama murciélago durante toda su vida. Solo las del rival."""
+    from simulador.partida import Motor
+    mazo = ["knight", "archers", "giant", "musketeer", "minions", "minipekka", "fireball", "arrows"]
+    motor = Motor()
+    motor.empezar([mazo, mazo], 3)
+    motor.b.step([(1, 0, 9 * 18000, 25 * 18000), (0, 0, 9 * 18000, 6 * 18000)], 40)
+    s = motor.foto()
+    bien = motor.estado(s, 0)
+    motor.confunde = 1.0, 0.0
+    nombres = [[u.unit.name for u in motor.estado(s, 0).enemies] for _ in range(4)]
+    assert all(n == nombres[0] for n in nombres)
+    assert [u.unit.name for u in motor.estado(s, 0).allies] == [u.unit.name for u in bien.allies]
+    assert len(motor.estado(s, 1).enemies) == len(bien.allies)

@@ -120,6 +120,7 @@ class Motor:
         grabadora = Grabadora(self.politica, self.mazo_puesto)
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
         adaptar_medidas(self.bot.state_reader)
+        poner_nombres(self.bot.state_reader)
         M.leer_mano_libre(self.bot.state_reader, self._sabe)
         preparar(self.bot.emulator)
 

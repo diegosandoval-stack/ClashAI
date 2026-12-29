@@ -26,3 +26,4 @@ marcador.jsonl
 mastermind-v1/
 babaaini/
 !juego/cartas_extra.npz
+!juego/nombres.npz

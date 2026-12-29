@@ -131,6 +131,15 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   RoyaleSim 18.000.
 - Elixir inicial: 6 (`elixir_milli=[6000, 6000]`). El ejemplo de RoyaleSim pone 5 y está mal para partidas reales.
 - Nombres en RoyaleSim: Gólem de hielo = `IceGolemite`, Espíritu de hielo = `IceSpirits`, Tronco = `Log`.
+- **El detector del framework encuentra las tropas pero confunde el nombre** (a la Mosquetera del rival la llama `bat`; en dos amistosas reales, el
+  42 % de las del rival tenía un nombre imposible). `juego/nombres.py` lo vuelve a decidir con lo que la red calcula por dentro; se entrena con
+  `entrenamiento/nombres.py`: 75 vídeos de SudhishNeel (Hugging Face) y las fotos del dueño. Bien nombradas en la partida que no vio al aprender: de 28 a 48
+  de 59; en vídeos que no vio, de 78 % a 88 %. Solo con imágenes sintéticas empeoraba: examinar siempre con fotos reales. Nombres puestos a mano a
+  partir de `/informe` = mejor forma de seguir. Héroes y evoluciones salen con el nombre de la carta normal.
+- El detector JANOWN (18 hechizos, evoluciones) ve el Tronco en las fotos reales, pero se deja muchas tropas y como segunda opinión apenas ayuda
+  (26 a 29 de 44). No está en el bot.
+- Los enlaces de `cdn.discordapp.com` de los `/informe` se pueden bajar desde aquí: es la vía cuando su wifi no deja subirlos al chat. Caducan en un día.
+- TowerBench (ofthevalley.cc/towerbench, 28-12-2026): en mazos variados, Mastermind v1 y Ss-babaaini son el 1 y el 2. Son los del `consejo`.
 - El dueño quiere que aprenda de profesionales. IL_Replay quitó nombres y trofeos: NO se puede comprobar quién lo es, así
   que no llamarlos profesionales. `entrenamiento/calidad.py` marca a los que ganaron clasificatorias con todo al máximo
   y sin desperdiciar elixir, y `imitar.py` les da 3 veces más peso (`--solo-buenos`: solo ellos).

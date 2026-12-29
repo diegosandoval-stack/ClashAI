@@ -20,11 +20,13 @@ MAZOS = Path(__file__).parents[1] / "datos" / "mazos_liga.json"
 
 
 def _una(t):
+    *t, confunde = t
     from evaluacion import comparar
     from evaluacion.bots import crear
     from simulador.partida import jugar
     a, b, semilla, lado, mazos = t
     bots = [crear(a), crear(b)]
+    comparar._motor.confunde = confunde[::-1] if lado else confunde
     r = jugar(comparar._motor, bots[::-1] if lado else bots, mazos, semilla)
     return {"semilla": semilla, "lado": lado, "mazo": mazos[lado], "rival": mazos[1 - lado], "segundos": r.segundos,
             "gana": -1 if r.ganador < 0 else int(r.ganador == lado), "coronas": [r.coronas[lado], r.coronas[1 - lado]],
@@ -45,12 +47,13 @@ def main():
     ap.add_argument("--partidas", type=int, default=120)
     ap.add_argument("--semilla", type=int, default=5000)
     ap.add_argument("--procesos", type=int, default=4)
+    ap.add_argument("--confunde", type=float, nargs=2, default=(0.0, 0.0), help="tropas del rival con otro nombre, para a y para b")
     ap.add_argument("--salida", type=Path, required=True)
     o = ap.parse_args()
     todos = json.loads(MAZOS.read_text(encoding="utf-8"))
     filas = [json.loads(x) for x in o.salida.read_text().splitlines()] if o.salida.exists() else []
     hechas = {(f["semilla"], f["lado"]) for f in filas}
-    tareas = [(o.a, o.b, s, lado, random.Random(s).sample(todos, 2))
+    tareas = [(o.a, o.b, s, lado, random.Random(s).sample(todos, 2), o.confunde)
               for s in range(o.semilla, o.semilla + o.partidas // 2) for lado in (0, 1) if (s, lado) not in hechas]
     o.salida.parent.mkdir(parents=True, exist_ok=True)
     with Pool(o.procesos, _preparar, VISTA) as pool, o.salida.open("a") as f:
