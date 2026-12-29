@@ -134,6 +134,8 @@ class PoliticaCerebro:
         ahora = self.reloj()
         quedan, extra = state.timer.time_left, state.timer.overtime
         t = None if self.inicio is None else ahora - self.inicio
+        if t is not None and t >= 175 and abs(300 - quedan - t) <= 10:
+            extra = True                                      # al empezar la prórroga se lee "2:00" sin el "+": no es otra partida
         if 0 <= quedan <= 180:
             leido = (300.0 if extra else 180.0) - quedan          # van entre ``leido`` y ``leido + 1`` segundos
             if leido != self.leido:

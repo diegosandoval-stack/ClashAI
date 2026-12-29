@@ -41,6 +41,20 @@ def test_mastermind_sabe_la_velocidad_a_cualquier_ritmo():
     assert enc.prev_tick[0] == 103 and enc.prev_ent_pos[0] == {7: (8.95, 20.3)}
 
 
+@hay_mastermind
+def test_mastermind_arranca_con_una_torre_ya_caida():
+    """Si el bot se enciende a mitad de partida, ya puede faltar una torre: antes fallaba en cada mirada y no tiraba nada."""
+    def opina(caida):
+        p = crear("mastermind")(MAZOS["hog_26"], lambda: 0.0)
+        p.espejo = K.Espejo(p.k.tablas, p.mazo, None, False)
+        if caida:
+            p.espejo.torres(np.array([1, 0, 1, 1, 1, 1], np.float32))
+        p._accion(*p.mirar())
+        enc = p.bot.enc
+        return [x[0].tolist() for x in (enc.tower_x, enc.tower_y, enc.tower_ent, enc.tower_lvl)]
+    assert opina(True) == opina(False)
+
+
 @pytest.mark.parametrize("cual, modulo, guardado", [("mastermind", mastermind, mastermind.codigo), ("babaaini", babaaini, babaaini.red)])
 def test_si_falta_el_cerebro_nuevo_juega_el_de_siempre(cual, modulo, guardado, monkeypatch, tmp_path):
     monkeypatch.setattr(modulo, "CARPETA", tmp_path)

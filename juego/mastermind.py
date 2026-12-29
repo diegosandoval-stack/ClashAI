@@ -14,6 +14,7 @@ from types import SimpleNamespace as Cosa
 import numpy as np
 
 from .babaaini import PoliticaBabaaini
+from .kata import _PI, Espejo, _p
 
 CARPETA = Path(os.environ.get("MASTERMIND", Path(__file__).parents[1] / "mastermind-v1"))
 
@@ -63,11 +64,29 @@ class PoliticaMastermind(PoliticaBabaaini):
             mazo = [self.nombres[i] for i in o[20:28]]
             self.bot.begin(0, 0, Cosa(deck=mazo, slots=o[81:89].tolist(), card_level=self.nivel, rng=self.dado))
             self.sabido = mazo
+            self._torres_del_principio(o)
         elif (mazo := [self.nombres[i] for i in o[20:28]]) != self.sabido:
             self._otro_mazo(mazo)
         self._velocidades(o)
         self.vector.observations[0, 0], self.vector.masks[0, 0] = o, m
         return int(self.bot.act(np.array([0]), np.array([0]))[0])
+
+    def _torres_del_principio(self, o):
+        """Su código necesita ver las seis torres en pie al empezar. Si el bot se enciende con alguna caída, se las da un campo nuevo."""
+        enc, ent = self.bot.enc, self.vector.schema.entity
+        def torres(o):
+            filas = o[224:224 + 34 * o[48]].reshape(-1, 34)
+            return filas[filas[:, ent["kind"]] == enc._k_tower]
+        if len(torres(o)) == 6:
+            return
+        campo = Espejo(self.k.tablas, self.mazo, None, False)
+        limpio, vale, mano = np.zeros(7024, np.int32), np.zeros(2307, np.uint8), np.zeros(4, np.int32)
+        campo.lib.espejo_v4(campo.ptr, self.idioma.punteros, self.nivel, self.escala, 0, _p(limpio, _PI), vale.ctypes.data, _p(mano, _PI))
+        filas = torres(limpio)
+        filas = filas[np.lexsort((filas[:, ent["x"]], filas[:, ent["side"]]))]
+        enc.tower_x[0], enc.tower_y[0], enc.tower_lvl[0] = filas[:, ent["x"]], filas[:, ent["y"]], filas[:, ent["level"]]
+        enc.tower_ent[0] = enc._map_ents_vec(filas[:, ent["row"]])
+        enc.tower_xy_known[0] = True
 
     def _velocidades(self, o):
         """Su código saca la velocidad de dos miradas separadas 5 ticks justos. Aquí el ritmo varía: se le pone dónde estaba cada

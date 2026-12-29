@@ -145,6 +145,8 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   El motivo sale en `/estado` y en `registro.txt`, que viaja en `/informe`. El framework se apagaba al primer corte ("Emulator closed").
 - `juego/torres.py`: el lector del framework daba por caída la torre que la Furia tapa 2 s (3 de 3 amistosas del 28-12-2026) y leía 1538 como 538.
   Ahora se compara con su foto del principio y el número se lee ampliado, con votos. En el espejo una torre caída no revive.
+- La prórroga empieza leyéndose "2:00" sin el "+": hasta el 28-12-2026 el bot creía que era otra partida, lo olvidaba todo y Mastermind fallaba en
+  cada mirada (necesita ver las seis torres al empezar), así que no tiraba nada. Lo arreglan `segundo_de_partida` y `_torres_del_principio`.
 - `adornos.Dobles` quita la tropa mía que se ve también como del rival. Pendiente: le supone al rival 14 cartas o más por partida, y son 8.
 - `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
 - `juego/adornos.py` quita lo que lleva 20 s clavado en una casilla: en el campo de Navidad un regalo del río era un Megaesbirro mío el 62 % del

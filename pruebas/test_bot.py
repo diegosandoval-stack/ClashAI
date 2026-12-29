@@ -1,5 +1,6 @@
 """Pruebas sin celular y sin Discord: el framework real con un dispositivo falso."""
 import asyncio
+import dataclasses
 
 import numpy as np
 import pytest
@@ -67,6 +68,24 @@ def test_anota_tropas_rivales_y_reinicia_en_otra_partida():
     assert p.eventos
     p.choose(estado(elixir=5, quedan=179))
     assert p.eventos == []
+
+
+def test_la_prorroga_no_es_otra_partida():
+    """La primera lectura de la prórroga llega sin el "+": el bot lo olvidaba todo y no volvió a tirar una carta (28-12-2026)."""
+    ahora = [0.0]
+    p = PoliticaCerebro(MAZO, umbral=1.1, reloj=lambda: 500 + ahora[0])
+    caballero = UnitDetection(Units.KNIGHT, Position(0.9, 4, 20))
+    lecturas = [(k / 10, 180 - k // 10, False) for k in range(1700, 1797)]
+    lecturas += [(180.3 + k / 10, 120, False) for k in range(4)] + [(181 + k / 10, 119 - k // 10, True) for k in range(80)]
+    for ahora[0], quedan, extra in lecturas:
+        s = estado(elixir=3, quedan=quedan, rivales=[caballero])
+        p.choose(dataclasses.replace(s, timer=Timer(time_left=quedan, overtime=extra)))
+        assert abs(p.t - ahora[0]) < 1.1, (ahora[0], p.t)
+    assert len(p.eventos) == 1                      # sigue recordando lo que jugó el rival
+    ahora[0] += 40
+    for quedan in (178, 178, 177):                  # y la siguiente partida sí se nota
+        p.choose(estado(elixir=5, quedan=quedan))
+    assert p.eventos == [] and p.t < 5
 
 
 def test_el_reloj_no_va_a_saltos():
