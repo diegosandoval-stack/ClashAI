@@ -236,6 +236,10 @@ globo y sabueso 4-6, ariete y puente 1-9, otros 1-7.
 | Aguantar la carta elegida (`con_paciencia`) | 41 | 39 | 40-62 % |
 | Tercer voto de buenos jugadores, `humano=1` | 43 | 37 | 43-64 % |
 | Tercer voto, `humano=0.5` | 37 | 43 | 36-57 % |
+| Tercer voto, `humano=2` (mismas partidas que `humano=1`) | 45 | 35 | 45-67 % |
+| Manda más Mastermind, `peso=0.75` | 42 | 38 | 42-63 % |
+| Manda más Ss-babaaini, `peso=0.25` | 36 | 44 | 35-56 % |
+| Más variedad al elegir, `calma=0.5` | 34 | 46 | 32-53 % |
 | Defender con más prisa, `prisa=1` (parado a las 57) | 25 | 32 | 32-57 % |
 
 Ninguno sale del margen: no se activa nada. Aguantar la carta no se ve que perjudique.
