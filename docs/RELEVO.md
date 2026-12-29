@@ -150,8 +150,9 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 ## Emotes y gestos (pedido del dueño; hecho en el PC el 28-12-2026, sin ver aún en una amistosa)
 
-- `juego/emotes.py`, y `emotes: true` en `ajustes.yaml`. Buena suerte al empezar, uno suelto cada 40-80 s si hay calma, "Good game!" al final si gana,
-  y como mucho una burla por partida. Gesto: toca otra carta 0,1-0,35 s antes de tirar la suya.
+- `juego/emotes.py`, y `emotes: true` en `ajustes.yaml`. Buena suerte al empezar, uno suelto cada 40-80 s si hay calma, "Good game!" al final si gana.
+  **Desde el 29-12-2026, burla (`RISA`) cada vez que le toca un emote mientras va ganando** (lo pidió el dueño; antes, como mucho una por partida).
+  Gesto: toca otra carta 0,1-0,35 s antes de tirar la suya.
 - A desconocidos, solo buena suerte al empezar y "Good game!" al acabar (lo pidió el 29-12-2026: son saludos). Los demás emotes y los gestos, **solo en amistosas contra él**:
   con `/jugar` y las seis torres a nivel 11. Pidió también los gestos para todas y se le dijo que no. No se hace que el bot parezca una persona ante desconocidos: sería
   engañarlos y esconder un bot prohibido. Si la cuenta llegara a nivel 11, esa señal ya no bastaría: buscar otra antes.

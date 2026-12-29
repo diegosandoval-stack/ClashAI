@@ -88,19 +88,19 @@ def test_en_apuros_nada(e):
     assert juega(e, e.r, 600, elixir=7) == []              # podría querer tirar
 
 
-def test_alguno_suelto_y_como_mucho_una_burla(e):
+def test_se_burla_siempre_que_va_ganando(e):
     salen = juega(e, e.r, 600)
     assert 7 <= len(salen) <= 15 and E.RISA not in salen   # empatados no se burla
     e.nueva()
-    burlas = 0
-    for _ in range(40):
-        s = estado()
-        s.towers.left_enemy_princess.hp = 0.0
-        for _ in range(400):
-            if e.amistosa(s) and (p := e.emote(s)):
-                burlas += p == E.RISA
-            e.r.t += 0.5
-    assert burlas == 1
+    s = estado()
+    s.towers.left_enemy_princess.hp = 0.0
+    total, burlas = 0, 0
+    for _ in range(16000):
+        if e.amistosa(s) and (p := e.emote(s)):
+            total += 1
+            burlas += p == E.RISA
+        e.r.t += 0.5
+    assert total >= 5 and burlas == total                  # cada emote que toca, mientras va ganando, es burla
 
 
 def test_otra_partida_vuelve_a_saludar_y_la_prorroga_no(e):

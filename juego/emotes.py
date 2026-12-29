@@ -18,7 +18,6 @@ AMABLES = BIEN, VAYA, GRACIAS, PULGAR, PULGAR
 NIVEL = 11                                                 # el de las seis torres en una amistosa
 SEGURO = 3.0          # segundos seguidos viéndolas así
 CADA = 40.0, 80.0     # segundos entre emotes
-BURLA = 0.12          # de los que tocan yendo por delante; como mucho una por partida
 GESTO = 0.4           # de las jugadas sin nadie en mi lado, cuántas tocan antes otra carta
 PIENSA = 0.5          # segundos entre una vez y otra que mira qué carta piensa tirar
 CAMBIA = 1.5          # segundos que deja elegida una carta, como poco, antes de cambiar de idea
@@ -45,7 +44,7 @@ class Emotes:
     def nueva(self):
         self.desde = self.queda = self.toca = None
         self.piensa = 0.0
-        self.caidas, self.saludo, self.despedida, self.burla = 0, False, False, False
+        self.caidas, self.saludo, self.despedida = 0, False, False
 
     def amistosa(self, s) -> bool:
         """Hay que llamarla en cada mirada: cuenta cuánto llevan las torres a nivel 11 y nota si empieza otra partida."""
@@ -110,8 +109,7 @@ class Emotes:
         if ahora < self.toca or t <= 10:
             return None
         self.toca = ahora + self.azar.uniform(*CADA)
-        if gana and not self.burla and self.azar.random() < BURLA:
-            self.burla = True
+        if gana:                                           # pidió el dueño (29-12-2026): burlarse cada vez que va ganando, no solo una vez
             return RISA
         return self.azar.choice(AMABLES)
 
