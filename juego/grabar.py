@@ -106,7 +106,7 @@ class Grabadora:
             "torres": [[t.hp, t.level] for t in (getattr(s.towers, n) for n in TORRES)], "mias": tropas(s.allies), "suyas": tropas(s.enemies),
             "jugada": [jugada.hand_index, jugada.tile_x, jugada.tile_y] if jugada else None,
             "espejo": p.espejo.lista().tolist(), "fallos": {str(k): v for k, v in p.fallos.items()},
-            "retrasos": list(p.retrasos)}
+            "retrasos": list(p.retrasos), "cerebros": 2 + len(p.mas) if hasattr(p, "mas") else 1}
         if linea["fallos"].get("error"):
             linea["error"] = p.ultimo_error
         with open(self.sitio / "miradas.jsonl", "a", encoding="utf-8") as f:
