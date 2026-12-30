@@ -67,6 +67,31 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 - **Provisional (30-12-2026):** una foto por segundo (`CADA_FOTO` y `ENTRE_FOTOS` en `juego/grabar.py`; antes 10 y 2) para revisar jugadas raras. Volver a 10 y 2 cuando el dueño ya no lo quiera, y vigilar que las miradas por segundo no bajen de unas 8.
 
+## Fase 2: imitar a los mejores (plan del 30-12-2026; NO empezar: la fase actual, ver mal, sigue primero)
+
+Encargo del dueño: "el mejor entrenamiento con todos los torneos posibles, que juegue igual a ellos, y que con un mazo al azar sepa usarlo como en las semifinales del mundo".
+
+**Qué partidas hay con cada jugada**
+- **De torneos (CRL, Mundial): no he encontrado ninguna colección.** El Mundial 2026 (6-8 nov., 16 jugadores) tiene vídeos y una web de fans con los mazos. La web de Supercell ofrece "ver repeticiones"; no comprobé si se pueden descargar. Aunque se sacaran, serían cientos de partidas como mucho, frente a 100.000 de clasificatorias, y con otra versión del juego.
+- **Vídeos a jugadas:** posible (KataCR lo hizo con 105 partidas propias contra la máquina), pero habría que programar el lector de retransmisiones, el error no está medido (nuestro detector acierta el nombre en un 81-88 %) y aporta menos del 1 % de los datos. **No se recomienda.**
+- **`crip-torium/cryp_replays_v17`:** 99.928 clasificatorias del parche actual (14-25 dic.), con semilla, mano inicial y orden de cartas; según su autor, del top 1.000 mundial (19.733) y sus rivales (80.195), repetidas exactas en `crforge`. Comprobado en 9.973 de examen: todas Campeón Definitivo y 99 % de cartas a nivel 16. Lo del top 1.000 no se puede comprobar (sin nombres ni trofeos).
+- **`A1A2CV3/IL_Replay_1115`:** 156.160 (4-15 nov.), 119.539 Campeón Definitivo, 35.506 Real, 365 Gran Campeón y 750 de Gran Desafío. Trae la liga, no trofeos. **Sin semilla ni mano inicial: no se puede repetir con exactitud.** Se deja fuera.
+- Ninguna demuestra que sean profesionales: llamarlos "jugadores de la liga más alta".
+
+**Algo mejor que la red `Vidente`: seguir afinando Mastermind**
+- `crforge` (Apache 2.0, Java) trae un etiquetador (`ReplayLabeller`) que, de una partida, saca en cada decisión lo que veía cada jugador y lo que hizo, **en el formato exacto de Mastermind** (está ya en su versión, `00739ac`).
+- Sin probar, y es lo primero (sin GPU): (a) `crforge` necesita las tablas del juego, que se bajan de los servidores de Supercell (`crforge.assetSource=cdn`): **preguntar antes al dueño**; no salta ninguna protección, pero son archivos del juego; (b) escribir el conversor del formato de cryp al de `crforge`; (c) repetir 200 partidas y contar cuántas salen exactas (marcador y vida de torres).
+- Datos: empezar por las 19.733 del top 1.000, las dos vistas. Unas 72 jugadas por partida; con muestras de "esperar", unos 5-10 millones de decisiones. El etiquetado va en cuadernos sin GPU. Nada de partidas a git.
+- Entrenar: partir del alumno de la fase 1 (si aprobó) o del original; imitar la jugada humana (tirar o no, carta, casilla), con un ancla al Mastermind de partida para que no olvide, más peso al que ganó, niveles pasados de 16 a 11 y **los fallos de vista de `baile_entreno.json` aplicados encima**.
+- Opción a medir antes, gratis: TowerBench (actualizado el 30-12) pone CRYPtonite v0.6 (1753 ±32) por encima de Mastermind (1683 ±30). Ya está en el consejo del PC; se podría usar también como maestro. Solo publica el modelo cerrado (ONNX, CC BY-NC), así que se afina Mastermind (AGPL), no él.
+- **GPU (sin medir; se fija con la prueba de 0,3 h de la fase 1):** piloto 2-3 h; completo 8-15 h; una repetición 8 h. Cabe en las 30 semanales, en otra semana que la fase 1. Cada lanzamiento se pregunta.
+
+**Examen** (contra `hoy`, viendo como el celular): 200 partidas, seguir con 50 % o más; final, 1.000 con semillas nuevas, aceptar con 54 % o más (margen de unos ±3 puntos), y 20 amistosas a ciegas. Aparte, dos grupos de mazos: los que usa la liga alta y mazos al azar; y contra CRYPtonite v0.6 solo. El parecido con las jugadas humanas apartadas se anota, pero no decide. Las 17 grabadas de examen no se tocan.
+
+**Qué se puede prometer**
+- **Con un mazo al azar NO jugará como en una semifinal del mundo.** Se imita a la media de la liga alta, sin leer la mente del rival como un profesional; con mazos que allí se usan habrá muchos ejemplos (1.801 distintos solo en la parte de examen); con 8 cartas al azar, casi ninguno de ese mazo entero, y lo aprenderá carta a carta.
+- No está asegurado que gane más: Mastermind quizá ya juegue mejor que la media que imitaría. Si el examen no pasa, no se instala.
+
 ## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
