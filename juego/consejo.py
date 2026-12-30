@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import dataclasses
 import random
+import time
 
 import numpy as np
 from clashroyalebuildabot.game import game_data
+from loguru import logger
 
 from cerebro import features as F
 from cerebro import tablero as T
@@ -51,12 +53,15 @@ class PoliticaConsejo(PoliticaMastermind):
     lleno = None                                           # desde qué tick tiene el elixir lleno
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
-    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, fe: float = 1.0, **ajustes):
+    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, fe: float = 1.0,
+                 juez: int = 0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
         claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
         ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada.
-        ``fe``: al pensar por adelantado (``piensa``), cuánto pesa lo que les gusta a los cerebros frente a cómo queda la partida."""
+        ``fe``: al pensar por adelantado (``piensa``), cuánto pesa lo que les gusta a los cerebros frente a cómo queda la partida.
+        ``juez``: 1, cómo queda la partida lo dicen a medias la red de CR-Kata y GolemSmash; 0, solo la primera."""
         super().__init__(*args, **ajustes)
+        self.juez = juez and self._abre_juez()
         if self.piensa:
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
@@ -236,6 +241,36 @@ class PoliticaConsejo(PoliticaMastermind):
         finally:
             suyo._draw_masked = sortea
         return self._mejor(accion, m, *gustos) if accion and self.piensa else accion
+
+    def _abre_juez(self) -> int:
+        """1 si están la biblioteca y la red que necesita el juez doble. Si falta algo, juzga solo CR-Kata."""
+        try:
+            from .onnxred import valor_golem
+            valor_golem()
+            return int(bool(self.piensa) and hasattr(self.k.tablas.lib, "espejo_prueba"))
+        except Exception as error:
+            logger.warning(f"Sin segundo juez: {error}")
+            return 0
+
+    def _pensar(self, w, ef, z, casillas, legal, celdas, idea):
+        if not self.juez:
+            return super()._pensar(w, ef, z, casillas, legal, celdas, idea)
+        from runtime.kata_search import propose
+
+        from .onnxred import valor_golem
+        t0 = time.perf_counter()
+        plan = propose(w, ef, z, casillas, legal, celdas, idea, self.piensa, self.ajustes.finish, revealed=self.espejo.all_revealed)
+        if plan is None:
+            return idea
+        futuro = self.adelanto if self.futuro < 0 else self.futuro
+        palabras, o, m, estado = self.espejo.prueba(plan.actions, self.idioma.punteros, 16, 1.6, max(0, futuro))
+        util = [np.arctanh(np.clip(0.97 * np.asarray(v, np.float64), -0.97, 0.97)) for v in (self.k.valor(palabras), valor_golem()(o, m))]
+        hueco, casilla = plan.select(np.tanh(np.mean(util, 0)) / 0.97, estado)
+        if self.limite and time.perf_counter() - t0 > self.limite:
+            self.piensa = dataclasses.replace(self.piensa, evals=self.piensa.evals // 2)
+        self.pensadas += 1
+        self.cambiadas += (hueco, casilla) != idea
+        return (hueco, casilla) if hueco else idea
 
     def _mejor(self, accion, m, cartas, casillas):
         """Antes de soltar la carta, prueba esa jugada y otras parecidas en copias del espejo; decide la red de CR-Kata que valora partidas."""

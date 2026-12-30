@@ -278,3 +278,35 @@ def test_la_media_de_dos_redes_iguales_es_la_misma():
     primero, casillas = PoliticaConsejo._media([(p, c), (p, c)])
     assert np.isclose(primero[0], p[0]) and np.allclose(np.diff(primero[1:]), np.diff(p[1:]))
     assert np.allclose(casillas, c - c.max(1, keepdims=True))
+
+
+def test_probar_una_jugada_no_toca_el_espejo_y_cuenta_lo_mismo_que_cr_kata():
+    from juego.babaaini import idioma
+    from juego.kata import Espejo
+    if not K.BIBLIOTECA.exists():
+        pytest.skip("falta compilar el espejo")
+    e = Espejo(K.kata().tablas, [27, 7, 3, 1, 9, 11, 14, 24], None, False)
+    e.avanza_hasta(200)
+    antes = [x.copy() for x in e.ver()]
+    jugadas = np.array([[1, 18 * 10 + 5, 90], [2, 18 * 8 + 12, 90], [0, 0, 90]], np.int32)
+    viejo, estado = e.expand(jugadas)
+    w, o, m, sigue = e.prueba(jugadas, idioma().punteros, 16, 1.6)
+    assert (estado == sigue).all() and (viejo == w).all()
+    assert len({x.tobytes() for x in o}) == 3 and m.any()
+    assert all((x == y).all() for x, y in zip(antes, e.ver()))
+
+
+@pytest.mark.parametrize("roto, queda", [(("juego.consejo",), "PoliticaMastermind"), (("juego.consejo", "juego.mastermind"), "PoliticaKata")])
+def test_si_un_cerebro_no_abre_juega_el_siguiente(monkeypatch, roto, queda):
+    import importlib
+    import types
+    de_verdad = importlib.import_module
+    monkeypatch.setattr(K, "PoliticaKata", type("PoliticaKata", (), {"__init__": lambda self, *a, **k: None}))
+    falso = types.SimpleNamespace(PoliticaMastermind=type("PoliticaMastermind", (), {"__init__": lambda self, *a, **k: None}))
+
+    def importa(nombre, *a):
+        if nombre in roto:
+            raise RuntimeError("no se pudo bajar")
+        return falso if nombre == "juego.mastermind" else de_verdad(nombre, *a)
+    monkeypatch.setattr(K.importlib, "import_module", importa)
+    assert type(K.abrir("consejo", MAZOS["hog_26"], piensa=8, limite=0.35, futuro=-1)).__name__ == queda

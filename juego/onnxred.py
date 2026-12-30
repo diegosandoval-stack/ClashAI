@@ -29,6 +29,13 @@ def golem(version: int):
     return mirar
 
 
+@functools.cache
+def valor_golem():
+    """Cómo ve GolemSmash v2 varias partidas a la vez, de -1 (pierdo) a 1 (gano)."""
+    sesion = Sesion(CARPETA / GOLEM[2], PRECISION)
+    return lambda o, m: sesion.run(["value"], {"observations": o, "masks": m.astype(bool)})[0].reshape(-1)
+
+
 class PoliticaGolem(PoliticaBabaaini):
     nivel, escala = 16, 1.6
 

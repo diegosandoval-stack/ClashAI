@@ -96,7 +96,9 @@ class Tablas:
                 ("espejo_lista", C.c_int, C.c_void_p, _PI, C.c_int),
                 ("crsearch_revealed", C.c_int, C.c_void_p),
                 ("crsearch_expand_v3", C.c_int, C.c_void_p, C.c_int, _PI, _PU, _PI, C.c_int, _PU, _PI, C.c_int)):
-            fn = getattr(lib, nombre)
+            fn = getattr(lib, nombre, None)
+            if fn is None and nombre == "espejo_prueba":       # biblioteca anterior al 30-12-2026: solo falta el juez doble
+                continue
             fn.restype, fn.argtypes = sale, entra
         v = json.loads((KATA / "runtime" / "card_vocab_v4.json").read_text(encoding="utf-8"))
         self.ptr = lib.crsim_v2_tables_load(
@@ -236,6 +238,17 @@ class Espejo:
             raise RuntimeError("no se pudo pensar por adelantado")
         return (w[:k], estado[:k], ef[:k]) if forecast else (w[:k], estado[:k])
 
+    def prueba(self, jugadas, idioma, nivel, escala, adelante=0):
+        """Cómo quedaría la partida con cada jugada [hueco desde 1, casilla, ticks], si se tira dentro de ``adelante`` ticks: contada para CR-Kata y en el
+        formato de crforge. El espejo se queda como estaba."""
+        n = len(jugadas)
+        w, estado = self._alineado(n * 3712).reshape(n, 3712), np.zeros(n, np.int32)
+        o, m = np.zeros((n, 7024), np.int32), np.zeros((n, 2307), np.uint8)
+        for i, (hueco, casilla, ticks) in enumerate(np.asarray(jugadas).tolist()):
+            estado[i] = self.lib.espejo_prueba(self.ptr, idioma, nivel, escala, adelante, hueco, casilla, ticks,
+                                               _p(w[i], _PU), _p(o[i], _PI), m[i].ctypes.data)
+        return w, o, m, estado
+
     def del_rival(self):
         """Lo que se deduce de él: elixir, cartas que puede tener en la mano y cartas que ya gastó y aún no le vuelven."""
         s = np.zeros((8, 2), np.int32)
@@ -281,13 +294,13 @@ kata = functools.cache(Kata)
 
 
 def abrir(cerebro, mazo, piensa=0, **ajustes):
-    """El bot con el cerebro de ``ajustes.yaml``. Si el nuevo no está bien instalado, juega con el de CR-Kata."""
-    if cerebro in ("consejo", "mastermind", "babaaini"):
+    """El bot con el cerebro de ``ajustes.yaml``. Si no está bien instalado: Mastermind solo, y si tampoco, CR-Kata."""
+    for c in {"consejo": ("consejo", "mastermind"), "mastermind": ("mastermind",), "babaaini": ("babaaini",)}.get(cerebro, ()):
         try:
-            modulo = importlib.import_module(f"juego.{cerebro}")
-            return getattr(modulo, f"Politica{cerebro.capitalize()}")(mazo, **({"piensa": piensa} if cerebro == "consejo" else {}), **ajustes)
+            clase = getattr(importlib.import_module(f"juego.{c}"), f"Politica{c.capitalize()}")
+            return clase(mazo, **({"piensa": piensa} if c == "consejo" else {}), **ajustes)
         except Exception:
-            logger.exception(f"No se pudo abrir {cerebro}: juega CR-Kata")
+            logger.exception(f"No se pudo abrir {c}: se prueba con el siguiente")
     return PoliticaKata(mazo, piensa=piensa, **ajustes)
 
 
