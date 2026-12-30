@@ -3,7 +3,22 @@
 Un Claude en el PC del dueño analiza las partidas; otro en la nube simula, entrena y mide. Se pasan el trabajo con este archivo.
 Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`), nunca a la vez: `git pull` al empezar, subir al terminar.
 
-## Ahora mismo (29-12-2026)
+## Ahora mismo (30-12-2026)
+
+- **Arreglado el fallo más gordo hasta ahora: el ejército fantasma** (`espejo.cpp`, `cuenta`). La lista de "tropas que ya no se ven" tenía 192 huecos y nunca
+  se vaciaba. En partidas movidas se llenaba, y desde entonces la copia de la partida **no borraba a nadie**. Repasadas las 25 partidas de `resultados/grabadas`:
+  pasó en 12, desde el segundo 95 a 220, con hasta 76 tropas que no existían; en total, 44 de cada 100 tropas del rival que veían los cerebros eran mentira. Ahora 3,5 de cada 100, y en ninguna.
+  Explica el parón de 48 s de las 14:01 y en general que se quedara quieto o tirara sin sentido al final: con el rival en su lado, ahora quiere responder en 267 miradas donde antes en 111.
+  El simulador no lo enseñaba porque allí las tropas se ven bien. **Falta verlo en el celular.**
+- **Mirar primero en la próxima partida real:** que no se quede parado con 10 de elixir pasado el minuto 1:30, y que `espejo` (tropas en la copia) no se aleje de lo que se ve.
+- **`juego/rastro.py`** sigue a cada tropa entre miradas y vota su nombre: la misma tropa pasaba por 7 nombres y cada uno se le apuntaba al rival como una carta más.
+  Con las grabadas, el rival gastaba 2 veces el elixir que puede tener; con el rastro, 0,9. Se enciende en `EN_EL_PC` (`juego/kata.py`).
+- **`evaluacion/variado.py --parpadea 1`**: el simulador confunde los nombres como el celular, con lo medido en las partidas grabadas (`simulador/baile.json`, `entrenamiento/baile.py`).
+  Medir así desde ahora: sin eso no se ven estos fallos.
+- **Ss-babaaini lo borró su autor.** El PC ya lo tiene y `bot.ps1` no lo vuelve a bajar; si falta, baja GolemSmash v2 (MIT). **No borrar nada de `C:\ClashAI`.** En la nube, GolemSmash hace de suplente (`BABAAINI`).
+- Otra máquina de la nube para medir: `sh evaluacion/nube.sh && . datos/entorno.sh`, unos 5 minutos.
+
+## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
   el rival no ve qué carta llevas elegida en tu mano, solo cuándo sale. Se quitó el `self.amistosa and` en `juego/motor.py` (`politica.paciente`
@@ -50,7 +65,8 @@ El bot guarda las últimas 20 partidas. Quién ganó no queda grabado: lo dice e
 
 Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 
-00. **PRIMERO (29-12-2026, 14:25): que no ataque por un lado mientras le entran por el otro.** Es lo que el dueño llama "tirar cosas al azar". En 27 partidas reales, con tropas del rival en mi lado
+00. *(Medido el 30-12-2026: la regla existe, `foco` en `juego/consejo.py`, y **no gana más: 50-50**. Apagada. Lo más probable es que fuera el ejército fantasma: repetir la cuenta con partidas nuevas.)*
+   **PRIMERO (29-12-2026, 14:25): que no ataque por un lado mientras le entran por el otro.** Es lo que el dueño llama "tirar cosas al azar". En 27 partidas reales, con tropas del rival en mi lado
    (y de 2 a 15): si la tropa sale cerca o atrás, en los 12 s siguientes pierde 851 de torre de media y quita 333 (191 veces; más de 800 perdidos en el 36 %). Si sale a 7 casillas o más hacia un
    lado y con y de 11 o más, pierde 1.267 y quita 702 (25 veces; 56 %). Son pocas y no son comparables del todo (el ataque puede ser peor). Ejemplos: `141006` a 1:16 (Puercos a la derecha con un
    Príncipe en la izquierda, 3.081 perdidos); `142010` a 2:04 (cinco duendes a la izquierda, Puercos a la derecha, 1.760). Medir con parejas de partidas y varios mazos: prohibirlo salvo que quede
@@ -109,7 +125,7 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    155 de 170. ¿Fallo nuestro o le conviene al cerebro? Compararlo con el simulador y con el encargo 3.
 5. **Ballesta.** La ve al momento y responde en 1-2 s, pero le costó unos 1.200, 1.600 y 900 de vida. Medir contra mazos de Ballesta
    (hay 11 en `mazos_liga.json`).
-6. **El rival solo lleva 8 cartas** y se le suponen 14 o más por partida: descartar las que menos encajan.
+6. *(Hecho en `juego/rastro.py`, 30-12-2026.)* **El rival solo lleva 8 cartas** y se le suponen 14 o más por partida: descartar las que menos encajan.
 7. **Evoluciones y héroes propios:** pasar `formas` según lo que `ManoLibre` lee en la mano. Medir otra vez `adivina` con el `consejo` (con CR-Kata
    perdía, 32-48).
 8. **Evoluciones y héroes en el campo**, y pulsar las habilidades. Hacen falta fotos reales con esas cartas.
