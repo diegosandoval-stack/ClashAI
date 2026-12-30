@@ -1,4 +1,5 @@
 """Saber qué cartas tiene en la mano, sea cual sea el mazo."""
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -220,3 +221,15 @@ def test_el_brillo_de_la_evolucion_no_le_quita_la_carta_de_la_mano():
     assert lee("mega_knight_ev1") == "mega_knight" and lee("brillo") == "mega_knight" and lee("brillo", 5.0) == "mega_knight"
     assert lee("blank") is None and lee("brillo") is None      # se tiró: ya no es ella
     assert lee("mega_knight_ev1") == "mega_knight" and lee("knight") == "knight" and lee("brillo") is None
+
+
+def test_lee_el_caballero_heroe_con_su_marco_dorado():
+    """30-12-2026: con su dibujo oficial se parecía tanto al Golem de elixir que no se leía y el hueco quedó parado toda la partida."""
+    from PIL import Image
+    carta = np.array(Image.open(Path(__file__).parent / "fotos" / "caballero_heroe.png").convert("RGB"))
+    m, foto = M.ManoLibre(), np.zeros((652, 368, 3), np.uint8)
+    x0, y0, x1, y1 = M.CARD_BOXES[4]
+    foto[y0:y1, x0:x1] = carta
+    for _ in range(2):
+        leidas, listas = m.run(foto)
+    assert leidas[4] is Cards.KNIGHT and 3 in listas

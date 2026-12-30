@@ -40,6 +40,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   Antes, sin GPU: congelar el bot de hoy; en 200 partidas medir cuánto cambia la jugada al ver mal (menos del 5 % de los momentos importantes = cancelar); separar la mitad de las grabadas para el examen; comprobar que el entrenador da lo mismo que el original, que memoriza 500 ejemplos y que reanuda.
   GPU: "T4 x2" (la P100 tiene un fallo abierto con el PyTorch de Kaggle); 0,3 h comprobar, 1 h velocidad, 3-4 h piloto, 10-14 h completo, 8 h segunda vuelta; guardar cada 10 min. Examen corto: 200 partidas, seguir solo con 50 % o más; final: 1.000 nuevas, aceptar con 54 % o más, y 20 amistosas a ciegas. Si falla, un solo arreglo de 10 h y se para. No prometer más que 52-60 % contra el de hoy.
 
+- **Colecciones de partidas (30-12-2026, buscadas en la web, sin bajar):** primero `crip-torium/cryp_replays_v17` (99.928, parche 17.456, 287 MB), luego `A1A2CV3/IL_Replay_1115` (156.160, 563 MB); suman 256.088 y con eso basta. Las dos dicen Apache 2.0 solo por la recopilación: no resubir partidas. `VanguardX101/IL_Replay` (252.238) sin licencia, de reserva. Las demás son copias, vídeos o solo resultados. Antes de imitar, comprobar 200 de cada una en RoyaleSim.
+
 ## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
@@ -166,6 +168,7 @@ la partida (1 y 2). Para entrenar de verdad hace falta una GPU gratis de Kaggle,
 Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente libre es 630000.
 
 ## Hallazgos del PC
+- **30-12-2026, 15:09: el Caballero héroe no se leía** y su hueco quedó parado toda la partida (30 % de la mano sin leer). Su carta real se parece a la del Gólem de elixir (0,32) casi tanto como a su dibujo oficial (0,28 a 0,35). Arreglado: segunda referencia `knight_foto` en `juego/cartas_extra.npz`, sacada de la mitad de las fotos; prueba en `pruebas/test_mazo.py`. Repasadas las fotos, lo lee en 33 de 38 y no aparece en las otras partidas del día. Sin subir aún y sin ver en una partida nueva.
 - **29-12-2026, 13:50 a 14:27, otra vez con el mazo del Megacaballero (escalera, unas 10.060 copas, rivales desconocidos): 5 ganadas y 6 perdidas.** Ganó 13:52, 13:57, 14:06, 14:13 y 14:17 (3-1 en un minuto);
   perdió 13:50 (se cortó internet), 13:54, 14:01, 14:10, 14:20 y 14:24. El bot encendido era el de 13:25, sin nada de lo que sigue:
   - **Se quedó parado 48 s con 10 de elixir y las cuatro cartas listas (14:01) y perdió.** Repetida con las jugadas reales pasa igual: los cerebros dan a "tirar" entre 0,0001 y 0,001. Otra vez a las
