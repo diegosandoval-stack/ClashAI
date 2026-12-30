@@ -157,3 +157,15 @@ def test_los_colores_vivos_no_mueven_el_blanco():
     foto = np.array([[[255, 255, 255], [0, 0, 0], [150, 190, 230]]], np.uint8)
     r = vivos(foto)[0]
     assert (r[0] == 255).all() and (r[1] == 0).all() and int(r[2].max()) - int(r[2].min()) > 140
+
+
+def test_una_torre_que_un_momento_no_se_lee_no_se_cura():
+    from types import SimpleNamespace as N
+
+    from cerebro.tablero import Torres
+    def ve(vida):
+        return N(**{n: N(hp=vida if n == "ally_king" else 3052.0) for n in Torres.ORDEN})
+    t = Torres()
+    assert t.leer(ve(float("inf")))[-1] == 1.0             # el rey no enseña su vida hasta que le pegan
+    assert t.leer(ve(4824.0))[-1] == 1.0
+    assert t.leer(ve(2412.0))[-1] == t.leer(ve(float("inf")))[-1] == 0.5

@@ -37,21 +37,23 @@ def tropas(state) -> np.ndarray:
 
 
 class Torres:
-    """Vida de las torres de 0 a 1. La máxima es la primera que se lee; sin leer cuenta como entera."""
+    """Vida de las torres de 0 a 1. La máxima es la primera que se lee; antes de leerla cuenta como entera, y si un rato no se lee, como la última vez."""
 
     ORDEN = ("left_enemy_princess", "right_enemy_princess", "left_ally_princess", "right_ally_princess", "enemy_king",
              "ally_king")
 
     def __init__(self):
         self.maxima: dict[str, float] = {}
+        self.ultima: dict[str, float] = {}
 
     def leer(self, towers) -> list[float]:
         salida = []
         for n in self.ORDEN:
             hp = getattr(towers, n).hp
             if not math.isfinite(hp):
-                salida.append(1.0)
+                salida.append(self.ultima.get(n, 1.0))
                 continue
             self.maxima[n] = max(self.maxima.get(n, 1.0), hp)
-            salida.append(hp / self.maxima[n])
+            self.ultima[n] = hp / self.maxima[n]
+            salida.append(self.ultima[n])
         return salida
