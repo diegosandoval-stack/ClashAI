@@ -5,6 +5,17 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 ## Ahora mismo (30-12-2026)
 
+- **Plan de Kaggle: LA PRUEBA PASÓ, SE SIGUE (30-12-2026, sin GPU).** En 200 partidas (10.480 momentos importantes), por ver como el celular Mastermind cambia la jugada en el **69,2 %** de ellos
+  (margen del 95 %: 67,4 a 70,8). El mínimo para seguir era 5 %. Cambia entre tirar y esperar en el 52 %; la carta, en el 27 %; la casilla (más de 2), en el 21 %; con las dos vistas queriendo tirar, carta o sitio
+  en el 37 %; sin umbrales, en el 41 % de los momentos importantes. El control (las dos vistas igual de malas) da 0. Demuestra que ver mal le cambia las jugadas, **no** que el alumno vaya a ganar más: eso lo dice el examen.
+  - Hecho: bot de hoy congelado (`hoy`, `evaluacion/hoy.json`); 17 de las 35 grabadas apartadas para el examen (`resultados/examen.json`; no usarlas para ajustar nada); entrenador comprobado (da las mismas respuestas
+    que el original, memoriza 500 ejemplos, reanuda igual tras cortarlo); tres cuadernos en `kaggle/`, con sus pasos en `kaggle/LEEME.md`.
+  - **PC, por orden:** (1) esperar al cuaderno 1 (600.000 decisiones) y apuntar aquí las decisiones por segundo; si su registro lleva más de 40 min sin una línea nueva de "decisiones", avisar aquí.
+    (2) **Preguntar al dueño** y lanzar el 2 con `HORAS = 0.3`. (3) **Preguntar** y piloto (3-4 h). (4) Cuaderno 3, 200 partidas: seguir solo con 50 % o más. (5) Lo demás, en `kaggle/LEEME.md`.
+  - Límites: en la nube y en Kaggle el rival congelado lleva GolemSmash en vez de Ss-babaaini; el examen usa los fallos de `simulador/baile.json` y los datos de entrenar solo los de las grabadas no apartadas (`baile_entreno.json`);
+    nada probado con GPU ni en el celular. Semillas ya usadas: 640000 (esta prueba); reservadas: 650000 y 660000 (exámenes).
+  - Arreglado de paso: si moría un trabajador, `entrenamiento/fabricar.py` se quedaba esperándolo para siempre (aquí murieron 8 porque cambié `libespejo.so` con la prueba en marcha). Ahora abandona esa partida a los 30 min.
+    El cuaderno 1 que ya está corriendo no lleva este arreglo.
 - **Kaggle, fallo de `evaluacion.huella` en el cuaderno 1: arreglado (30-12-2026). PC: volver a darle a *Save Version → Save & Run All* al cuaderno 1. No hay que subir ni importar nada** (baja el código nuevo solo).
   Causa: el procesador de la nube calcula en media precisión (bfloat16: el atajo `RAPIDO` y, por su cuenta, OpenVINO) y la partida de referencia se apuntó así. En precisión completa sale aquí exactamente
   lo que dio Kaggle (`47e87600`, 53 cartas, 0-2), con AVX-512 y con AVX2. Ahora la huella juega siempre en precisión completa (como el PC), Kaggle no enciende `RAPIDO` y la referencia (`evaluacion/hoy.json`)
@@ -41,7 +52,7 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 - **Tanda de 10 del 30-12-2026** (`resultados/grabadas`, 13:47 a 14:17; todas con tres cerebros y rastro): 3 ganadas, 3 perdidas, 4 sin saber. Se repite: gasta en cartas baratas y las caras se quedan en la mano (Bola de fuego 220 s en la última).
 
 - **Plan de Kaggle (30-12-2026, propuesto por Opus). PRIMER ENCARGO DE LA NUBE: el dueño aprobó las pruebas sin GPU; cada gasto de GPU se le pregunta aparte:**
-  entrenar a Mastermind (AGPL) para que juegue bien viendo mal: maestro ve la partida limpia, alumno la ve con los fallos de `simulador/baile.json`; datos fabricados en el simulador (2-3 millones de decisiones), con mazos de `crip-torium/cryp_replays_v17` (sin comprobar aquí). Falta escribir el programa de entrenar.
+  entrenar a Mastermind (AGPL) para que juegue bien viendo mal: maestro ve la partida limpia, alumno la ve con los fallos de `simulador/baile.json`; datos fabricados en el simulador (2-3 millones de decisiones), con mazos de `crip-torium/cryp_replays_v17` (sin comprobar aquí). Programa de entrenar y prueba hechos el 30-12-2026 (arriba).
   Antes, sin GPU: congelar el bot de hoy; en 200 partidas medir cuánto cambia la jugada al ver mal (menos del 5 % de los momentos importantes = cancelar); separar la mitad de las grabadas para el examen; comprobar que el entrenador da lo mismo que el original, que memoriza 500 ejemplos y que reanuda.
   GPU: "T4 x2" (la P100 tiene un fallo abierto con el PyTorch de Kaggle); 0,3 h comprobar, 1 h velocidad, 3-4 h piloto, 10-14 h completo, 8 h segunda vuelta; guardar cada 10 min. Examen corto: 200 partidas, seguir solo con 50 % o más; final: 1.000 nuevas, aceptar con 54 % o más, y 20 amistosas a ciegas. Si falla, un solo arreglo de 10 h y se para. No prometer más que 52-60 % contra el de hoy.
 

@@ -54,6 +54,9 @@ def guarda(archivo: Path, pasos):
     os.replace(parte, archivo)
 
 
+PLAZO = 1800          # segundos: una partida tarda unos minutos
+
+
 def _preparar(baile):
     from evaluacion.comparar import _preparar as preparar
     from simulador import partida
@@ -107,25 +110,45 @@ def main():
             total += len(z["n"])
     print(f"Ya hay {total} decisiones de {len(hechas)} partidas.", flush=True)
     empezado, avisado, semilla, nuevas = time.time(), time.time(), o.semilla, 0
+
+    def siguiente():
+        nonlocal semilla
+        if total >= o.decisiones or time.time() - empezado >= o.horas * 3600:
+            return None
+        while semilla in hechas:
+            semilla += 1
+        semilla += 1
+        return semilla - 1, o.salida
+
     with Pool(o.procesos, _preparar, (BAILE,), maxtasksperchild=10) as pool:
-        en_marcha = []
-        while True:
-            queda = total < o.decisiones and time.time() - empezado < o.horas * 3600
-            while queda and len(en_marcha) < o.procesos:
-                while semilla in hechas:
-                    semilla += 1
-                en_marcha.append(pool.apply_async(una, ((semilla, o.salida),)))
-                semilla += 1
-            if not en_marcha:
-                break
-            time.sleep(1)
-            for r in [r for r in en_marcha if r.ready()]:
-                en_marcha.remove(r)
-                _, n = r.get()
-                total, nuevas = total + n, nuevas + n
-            if time.time() - avisado > 600 or not en_marcha:
+        for r in repartir(pool, una, siguiente, o.procesos):
+            if r:
+                total, nuevas = total + r[1], nuevas + r[1]
+            if time.time() - avisado > 600:
                 avisado = time.time()
                 print(f"{total} decisiones; {nuevas / (time.time() - empezado):.1f} por segundo", flush=True)
+    print(f"{total} decisiones; {nuevas / (time.time() - empezado):.1f} por segundo", flush=True)
+
+
+def repartir(pool, tarea, siguiente, a_la_vez: int, plazo: float = PLAZO, pausa: float = 1.0):
+    """Va repartiendo ``siguiente()`` (None: no hay más) y entrega cada resultado, o None cada vez que mira. Si un trabajador muere a media partida
+    (falta de memoria, un fallo del simulador), el Pool pone otro pero esa tarea no vuelve nunca: pasado ``plazo`` se abandona en vez de esperarla
+    para siempre."""
+    en_marcha = {}
+    while True:
+        while len(en_marcha) < a_la_vez and (t := siguiente()) is not None:
+            en_marcha[pool.apply_async(tarea, (t,))] = time.time(), t
+        if not en_marcha:
+            return
+        time.sleep(pausa)
+        yield None
+        for r, (desde, t) in list(en_marcha.items()):
+            if r.ready():
+                del en_marcha[r]
+                yield r.get()
+            elif time.time() - desde > plazo:
+                del en_marcha[r]
+                print(f"Partida abandonada (su trabajador murió o se atascó): {t}", flush=True)
 
 
 if __name__ == "__main__":
