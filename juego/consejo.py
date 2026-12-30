@@ -4,6 +4,7 @@ Cada uno opina con sus probabilidades y se promedian. Así no hay que elegir cer
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import random
 import time
@@ -299,14 +300,15 @@ class PoliticaConsejo(PoliticaMastermind):
         try:
             e, celdas = self.espejo, m[1:2305].reshape(4, 576) > 0
             futuro = self.adelanto if self.futuro < 0 else self.futuro
-            visto = e.dentro_de(futuro) if futuro else e.ver()
-            if visto is None:
-                return accion
             legal, z = np.zeros(6, bool), np.full(7, -60.0, np.float32)
             legal[:4] = celdas.any(1)
             z[1:5] = np.maximum(cartas, -60)
             h, casilla = divmod(accion - 1, 576)
-            hueco, casilla = self._pensar(*visto, z, np.maximum(casillas, -60).astype(np.float32), legal, celdas, (h + 1, casilla))
+            with contextlib.nullcontext() if self.juez else e.dentro(futuro):      # las jugadas se prueban desde cuando caiga la carta
+                visto = e.dentro_de(futuro) if self.juez and futuro else e.ver()
+                if visto is None:
+                    return accion
+                hueco, casilla = self._pensar(*visto, z, np.maximum(casillas, -60).astype(np.float32), legal, celdas, (h + 1, casilla))
             return 1 + (hueco - 1) * 576 + casilla
         except Exception as error:                         # tira la primera idea antes que quedarse sin jugar
             self.fallos["pensar"] = self.fallos.get("pensar", 0) + 1

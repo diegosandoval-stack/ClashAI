@@ -334,3 +334,26 @@ def test_no_ataca_por_un_lado_si_le_entran_por_el_otro():
     assert c[1].all() and c[2].all()                                                 # los Esqueletos dejan elixir; los hechizos, siempre
     assert celdas(10, (Units.KNIGHT, 3, 10))[0].all()                                  # le queda para defender
     assert celdas(8, (Units.KNIGHT, 3, 22))[0].all() and celdas(8, (Units.SKELETON, 3, 10))[0].all()
+
+
+def test_adelantar_el_espejo_para_pensar_no_deja_huella():
+    from juego.babaaini import idioma
+    from juego.kata import Espejo, _p, _PI
+    if not K.BIBLIOTECA.exists():
+        pytest.skip("falta compilar el espejo")
+    a, b = (Espejo(K.kata().tablas, [27, 7, 3, 1, 9, 11, 14, 24], None, False) for _ in range(2))
+
+    def mirada(e):
+        o, m, h = np.zeros(7024, np.int32), np.zeros(2307, np.uint8), np.zeros(4, np.int32)
+        e.lib.espejo_v4(e.ptr, idioma().punteros, 11, 1.0, 4, _p(o, _PI), m.ctypes.data, _p(h, _PI))
+        return o.tobytes() + m.tobytes() + h.tobytes()
+    jugada = np.array([[1, 18 * 10 + 5, 35], [2, 18 * 8 + 12, 35]], np.int32)
+    for paso in range(40):
+        for e in (a, b):
+            e.avanza_hasta(120 + 5 * paso)
+            if paso % 8 == 3:
+                e.sale([5, 8, 12][paso // 8 % 3], 4 + paso % 9, 20, 0, False, 3)
+        antes = b.tick
+        with b.dentro(6):
+            assert b.tick == antes + 6 and (b.expand(jugada)[1] == 0).all()
+        assert b.tick == antes and mirada(a) == mirada(b)

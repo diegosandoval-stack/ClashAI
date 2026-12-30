@@ -10,6 +10,7 @@ corrige con lo que se ve. La red mira el espejo.
 from __future__ import annotations
 
 import ctypes as C
+import contextlib
 import dataclasses
 import functools
 import importlib
@@ -89,6 +90,7 @@ class Tablas:
                 ("espejo_cuentas", None, C.c_void_p, _PI), ("espejo_tropas", C.c_int, C.c_void_p),
                 ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
                 ("espejo_v4", None, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, C.c_int, _PI, C.c_void_p, _PI),
+                ("espejo_salta", C.c_int, C.c_void_p, C.c_int), ("espejo_vuelve", None, C.c_void_p),
                 ("espejo_prueba", C.c_int, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, C.c_int, C.c_int, C.c_int, C.c_int, _PU, _PI, C.c_void_p),
                 ("espejo_mi_mano", None, C.c_void_p, _PI),
                 ("espejo_filas", C.c_int, C.c_void_p, C.c_int),
@@ -97,7 +99,7 @@ class Tablas:
                 ("crsearch_revealed", C.c_int, C.c_void_p),
                 ("crsearch_expand_v3", C.c_int, C.c_void_p, C.c_int, _PI, _PU, _PI, C.c_int, _PU, _PI, C.c_int)):
             fn = getattr(lib, nombre, None)
-            if fn is None and nombre == "espejo_prueba":       # biblioteca anterior al 30-12-2026: solo falta el juez doble
+            if fn is None and nombre in ("espejo_prueba", "espejo_salta", "espejo_vuelve"):      # biblioteca anterior al 30-12-2026
                 continue
             fn.restype, fn.argtypes = sale, entra
         v = json.loads((KATA / "runtime" / "card_vocab_v4.json").read_text(encoding="utf-8"))
@@ -237,6 +239,16 @@ class Espejo:
         if k < 0:
             raise RuntimeError("no se pudo pensar por adelantado")
         return (w[:k], estado[:k], ef[:k]) if forecast else (w[:k], estado[:k])
+
+    @contextlib.contextmanager
+    def dentro(self, ticks):
+        """El espejo como estará de aquí a unos ticks; al salir vuelve a como estaba. Dentro no se le puede pedir ``espejo_v4`` ni ``prueba``."""
+        salto = ticks > 0 and hasattr(self.lib, "espejo_salta") and self.lib.espejo_salta(self.ptr, ticks)
+        try:
+            yield
+        finally:
+            if salto:
+                self.lib.espejo_vuelve(self.ptr)
 
     def prueba(self, jugadas, idioma, nivel, escala, adelante=0):
         """Cómo quedaría la partida con cada jugada [hueco desde 1, casilla, ticks], si se tira dentro de ``adelante`` ticks: contada para CR-Kata y en el

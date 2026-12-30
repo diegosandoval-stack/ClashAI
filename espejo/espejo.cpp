@@ -15,6 +15,7 @@ struct Espejo : PublicTree {
     int borradas = 0, movidas = 0, sin_pareja = 0, salvadas = 0;
     static constexpr int AGUANTE = 1000000;
     int herida_de = -1, herida_id = 0, herida_hasta = 0;     // lo próximo que salga de ese bando sale malherido
+    int salto[3]{};                                          // lo de arriba, mientras el espejo está adelantado
     std::unique_ptr<CrSimV2Battle> antes, ahora_mismo;       // cómo estaba en la mirada anterior; y copia mientras se mira adelante
     explicit Espejo(const CrSimV2Tables* t) : PublicTree(t), antes(crsim_v2_battle_create(t)), ahora_mismo(crsim_v2_battle_create(t)) {}
 
@@ -486,6 +487,11 @@ extern "C" {
 CRSIM_V2_API Espejo* espejo_crear(const CrSimV2Tables* t) { return new Espejo(t); }
 CRSIM_V2_API void espejo_libre(Espejo* e) { delete e; }
 // formas: de mis 8 cartas, 0 normal, 1 evolución, 2 héroe. costumbre: [125][2][126], tiene que durar lo que dure el espejo.
+CRSIM_V2_API void espejo_vuelve(Espejo* e) {
+    crsim_v2_battle_clone_active(e->ahora_mismo.get(), e->root.get());
+    e->root->have_terminal = false;
+    e->herida_de = e->salto[0]; e->herida_id = e->salto[1]; e->herida_hasta = e->salto[2];
+}
 CRSIM_V2_API int espejo_inicio(Espejo* e, const int* mazo, const int* formas, const float* costumbre) {
     e->costumbre = costumbre;
     return e->inicio(mazo, formas) ? 0 : -1;
@@ -541,6 +547,17 @@ CRSIM_V2_API void espejo_v4(Espejo* e, const int* const* voc, int nivel, float e
     espejo_mi_mano(e, mano);
     if (adelante > 0) crsim_v2_battle_clone_active(e->ahora_mismo.get(), e->root.get());
     e->herida_de = hd; e->herida_id = hi; e->herida_hasta = hh;
+}
+// Adelanta el espejo entero esos ticks, para pensar desde cuando caiga la carta. Devuelve 1 si lo hizo; entonces hay que llamar a espejo_vuelve antes de
+// nada más (espejo_v4 y espejo_prueba usan la misma copia).
+CRSIM_V2_API int espejo_salta(Espejo* e, int ticks) {
+    if (ticks <= 0 || e->root->have_terminal) return 0;
+    e->salto[0] = e->herida_de; e->salto[1] = e->herida_id; e->salto[2] = e->herida_hasta;
+    const float viva[6] = {1, 1, 1, 1, 1, 1};
+    crsim_v2_battle_clone_active(e->root.get(), e->ahora_mismo.get());
+    if (!e->avanza(ticks, 0, nullptr, nullptr, viva) && !e->root->have_terminal) return 1;
+    espejo_vuelve(e);
+    return 0;
 }
 // Prueba una jugada en una copia: se tira dentro de ``adelante`` ticks y se mira cómo queda ``ticks`` después, si nadie tira nada más. hueco: desde 1; 0,
 // esperar. Deja la partida contada para CR-Kata (palabras) y en el formato de crforge (o y m). 0: sigue; 1: gano; 2: pierdo; 3: empate; -1: no se puede.
