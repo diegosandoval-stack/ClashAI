@@ -7,6 +7,8 @@ description: Analiza una partida grabada del bot de Clash Royale en pocas línea
 
 `$py = "C:\ClashAI\.venv\Scripts\python.exe"; $env:PYTHONUTF8=1`. Nunca leas enteros `miradas.jsonl` ni `registro.txt`.
 
+0. `& $py -m evaluacion.revisa C:\ClashAI\partidas\FECHA`: busca sola los fallos conocidos (10 líneas, "bien" o "MIRAR" con el momento). Con `--guarda` la deja
+   en `resultados/grabadas`, sin fotos, para la nube.
 1. `& $py -m evaluacion.resumen C:\ClashAI\partidas\FECHA`: unas 40 líneas.
 2. **Primero, si el fallo es de ver y no de decidir.** Casi todo lo grave ha sido eso:
    - `fallos` con `mazo` alto: una carta mal leída bloquea un hueco de la mano.

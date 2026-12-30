@@ -294,7 +294,7 @@ Tiran las mismas cartas por minuto (7,1 los dos): no gana por jugar más, sino p
 | --- | --- | --- | --- | --- |
 | Arreglos de la copia y rastro, sin el tercer cerebro | el bot de ayer | 46 | 15 | 75 % [63-84] |
 | Rastro (`rastrea=2,firme=1`), viendo mal | sin rastro | 108 | 73 | 60 % [52-67] |
-| Rastro, viendo perfecto | sin rastro | 47 | 53 | 47 % [37-57] |
+| Rastro, viendo perfecto | sin rastro | 54 | 62 | 47 % [38-56] |
 | Solo el arreglo de la mano | sin él | 32 | 17 | 65 % [51-77] |
 | Tercer cerebro (CRYPtonite) | los dos de siempre | 178 | 112 | 61 % [56-67] |
 | Pensar 8 jugadas antes de tirar (`piensa=8`) | sin pensar | 114 | 101 | 53 % [46-60] |

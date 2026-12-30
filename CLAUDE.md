@@ -5,7 +5,7 @@ privado. El objetivo es que el dueño mejore. Responder siempre en español y si
 
 ## Empezar una conversación
 
-En el PC del dueño, usar la skill `empezar`; al avisar el vigilante, `analizar-partida`; al terminar, `cerrar-sesion` (`.claude/skills/`). En la nube,
+En el PC del dueño, usar la skill `empezar` (o `tanda`, si va a jugar varias seguidas: un agente Sonnet revisa cada una); al avisar el vigilante, `analizar-partida`; al terminar, `cerrar-sesion` (`.claude/skills/`). En la nube,
 leer `docs/RELEVO.md` ("Ahora mismo" y "Encargos") y seguir por el primero. Nada importante se queda solo en el chat: va a `RELEVO.md`.
 
 ## Estado
