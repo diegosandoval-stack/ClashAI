@@ -31,6 +31,7 @@ from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
 from juego.rastro import Rastro
+from juego.bola import Bola
 from juego.remate import Remate
 from juego.suelo_hechizos import Suelo
 from juego.politica import CON_COPIAS, CRIAS, FAMILIA, MEMORIA_OCULTA, MITAD, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
@@ -367,7 +368,7 @@ class PoliticaKata(PoliticaCerebro):
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
                  piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0,
-                 rastrea: int = 0, firme: int = 2):
+                 rastrea: int = 0, firme: int = 2, bola: float = 0.0):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
@@ -380,6 +381,7 @@ class PoliticaKata(PoliticaCerebro):
         se le apuntó al rival con un nombre que resultó ser malo. ``firme``: miradas que se espera para creerse una tropa nueva.
         """
         self.rastrea, self.firme = rastrea, firme
+        self.umbral_bola = bola                             # ``juego/bola.py``; 0, apagada
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
         self.futuro, self.adivina, self.formas = futuro, adivina, None
@@ -404,6 +406,7 @@ class PoliticaKata(PoliticaCerebro):
         self.torres = T.Torres()
         self.espejo = None
         self.remate = Remate()
+        self.bola = Bola(self.umbral_bola)
         self.suelo = Suelo()
         self.rastro = Rastro(self.firme)
         self.apuntadas = deque(maxlen=20)                  # (segundo, carta, pagada) de las últimas del rival
@@ -497,6 +500,9 @@ class PoliticaKata(PoliticaCerebro):
             return self._tirar(cartas[hueco + 1], hueco, y * F.W + x, hueco, state, tick)
         if self.remate.guarda:
             return None
+        if r := self.bola.elegir(state, t):
+            hueco, x, y = r
+            return self._tirar(cartas[hueco + 1], hueco, y * F.W + x, hueco, state, tick)
         return self._elegir(state, cartas, tick)
 
     def _donde(self, carta, cartas, state):
