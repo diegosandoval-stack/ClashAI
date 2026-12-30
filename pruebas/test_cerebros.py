@@ -6,6 +6,7 @@ K = pytest.importorskip("juego.kata")
 if not (K.BIBLIOTECA.exists() and (K.KATA / "weights" / "decision.json").exists()):
     pytest.skip("falta CR-Kata o compilar espejo/", allow_module_level=True)
 
+from cerebro import features as F  # noqa: E402
 from evaluacion.bots import crear  # noqa: E402
 from evaluacion.comparar import MAZOS  # noqa: E402
 from juego import babaaini, mastermind  # noqa: E402
@@ -310,3 +311,26 @@ def test_si_un_cerebro_no_abre_juega_el_siguiente(monkeypatch, roto, queda):
         return falso if nombre == "juego.mastermind" else de_verdad(nombre, *a)
     monkeypatch.setattr(K.importlib, "import_module", importa)
     assert type(K.abrir("consejo", MAZOS["hog_26"], piensa=8, limite=0.35, futuro=-1)).__name__ == queda
+
+
+def test_no_ataca_por_un_lado_si_le_entran_por_el_otro():
+    """29-12-2026, 142010 a 2:04: cinco duendes por la izquierda y los Puercos a la derecha; 1.760 de torre perdidos."""
+    from types import SimpleNamespace as N
+
+    from clashroyalebuildabot.game.units import Position, UnitDetection, Units
+    from juego.consejo import PoliticaConsejo
+    p = object.__new__(PoliticaConsejo)
+    p.foco, p.apartadas = 4.0, 0
+    p.mias = [F.carta_id(n) for n in ("royal_hogs", "skeletons", "fireball", "minipekka")]
+
+    def celdas(elixir, *rivales):
+        p.ver = N(enemies=[UnitDetection(u, Position(0.9, x, y)) for u, x, y in rivales])
+        o, m = np.zeros(7024, np.int32), np.ones(2307, np.uint8)
+        o[2], o[11:15] = elixir * 10000, (5, 1, 4, 4)
+        p._enfoca(o, m)
+        return m[1:2305].reshape(4, 32, 18)
+    c = celdas(8, (Units.KNIGHT, 3, 10))
+    assert not c[0, 11:, 10:].any() and c[0, :11].all() and c[0, 11:, :10].all()      # los Puercos: solo atrás o por donde entra
+    assert c[1].all() and c[2].all()                                                 # los Esqueletos dejan elixir; los hechizos, siempre
+    assert celdas(10, (Units.KNIGHT, 3, 10))[0].all()                                  # le queda para defender
+    assert celdas(8, (Units.KNIGHT, 3, 22))[0].all() and celdas(8, (Units.SKELETON, 3, 10))[0].all()

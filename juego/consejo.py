@@ -19,6 +19,7 @@ from .babaaini import PoliticaBabaaini, red
 from .mastermind import PoliticaMastermind, codigo
 
 DATOS = game_data.data()["cards"]
+TROPAS = game_data.data()["units"]
 # Con cuántos ticks se pregunta qué carta tiraría, y lo segura que debe estar. En las 90 cartas de 4 partidas (29-12-2026): 60 de cada 100 salen
 # ya elegidas, 48 desde 1 s antes o más y 26 desde 2 s; en 28 estaba elegida otra. Toca la mano 1,6 veces por carta.
 ADELANTE, SEGURA = 40, 0.8
@@ -30,6 +31,10 @@ ATASCO = 60           # ticks (3 s) con el elixir lleno: ya no vale esperar. El 
 LLENO = 9             # elixir con el que ya no espera: se desperdiciaría
 SOBRA = 2.0           # segundos de más hasta dejarle tirar cualquiera, por si cambia de idea o no se pudo elegir ninguna
 DUDOSA, TERCA = 0.5, 0.2      # con calma elige aunque no esté tan seguro, y no suelta la elegida mientras le guste al menos esto
+
+
+# Atacar por un lado mientras le entran por el otro (``foco``). En 27 partidas reales (29-12-2026) perdía 1.267 de torre y quitaba 702.
+SERIO, LEJOS, ADELANTADA = 300, 7, 11      # vida (de nivel 1) de lo que me entra para que cuente; casillas hacia un lado; y desde qué fila es atacar
 
 
 def es_hechizo(carta: int) -> bool:
@@ -54,13 +59,15 @@ class PoliticaConsejo(PoliticaMastermind):
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
     def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, fe: float = 1.0,
-                 juez: int = 0, **ajustes):
+                 juez: int = 0, foco: float = 0.0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
         claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
         ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada.
         ``fe``: al pensar por adelantado (``piensa``), cuánto pesa lo que les gusta a los cerebros frente a cómo queda la partida.
-        ``juez``: 1, cómo queda la partida lo dicen a medias la red de CR-Kata y GolemSmash; 0, solo la primera."""
+        ``juez``: 1, cómo queda la partida lo dicen a medias la red de CR-Kata y GolemSmash; 0, solo la primera.
+        ``foco``: con tropas del rival en mi lado, no ataca por el otro si después le quedaría menos de este elixir para defender; 0, sin regla."""
         super().__init__(*args, **ajustes)
+        self.foco, self.apartadas = foco, 0
         self.juez = juez and self._abre_juez()
         if self.piensa:
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
@@ -138,6 +145,18 @@ class PoliticaConsejo(PoliticaMastermind):
             if not lista or self.mias[h] != lista:
                 celdas[:] = 0
 
+    def _enfoca(self, o, m):
+        """Quita las casillas de ataque lejos de lo que me está entrando, salvo que después quede elixir para defender."""
+        entran = [(e.position.tile_x, TROPAS.get(e.unit.name, {}).get("hitpoints") or 0) for e in self.ver.enemies
+                  if e.position.tile_y <= 15 and not TROPAS.get(e.unit.name, {}).get("building")]
+        if sum(v for _, v in entran) < SERIO:
+            return
+        lejos = np.min([abs(np.arange(F.W) - x) for x, _ in entran], 0) >= LEJOS
+        for h, celdas in enumerate(m[1:2305].reshape(4, -1, F.W)):
+            if self.mias[h] > 0 and not es_hechizo(self.mias[h]) and o[2] / 10000 - o[11 + h] < self.foco and celdas[ADELANTADA:, lejos].any():
+                celdas[ADELANTADA:, lejos] = 0
+                self.apartadas += 1
+
     def _elegir(self, state, cartas, tick):
         self.ver = state
         if state.elixir < 10:
@@ -180,6 +199,8 @@ class PoliticaConsejo(PoliticaMastermind):
         self.ultima = o.copy(), list(self.mias)
         if self.paciente:
             self._aguanta(m)
+        if self.foco:
+            self._enfoca(o, m)
         accion = self._decide(o, m)
         if accion:                                         # hasta ver salir la carta, esa mirada ya no vale
             self.ultima = None
