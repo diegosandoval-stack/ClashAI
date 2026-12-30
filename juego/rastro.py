@@ -33,6 +33,7 @@ class Tropa:
     y0: int
     votos: dict
     nombre: object = None
+    dicho: object = None         # el último nombre con el que salió
     veces: int = 0
     movida: bool = False
 
@@ -54,6 +55,7 @@ class Rastro:
         self.vivas = {True: [], False: []}
         self.tejados = set()                               # torres del rival con figura encima
         self.fama = {}                                     # nombre -> cuánto se ha visto ya en tropas del rival que murieron
+        self.cambios = []                                  # en la última mirada, del rival: (nombre viejo, nuevo o None, x, y, cuándo nació, votos del viejo)
         self.propias = None                                # nombres que pueden salir de mi mazo; None: no se sabe
 
     def _vale(self, unidad, v):
@@ -66,7 +68,7 @@ class Rastro:
 
     def ordena(self, state, t: float):
         """La misma mirada con cada tropa bajo su nombre de siempre, sin las que solo asoman una vez ni las figuras de las torres."""
-        nuevo = copy.copy(state)
+        nuevo, self.cambios = copy.copy(state), []
         nuevo.allies, nuevo.enemies = self._lado(True, state.allies, t), self._lado(False, state.enemies, t)
         return nuevo
 
@@ -101,7 +103,11 @@ class Rastro:
             v.vota(d.unit, float(d.position.conf), self._mio if mia else self._vale)
             v.x, v.y, v.t, v.veces = x, y, t, v.veces + 1
             v.movida = v.movida or max(abs(x - v.x0), abs(y - v.y0)) >= 2
-            if v.veces >= FIRME and (mia or not self._figura(v, t)):
+            sale = v.veces >= FIRME and (mia or not self._figura(v, t))
+            if not mia and v.dicho not in (None, v.nombre if sale else None):
+                self.cambios.append((v.dicho, v.nombre if sale else None, x, y, v.nace, v.votos[v.dicho]))
+            v.dicho = v.nombre if sale else None
+            if sale:
                 salen.append(d if d.unit == v.nombre else type(d)(v.nombre, d.position))
         if COLA:
             salen += [UnitDetection(v.nombre, Position(SUELO, v.x, v.y)) for v in vivas

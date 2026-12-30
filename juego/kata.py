@@ -41,6 +41,8 @@ KATA = Path(os.environ.get("KATA") or (_NUBE if _NUBE.exists() else RAIZ / "kata
 BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
 VALORADOR = KATA / "weights" / "actor_u008100.npz"
 TICKS_S = 20
+HECHIZOS, TOPE = 0.0, 10.0   # elixir por segundo que el rival gasta en hechizos, que no se ven, y lo más que se le supone
+SEGURA = 2.0          # votos con los que un nombre ya no se da por error: aquella murió y esta es otra que pasaba por allí
 FIADO = 1.0           # elixir de más que se le consiente al rival: el reloj va por segundos
 PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
@@ -93,6 +95,8 @@ class Tablas:
                 ("espejo_nombre", C.c_int, C.c_void_p, C.c_int, C.c_char_p, C.c_int),
                 ("espejo_v4", None, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, C.c_int, _PI, C.c_void_p, _PI),
                 ("espejo_salta", C.c_int, C.c_void_p, C.c_int), ("espejo_vuelve", None, C.c_void_p),
+                ("espejo_gasta", None, C.c_void_p, C.c_int, C.c_int),
+                ("espejo_olvida", C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int, _PI),
                 ("espejo_prueba", C.c_int, C.c_void_p, C.POINTER(_PI), C.c_int, C.c_float, C.c_int, C.c_int, C.c_int, C.c_int, _PU, _PI, C.c_void_p),
                 ("espejo_mi_mano", None, C.c_void_p, _PI),
                 ("espejo_filas", C.c_int, C.c_void_p, C.c_int),
@@ -101,7 +105,7 @@ class Tablas:
                 ("crsearch_revealed", C.c_int, C.c_void_p),
                 ("crsearch_expand_v3", C.c_int, C.c_void_p, C.c_int, _PI, _PU, _PI, C.c_int, _PU, _PI, C.c_int)):
             fn = getattr(lib, nombre, None)
-            if fn is None and nombre in ("espejo_prueba", "espejo_salta", "espejo_vuelve"):      # biblioteca anterior al 30-12-2026
+            if fn is None and nombre in ("espejo_prueba", "espejo_salta", "espejo_vuelve", "espejo_olvida", "espejo_gasta"):      # biblioteca anterior al 30-12-2026
                 continue
             fn.restype, fn.argtypes = sale, entra
         v = json.loads((KATA / "runtime" / "card_vocab_v4.json").read_text(encoding="utf-8"))
@@ -198,6 +202,16 @@ class Espejo:
         forma vista, en las cartas que tienen dos."""
         fn = self.lib.espejo_mia_vista if mia else self.lib.espejo_rival
         return fn(self.ptr, self.t.carta.get(carta, 0), x * 1000 + 500, y * 1000 + 500, herida, forma)
+
+    def olvida(self, carta, nombre, x, y, pagada=True):
+        """Esa carta del rival no era: la tropa se llamaba de otra manera. Recupera lo que gastó y su tropa sale del tablero."""
+        if hasattr(self.lib, "espejo_olvida") and (clase := T.TIPOS.get(IGUALES.get(nombre, nombre))) is not None:
+            self.lib.espejo_olvida(self.ptr, self.t.carta.get(carta, 0), clase, x * 1000 + 500, y * 1000 + 500, pagada, _p(self.t.clases, _PI))
+
+    def gasta(self, elixir, tope=10.0):
+        """El rival tira hechizos que no se ven: se le descuenta lo que gasta en ellos por término medio."""
+        if hasattr(self.lib, "espejo_gasta"):
+            self.lib.espejo_gasta(self.ptr, round(elixir * 10_000), round(tope * 10_000))
 
     def alinear(self, aliadas, enemigas, paciencia=PACIENCIA):
         v = self.filas(aliadas, enemigas)
@@ -345,7 +359,8 @@ class PoliticaKata(PoliticaCerebro):
         ``futuro``: la imagen llega tarde; decide con el espejo adelantado esos ticks. Con -1 lo mide él solo: lo que pasa entre
         tirar una carta y ver bajar el elixir.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
-        ``rastrea``: 1, sigue a cada tropa y vota su nombre durante toda su vida (``juego/rastro.py``).
+        ``rastrea``: 1, sigue a cada tropa y vota su nombre durante toda su vida (``juego/rastro.py``); 2, además devuelve la carta que
+        se le apuntó al rival con un nombre que resultó ser malo.
         """
         self.rastrea = rastrea
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
@@ -374,6 +389,8 @@ class PoliticaKata(PoliticaCerebro):
         self.remate = Remate()
         self.suelo = Suelo()
         self.rastro = Rastro()
+        self.apuntadas = deque(maxlen=20)                  # (segundo, carta, pagada) de las últimas del rival
+        self.descontado = 0.0                              # hasta qué segundo se le han descontado los hechizos que no se ven
         self.bolsa = 0.0, 6.0                              # (segundo, elixir) del rival, por lo alto
         self.seguras = set()                               # mis cartas que ya han pasado por la mano
         self.vistos = 0
@@ -424,10 +441,16 @@ class PoliticaKata(PoliticaCerebro):
         e = self.espejo
         self.montada = {mia for mia, us in ((True, state.allies), (False, state.enemies)) for u in us if u.unit.name == MONTADA}
         e.avanza_hasta(tick, *((e.filas(state.allies, state.enemies), vidas) if self.salva else ()))
+        if self.rastrea > 1 and self.rastro.cambios:
+            self._corrige(t)
         self._ver_rival(state, t)
         for _, cid, _, x, y in self.eventos[self.vistos:]:
             self._mete(cid, 0, x, y, tick)
         self.vistos = len(self.eventos)
+        if self.rastrea and (HECHIZOS or TOPE < 10):
+            hace = min(1.0, max(0.0, t - self.descontado))
+            e.gasta(HECHIZOS * hace * (1 if t < 120 else 2), TOPE)
+        self.descontado = t
         self._mis_cartas(cartas)
         if self.repite and not e.mia(*self.repite[1:]):
             self.repite = None
@@ -585,9 +608,40 @@ class PoliticaKata(PoliticaCerebro):
         self.bolsa = max(t, te), max(0.0, e - cuesta) if puede else e
         return puede
 
+    def _corrige(self, t):
+        """Tropas del rival que resultan ser otra: se borra la carta que se le apuntó con el nombre malo."""
+        siguen = {F.normal(v.dicho.name): v.nace for v in self.rastro.vivas[False] if v.dicho}
+        for vieja, nueva, x, y, nace, votos in self.rastro.cambios:
+            nombre = F.normal(vieja.name)
+            cid, otra = (TROPA_A_CARTA.get(F.normal(u.name), 0) if u else 0 for u in (vieja, nueva))
+            familia = FAMILIA.get(cid, cid)
+            if not cid or familia == FAMILIA.get(otra, otra) or votos > SEGURA:
+                continue
+            k = next((k for k in range(len(self.apuntadas) - 1, -1, -1) if FAMILIA.get(self.apuntadas[k][1], self.apuntadas[k][1]) == familia), None)
+            if k is None or self.apuntadas[k][0] < nace - 0.5 or siguen.get(nombre, 1e9) <= self.apuntadas[k][0] + 0.5:
+                continue                                   # con ese nombre no se apuntó nada, o fue por otra tropa que sigue ahí
+            te, carta, pagada = self.apuntadas[k]
+            del self.apuntadas[k]
+            for j in range(len(self.eventos) - 1, -1, -1):
+                if self.eventos[j][1] == carta and not self.eventos[j][2] and self.eventos[j][0] >= te - 0.1:
+                    del self.eventos[j]
+                    self.vistos -= 1
+                    break
+            self.vistas.pop(cid, None)
+            self.sitios.pop(cid, None)
+            self.metida.pop((familia, 0), None)
+            if pagada:
+                cuesta = game_data.data()["cards"][F.NOMBRES[carta - 1]]["cost"] or 0
+                self.bolsa = self.bolsa[0], min(10.0, self.bolsa[1] + cuesta)
+            self.espejo.olvida(carta, vieja.name, x, y, pagada)
+            self.fallos["corregida"] = self.fallos.get("corregida", 0) + 1
+
     def _mete(self, cid, mia, x, y, tick, herida=False):
-        if self.rastrea and not mia and not herida and not self._paga(cid, tick):
-            herida = 2                                     # entra en el tablero, pero ni gasta elixir ni cuenta como jugada
+        if self.rastrea and not mia and not herida:
+            pagada = self._paga(cid, tick)
+            self.apuntadas.append((tick / TICKS_S, cid, pagada))
+            if not pagada:
+                herida = 2                                 # entra en el tablero, pero ni gasta elixir ni cuenta como jugada
         forma = 6 if cid == EMPERATRIZ and bool(mia) in self.montada else 3
         self.metida[FAMILIA.get(cid, cid), mia] = tick
         if cid == PANDILLA:

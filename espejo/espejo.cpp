@@ -311,6 +311,40 @@ struct Espejo : PublicTree {
         return poner(1, i, x, y, herida, forma);
     }
 
+    // Una carta que se le apuntó al rival y no era: la tropa se llamaba de otra manera. Recupera su elixir, vuelve a la mano y, si no la había tirado
+    // nunca más, deja de contar entre sus ocho. Quita del tablero la tropa de esa clase más cercana a (x, y). Devuelve 1 si la quitó.
+    int olvida(int base, int clase, int x, int y, int pagada, const int* clase_de) {
+        auto& ms = root->state.match.sides[1];
+        for (int i = 0; i < 8; ++i) {
+            if (known[i] != base) continue;
+            if (pagada) {
+                for (size_t k = jugadas.size(); k-- > 0;)
+                    if (jugadas[k].carta == ms.deck[i].card_id) { jugadas.erase(jugadas.begin() + long(k)); break; }
+                ms.elixir = std::min(100000, ms.elixir + int(ms.item(i).cost) * ELIXIR_SCALE);
+                if (veces[i] > 0) --veces[i];
+            }
+            auto& h = ms.hand;
+            if (h.slot_of(i) < 0)
+                for (int k = 0; k < h.queue_size; ++k)
+                    if (h.queue[k] == i) { std::swap(h.slots[3], h.queue[k]); break; }
+            if (!veces[i]) known[i] = 0;
+            break;
+        }
+        CharacterSlot* cual = nullptr;
+        long long cerca = 4500LL * 4500;
+        tropas(*root, [&](int, CharacterSlot& c) {
+            if ((c.side & 1) != 1 || !c.has_hit_points || clase_de[c.unit_id] != clase) return;
+            const long long dx = c.x - x, dy = c.y - y;
+            if (dx * dx + dy * dy < cerca) { cerca = dx * dx + dy * dy; cual = &c; }
+        });
+        if (!cual) return 0;
+        cual->hp.hit_points = 0;
+        cual->alive = false;
+        cual->timers.removal_requested = true;
+        ++borradas;
+        return 1;
+    }
+
     // Una carta mía que se ve en el tablero y el espejo no tiene. El elixir y la mano se corrigen en la mirada siguiente.
     int mia_vista(int base, int x, int y, int herida, int forma) {
         auto& h = root->state.match.sides[0].hand;
@@ -506,6 +540,14 @@ CRSIM_V2_API int espejo_mi_carta(Espejo* e, int base, int cierta) { return e->mi
 CRSIM_V2_API int espejo_mia(Espejo* e, int hueco, int casilla) { return e->mia(hueco, casilla); }
 CRSIM_V2_API int espejo_rival(Espejo* e, int base, int x, int y, int herida, int forma) {
     return e->rival(base, x, y, herida, forma);
+}
+CRSIM_V2_API int espejo_olvida(Espejo* e, int base, int clase, int x, int y, int pagada, const int* clase_de) {
+    return e->olvida(base, clase, x, y, pagada, clase_de);
+}
+// Le quita (o le da) elixir al rival: diezmilésimas. Los hechizos que tira no se ven.
+CRSIM_V2_API void espejo_gasta(Espejo* e, int cuanto, int tope) {
+    auto& x = e->root->state.match.sides[1].elixir;
+    x = std::clamp(x - cuanto, 0, tope);
 }
 CRSIM_V2_API int espejo_mia_vista(Espejo* e, int base, int x, int y, int herida, int forma) {
     return e->mia_vista(base, x, y, herida, forma);

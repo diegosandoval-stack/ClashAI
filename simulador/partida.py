@@ -122,8 +122,11 @@ class Motor:
                 suerte = random.Random(f"{e[0]} {yo}")
                 if suerte.random() < self.confunde[yo]:
                     tropa = suerte.choice(self.parecidas[tropa.category])
+            confianza = 1.0
             if self.parpadea[yo]:
+                buena = tropa
                 tropa = self._baila(e[0], yo, tropa, s["tick"])
+                confianza = min(0.95, max(0.4, self.azar.gauss(0.57 if tropa is buena else 0.51, 0.08)))
             if self.pierde and self.azar.random() < self.pierde:
                 continue
             cx, cy = min(max(x // CASILLA, 0), 17), min(max(y // CASILLA, 0), 31)
@@ -132,7 +135,7 @@ class Motor:
             if self.desvia and self.azar.random() < self.desvia:
                 cx = min(max(cx + self.azar.choice((-1, 0, 1)), 0), 17)
                 cy = min(max(cy + self.azar.choice((-1, 1)), 0), 31)
-            (mias if equipo == yo else suyas).append(UnitDetection(tropa, Position(1.0, cx, cy)))
+            (mias if equipo == yo else suyas).append(UnitDetection(tropa, Position(confianza, cx, cy)))
         if self.parpadea[yo]:
             self._fantasmas(s["tick"], yo, mias, suyas)
         j = s["players"][yo]

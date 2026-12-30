@@ -80,3 +80,24 @@ def test_de_mi_mazo_salen_tambien_sus_crias():
     from cerebro import features as F
     propias = kata.PoliticaKata._propias(tuple(F.carta_id(c) for c in ("witch", "hog_rider", "goblin_barrel")))
     assert {"witch", "skeleton", "hog_rider", "goblin"} <= propias and "golem" not in propias
+
+
+def test_la_carta_mal_apuntada_se_devuelve():
+    """Un Mago leído dos veces como Príncipe: el rival recupera ese elixir y su Príncipe deja de contar."""
+    kata = pytest.importorskip("juego.kata")
+    from cerebro import features as F
+    if not (kata.KATA / "sim").exists():
+        pytest.skip("falta CR-Kata")
+    e = kata.Espejo(kata.Tablas(), [F.carta_id(c) for c in "knight archers minions arrows fireball giant musketeer cannon".split()])
+    if not hasattr(e.lib, "espejo_olvida"):
+        pytest.skip("biblioteca anterior")
+    e.avanza_hasta(200)
+    antes = e.del_rival()[0]
+    e.sale(F.carta_id("prince"), 5, 22)
+    e.avanza_hasta(203)
+    elixir, mano, fuera = e.del_rival()
+    assert elixir < antes - 4 and F.carta_id("prince") in fuera and len(e.lista()) == 1
+    e.olvida(F.carta_id("prince"), "prince", 5, 22)
+    e.avanza_hasta(204)
+    elixir, mano, fuera = e.del_rival()
+    assert abs(elixir - antes) < 0.3 and F.carta_id("prince") not in mano + fuera and not len(e.lista())
