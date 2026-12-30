@@ -18,9 +18,9 @@ def mira(r, t, suyas=(), mias=()):
 
 def test_un_nombre_suelto_no_cambia_a_la_tropa():
     r = Rastro()
-    nombres = "WIZARD WIZARD LAVA_PUP WIZARD FIRE_SPIRIT FIRE_SPIRIT WIZARD".split()
+    nombres = "WIZARD WIZARD LAVA_PUP WIZARD WIZARD WIZARD WIZARD FIRE_SPIRIT FIRE_SPIRIT WIZARD".split()
     vistos = [mira(r, i / 5, [ve(n, 7, 26 - i // 3)])[0] for i, n in enumerate(nombres)]
-    assert vistos == [[]] + [["wizard"]] * 6
+    assert vistos == [[]] + [["wizard"]] * 9
 
 
 def test_lo_que_asoma_una_vez_no_cuenta():
@@ -117,3 +117,12 @@ def test_en_una_partida_larga_se_siguen_borrando_las_que_ya_no_estan():
             e.alinear([], [], 3)
         e.avanza_hasta(e.tick + 1, None, [1.0] * 6)
     assert len(e.lista()) == 0
+
+
+def test_donde_muere_una_puede_pasar_otra():
+    """Tras un Caballero de 10 segundos, un esqueleto en el mismo sitio se llama esqueleto en menos de un segundo."""
+    r = Rastro()
+    for i in range(50):
+        mira(r, i / 5, [ve("KNIGHT", 5, 20)])
+    vistos = [mira(r, 10 + i / 5, [ve("SKELETON", 5, 20)])[0] for i in range(6)]
+    assert vistos[4:] == [["skeleton"]] * 2

@@ -42,7 +42,7 @@ BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "li
 VALORADOR = KATA / "weights" / "actor_u008100.npz"
 TICKS_S = 20
 HECHIZOS, TOPE = 0.0, 10.0   # elixir por segundo que el rival gasta en hechizos, que no se ven, y lo más que se le supone
-SEGURA = 2.0          # votos con los que un nombre ya no se da por error: aquella murió y esta es otra que pasaba por allí
+SEGURA = 8            # miradas con un nombre para no darlo ya por error: aquella murió y esta es otra que pasaba por allí
 FIADO = 1.0           # elixir de más que se le consiente al rival: el reloj va por segundos
 PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
@@ -350,7 +350,7 @@ class PoliticaKata(PoliticaCerebro):
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
                  piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0,
-                 rastrea: int = 0):
+                 rastrea: int = 0, firme: int = 2):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
@@ -360,9 +360,9 @@ class PoliticaKata(PoliticaCerebro):
         tirar una carta y ver bajar el elixir.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
         ``rastrea``: 1, sigue a cada tropa y vota su nombre durante toda su vida (``juego/rastro.py``); 2, además devuelve la carta que
-        se le apuntó al rival con un nombre que resultó ser malo.
+        se le apuntó al rival con un nombre que resultó ser malo. ``firme``: miradas que se espera para creerse una tropa nueva.
         """
-        self.rastrea = rastrea
+        self.rastrea, self.firme = rastrea, firme
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
         self.futuro, self.adivina, self.formas = futuro, adivina, None
@@ -388,7 +388,7 @@ class PoliticaKata(PoliticaCerebro):
         self.espejo = None
         self.remate = Remate()
         self.suelo = Suelo()
-        self.rastro = Rastro()
+        self.rastro = Rastro(self.firme)
         self.apuntadas = deque(maxlen=20)                  # (segundo, carta, pagada) de las últimas del rival
         self.descontado = 0.0                              # hasta qué segundo se le han descontado los hechizos que no se ven
         self.bolsa = 0.0, 6.0                              # (segundo, elixir) del rival, por lo alto
@@ -611,11 +611,11 @@ class PoliticaKata(PoliticaCerebro):
     def _corrige(self, t):
         """Tropas del rival que resultan ser otra: se borra la carta que se le apuntó con el nombre malo."""
         siguen = {F.normal(v.dicho.name): v.nace for v in self.rastro.vivas[False] if v.dicho}
-        for vieja, nueva, x, y, nace, votos in self.rastro.cambios:
+        for vieja, nueva, x, y, nace, dichas in self.rastro.cambios:
             nombre = F.normal(vieja.name)
             cid, otra = (TROPA_A_CARTA.get(F.normal(u.name), 0) if u else 0 for u in (vieja, nueva))
             familia = FAMILIA.get(cid, cid)
-            if not cid or familia == FAMILIA.get(otra, otra) or votos > SEGURA:
+            if not cid or familia == FAMILIA.get(otra, otra) or dichas > SEGURA:
                 continue
             k = next((k for k in range(len(self.apuntadas) - 1, -1, -1) if FAMILIA.get(self.apuntadas[k][1], self.apuntadas[k][1]) == familia), None)
             if k is None or self.apuntadas[k][0] < nace - 0.5 or siguen.get(nombre, 1e9) <= self.apuntadas[k][0] + 0.5:

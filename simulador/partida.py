@@ -93,7 +93,7 @@ class Motor:
                      tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[n] * 8 for n in niveles], tower_levels=niveles)
 
     # ``baile.json`` sale de las partidas grabadas con el celular (``entrenamiento/baile.py``): cuánto le baila el nombre a cada tropa y con cuáles la
-    # confunde. ``parpadea`` 1 es lo medido; 2, al doble. Además hay unas 2 tropas por minuto que no existen y figuras encima de las torres.
+    # confunde. ``parpadea`` 1 es lo medido; 2, al doble. Además hay tropas que no existen y, en 1 de cada 25 partidas, figuras encima de las torres.
     def _baila(self, quien, yo, tropa, tick):
         suerte = random.Random(f"{self.partida} {quien} {yo}")
         otras = BAILE["malas"].get(tropa.name) or BAILE["todas"]
@@ -108,10 +108,10 @@ class Motor:
     def _fantasmas(self, tick, yo, mias, suyas):
         fija = random.Random(f"{self.partida} torres {yo}")
         for x in (3, 14):
-            if fija.random() < 0.3 and self.azar.random() < 0.6:
+            if fija.random() < 0.03 and self.azar.random() < 0.6:
                 suyas.append(UnitDetection(Units.FIRE_SPIRIT, Position(0.5, x, 27)))
         rato = random.Random(f"{self.partida} {yo} {tick // 8}")
-        if rato.random() < 0.02:
+        if rato.random() < 0.02:                          # 3 por minuto entre los dos lados
             lado = rato.choice((mias, suyas))
             lado.append(UnitDetection(rato.choice(self.parecidas[Units.FIRE_SPIRIT.category]), Position(0.45, rato.randrange(18), rato.randrange(32))))
 

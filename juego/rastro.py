@@ -18,6 +18,7 @@ CAMBIA = 1.1                     # cuánto tiene que ganar otro nombre para quit
 SUELO = 0.3                      # el detector no da nada por debajo de 0,4: lo que pase de aquí es lo que cuenta el voto
 TEJADOS = ((3, 27), (14, 27))    # donde se dibuja la figura de encima de cada torre del rival
 QUIETA = 4.0                     # segundos ahí clavada para saber que es la figura y no una tropa puesta detrás
+MEMORIA = 0.85                   # lo que conserva cada voto de una mirada a la siguiente: donde muere un Caballero puede pasar un esqueleto
 COLA = 0.0                       # segundos que se sigue dando por vista una que se acaba de perder
 DUDA = 0.15                      # lo que vale el voto de un nombre que el rival no ha enseñado antes, frente a 1 de los ya vistos
 AJENA = 0.15                     # lo mismo en mi lado, para lo que no sale de mi mazo
@@ -33,15 +34,17 @@ class Tropa:
     y0: int
     votos: dict
     nombre: object = None
-    dicho: object = None         # el último nombre con el que salió
+    dicho: object = None         # el último nombre con el que salió, y cuántas miradas lleva saliendo con él
+    dichas: int = 0
     veces: int = 0
     movida: bool = False
 
     def vota(self, unidad, conf, vale):
+        self.votos = {u: v * MEMORIA for u, v in self.votos.items() if v > 0.02}
         self.votos[unidad] = self.votos.get(unidad, 0.0) + max(0.05, conf - SUELO)
         puntos = {u: v * vale(u, self) for u, v in self.votos.items()}
         mejor = max(puntos, key=puntos.get)
-        if self.nombre is None or puntos[mejor] > CAMBIA * puntos[self.nombre]:
+        if self.nombre is None or puntos[mejor] > CAMBIA * puntos.get(self.nombre, 0.0):
             self.nombre = mejor
 
     def aporta(self):
@@ -51,11 +54,12 @@ class Tropa:
 
 
 class Rastro:
-    def __init__(self):
+    def __init__(self, firme=FIRME):
+        self.firme = firme
         self.vivas = {True: [], False: []}
         self.tejados = set()                               # torres del rival con figura encima
         self.fama = {}                                     # nombre -> cuánto se ha visto ya en tropas del rival que murieron
-        self.cambios = []                                  # en la última mirada, del rival: (nombre viejo, nuevo o None, x, y, cuándo nació, votos del viejo)
+        self.cambios = []                                  # en la última mirada, del rival: (nombre viejo, nuevo o None, x, y, cuándo nació, miradas con el viejo)
         self.propias = None                                # nombres que pueden salir de mi mazo; None: no se sabe
 
     def _vale(self, unidad, v):
@@ -77,7 +81,7 @@ class Rastro:
         for v in self.vivas[mia]:
             if -2 <= t - v.t <= OLVIDA:                      # el reloj leído a veces retrocede un poco
                 vivas.append(v)
-            elif not mia and v.veces >= FIRME and v.t <= t and not self._figura(v, v.t):
+            elif not mia and v.veces >= self.firme and v.t <= t and not self._figura(v, v.t):
                 for u, n in v.aporta().items():
                     self.fama[u] = self.fama.get(u, 0.0) + n
         self.vivas[mia] = vivas
@@ -103,15 +107,16 @@ class Rastro:
             v.vota(d.unit, float(d.position.conf), self._mio if mia else self._vale)
             v.x, v.y, v.t, v.veces = x, y, t, v.veces + 1
             v.movida = v.movida or max(abs(x - v.x0), abs(y - v.y0)) >= 2
-            sale = v.veces >= FIRME and (mia or not self._figura(v, t))
+            sale = v.veces >= self.firme and (mia or not self._figura(v, t))
             if not mia and v.dicho not in (None, v.nombre if sale else None):
-                self.cambios.append((v.dicho, v.nombre if sale else None, x, y, v.nace, v.votos[v.dicho]))
+                self.cambios.append((v.dicho, v.nombre if sale else None, x, y, v.nace, v.dichas))
+            v.dichas = v.dichas + 1 if v.dicho == v.nombre else 1
             v.dicho = v.nombre if sale else None
             if sale:
                 salen.append(d if d.unit == v.nombre else type(d)(v.nombre, d.position))
         if COLA:
             salen += [UnitDetection(v.nombre, Position(SUELO, v.x, v.y)) for v in vivas
-                      if 0 < t - v.t <= COLA and v.veces >= FIRME and (mia or not self._figura(v, t))]
+                      if 0 < t - v.t <= COLA and v.veces >= self.firme and (mia or not self._figura(v, t))]
         return salen
 
     def _figura(self, v, t) -> bool:
