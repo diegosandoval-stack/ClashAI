@@ -57,6 +57,7 @@ class Motor:
         self.toque, self.espera = toque, espera           # miradas que tarda el toque en llegar, y segundos hasta darlo por perdido
         self.confunde = 0.0, 0.0                          # a cada jugador, qué parte de las tropas del rival le salen con otro nombre
         self.parpadea = 0, 0                              # 1: a ese jugador le baila el nombre de las tropas como en el celular; 2, al doble
+        self.sin = "", ""                                 # con ``parpadea``, lo que ese jugador sí ve bien: n, nombres del rival; p, los míos; m, la mano; f, sin fantasmas
         self.tira_torre = 0, 0                           # 1: a ese jugador se le da por caída su primera torre que baje de dos tercios
         self.caidas = [None, None]
         self.lentos = 0, 1                                # a qué lados les tarda el toque
@@ -152,7 +153,7 @@ class Motor:
             confianza = 1.0
             if self.parpadea[yo]:
                 buena = tropa
-                tropa = self._baila(e[0], yo, tropa, s["tick"], equipo == yo)
+                tropa = tropa if ("p" if equipo == yo else "n") in self.sin[yo] else self._baila(e[0], yo, tropa, s["tick"], equipo == yo)
                 confianza = min(0.95, max(0.4, self.azar.gauss(0.57 if tropa is buena else 0.51, 0.08)))
             if self.pierde and self.azar.random() < self.pierde:
                 continue
@@ -163,13 +164,13 @@ class Motor:
                 cx = min(max(cx + self.azar.choice((-1, 0, 1)), 0), 17)
                 cy = min(max(cy + self.azar.choice((-1, 1)), 0), 31)
             (mias if equipo == yo else suyas).append(UnitDetection(tropa, Position(confianza, cx, cy)))
-        if self.parpadea[yo]:
+        if self.parpadea[yo] and "f" not in self.sin[yo]:
             self._fantasmas(s["tick"], yo, mias, suyas)
         j = s["players"][yo]
         elixir = max(0, j["elixir_milli"] - 1000 * j["pending_cost"]) // 1000
         mano = [self.carta_de.get(c) for c in j["hand"]]
         sigue = self.carta_de.get(j["next_card"])
-        if self.parpadea[yo]:
+        if self.parpadea[yo] and "m" not in self.sin[yo]:
             sigue, *mano = self._reparte(s["tick"], yo, [sigue, *mano])
         if self.lee_mal:
             todas = [c for c in (*mano, sigue) if c]
