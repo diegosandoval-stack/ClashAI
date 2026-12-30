@@ -19,8 +19,18 @@ def mira(r, t, suyas=(), mias=()):
 def test_un_nombre_suelto_no_cambia_a_la_tropa():
     r = Rastro()
     nombres = "WIZARD WIZARD LAVA_PUP WIZARD WIZARD WIZARD WIZARD FIRE_SPIRIT FIRE_SPIRIT WIZARD".split()
-    vistos = [mira(r, i / 5, [ve(n, 7, 26 - i // 3)])[0] for i, n in enumerate(nombres)]
+    vistos = []
+    for i, n in enumerate(nombres):                        # mientras se duda no sale ninguna nueva, pero la de siempre no se da por muerta
+        vistos.append(mira(r, i / 5, [ve(n, 7, 26 - i // 3)])[0] + [u.unit.name for u in r.dudosas[False]])
     assert vistos == [[]] + [["wizard"]] * 9
+
+
+def test_la_que_ocupa_el_sitio_de_una_muerta_es_otra():
+    r = Rastro(firme=1)
+    for i in range(20):
+        mira(r, i / 5, [ve("KNIGHT", 7, 20)])
+    vistos = [mira(r, 4 + i / 5, [ve("SKELETON", 7, 20 - i // 3)])[0] for i in range(6)]
+    assert vistos[0] == [] and vistos[-3:] == [["skeleton"]] * 3
 
 
 def test_lo_que_asoma_una_vez_no_cuenta():

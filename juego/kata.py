@@ -213,11 +213,15 @@ class Espejo:
         if hasattr(self.lib, "espejo_gasta"):
             self.lib.espejo_gasta(self.ptr, round(elixir * 10_000), round(tope * 10_000))
 
-    def alinear(self, aliadas, enemigas, paciencia=PACIENCIA):
+    def alinear(self, aliadas, enemigas, paciencia=PACIENCIA, dudosas=((), ())):
+        """``dudosas``: (mías, suyas) que solo sirven para no borrar a la que el espejo ya tiene ahí."""
         v = self.filas(aliadas, enemigas)
+        n = len(v)
+        if dudosas[0] or dudosas[1]:
+            v = np.vstack([v, self.filas(*dudosas)])
         pareja = np.zeros(len(v) + 1, np.int32)
         self.lib.espejo_alinear(self.ptr, len(v), _p(v, _PI), _p(self.t.clases, _PI), paciencia, _p(pareja, _PI))
-        return v, pareja[:-1].astype(bool)
+        return v[:n], pareja[:n].astype(bool)
 
     @staticmethod
     def _torres(vidas):
@@ -470,7 +474,8 @@ class PoliticaKata(PoliticaCerebro):
             e.mano(cartas[1:], cartas[0], int(state.elixir))
         e.torres(vidas)
         self.vivas.update(((int(self.k.tablas.clases[u]), m), tick) for u, m, *_ in e.lista().tolist())
-        self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia), tick)
+        dudosas = (self.rastro.dudosas[True], self.rastro.dudosas[False]) if self.rastrea else ((), ())
+        self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia, dudosas), tick)
         if vieja or tick - self.ultimo_tick < self.cada:
             return None
         self.ultimo_tick = tick
