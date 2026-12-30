@@ -20,6 +20,10 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 - **Mirar primero en la próxima partida real:** que no se quede parado con 10 de elixir pasado el minuto 1:30, y que `espejo` (tropas en la copia) no se aleje de lo que se ve.
 - **`juego/rastro.py`** sigue a cada tropa entre miradas y vota su nombre: la misma tropa pasaba por 7 nombres y cada uno se le apuntaba al rival como una carta más.
   Con las grabadas, el rival gastaba 2 veces el elixir que puede tener; con el rastro, 0,9. **Encendido desde el 30-12-2026** (`EN_EL_PC` en `juego/kata.py`; `rastrea: 0` lo apaga).
+- **Lo que más cuesta ahora es ver mal** (30-12-2026): el mismo bot viendo perfecto le gana 16-3 al que ve como el celular. Acertar solo los nombres del rival, 36-24; solo mis tropas y
+  sin tropas que no existen, 35-25. Ya probado y sin ganancia: red de nombres más grande, darle las cartas ya vistas del rival, cuarto cerebro, repartir los votos por igual, `tono`.
+  **Siguiente encargo de la nube:** enseñar a `juego/nombres.py` con fotos del TCL. Hacen falta `/informe` de partidas reales con sus fotos (por el chat, no a git: sale el nombre del dueño).
+- **Las partidas de `/tanda`** llegan a `resultados/grabadas` sin fotos. Repasarlas con `python -m evaluacion.revisa`.
 - **`evaluacion/variado.py --parpadea 1`**: el simulador confunde los nombres como el celular, con lo medido en las partidas grabadas (`simulador/baile.json`, `entrenamiento/baile.py`).
   Medir así desde ahora: sin eso no se ven estos fallos.
 - **Ss-babaaini lo borró su autor.** El PC ya lo tiene y `bot.ps1` no lo vuelve a bajar; si falta, baja GolemSmash v2 (MIT). **No borrar nada de `C:\ClashAI`.** En la nube, GolemSmash hace de suplente (`BABAAINI`).
