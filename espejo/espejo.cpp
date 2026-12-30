@@ -542,6 +542,28 @@ CRSIM_V2_API void espejo_v4(Espejo* e, const int* const* voc, int nivel, float e
     if (adelante > 0) crsim_v2_battle_clone_active(e->ahora_mismo.get(), e->root.get());
     e->herida_de = hd; e->herida_id = hi; e->herida_hasta = hh;
 }
+// Prueba una jugada en una copia: se tira dentro de ``adelante`` ticks y se mira cómo queda ``ticks`` después, si nadie tira nada más. hueco: desde 1; 0,
+// esperar. Deja la partida contada para CR-Kata (palabras) y en el formato de crforge (o y m). 0: sigue; 1: gano; 2: pierdo; 3: empate; -1: no se puede.
+CRSIM_V2_API int espejo_prueba(Espejo* e, const int* const* voc, int nivel, float escala, int adelante, int hueco, int casilla, int ticks,
+                               uint32_t* palabras, int* o, uint8_t* m) {
+    const int hd = e->herida_de, hi = e->herida_id, hh = e->herida_hasta;
+    const auto ids = e->v4_ids, heridas = e->v4_heridas;
+    const auto antes = e->v4_antes, previo = e->v4_previo;
+    const int tick = e->v4_tick, tick_previo = e->v4_tick_previo, vez = e->v4_veces;
+    crsim_v2_battle_clone_active(e->root.get(), e->ahora_mismo.get());
+    const float viva[6] = {1, 1, 1, 1, 1, 1};
+    int queda = adelante > 0 ? e->avanza(adelante, 0, nullptr, nullptr, viva) : 0;
+    if (!queda && !e->root->have_terminal && hueco) queda = crsim_v2_battle_submit_action(e->root.get(), 0, hueco, casilla, nullptr);
+    if (!queda && !e->root->have_terminal) queda = crsim_v2_battle_step(e->root.get(), ticks);
+    queda = queda ? -1 : e->pack(*e->root, 0, palabras);
+    if (!queda) e->v4({voc[0], voc[1], voc[2], voc[3], voc[4], voc[5], nivel, escala}, o, m);
+    crsim_v2_battle_clone_active(e->ahora_mismo.get(), e->root.get());
+    e->root->have_terminal = false;
+    e->v4_ids = ids; e->v4_heridas = heridas; e->v4_antes = antes; e->v4_previo = previo;
+    e->v4_tick = tick; e->v4_tick_previo = tick_previo; e->v4_veces = vez;
+    e->herida_de = hd; e->herida_id = hi; e->herida_hasta = hh;
+    return queda;
+}
 // Cuántas filas hay de cada cosa y cómo se llaman: 0 cartas, 1 tropas, 2 proyectiles, 3 áreas, 4 efectos.
 CRSIM_V2_API int espejo_filas(const CrSimV2Tables* t, int que) {
     const auto& b = t->tables;
