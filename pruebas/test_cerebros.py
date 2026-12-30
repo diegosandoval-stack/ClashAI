@@ -258,8 +258,10 @@ def test_con_el_elixir_lleno_no_se_queda_mirando(monkeypatch):
 
 
 @hay_los_dos
-def test_el_consejo_prueba_las_jugadas_antes_de_tirar():
-    """``piensa`` de ``ajustes.yaml`` valía solo para CR-Kata hasta el 30-12-2026."""
+def test_el_consejo_prueba_las_jugadas_antes_de_tirar(monkeypatch):
+    """Apagado en el PC (``PIENSA_CONSEJO``): no gana más. Pero si se enciende, tiene que funcionar."""
+    assert not K.abrir("consejo", MAZOS["hog_26"], piensa=4).piensa
+    monkeypatch.setattr(K, "PIENSA_CONSEJO", True)
     if not K.VALORADOR.exists():
         pytest.skip("falta la red que valora la partida")
     ellos = []

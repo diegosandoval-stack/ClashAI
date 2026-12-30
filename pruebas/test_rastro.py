@@ -126,3 +126,12 @@ def test_donde_muere_una_puede_pasar_otra():
         mira(r, i / 5, [ve("KNIGHT", 5, 20)])
     vistos = [mira(r, 10 + i / 5, [ve("SKELETON", 5, 20)])[0] for i in range(6)]
     assert vistos[4:] == [["skeleton"]] * 2
+
+
+def test_el_pc_usa_sus_propios_ajustes(monkeypatch):
+    kata = pytest.importorskip("juego.kata")
+    visto = {}
+    monkeypatch.setattr(kata, "PoliticaKata", lambda mazo, **a: visto.update(a))
+    monkeypatch.setattr(kata, "EN_EL_PC", {"rastrea": 2, "firme": 1})
+    kata.abrir("kata", [], futuro=-1)
+    assert visto["rastrea"] == 2 and visto["firme"] == 1

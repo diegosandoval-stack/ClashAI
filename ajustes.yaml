@@ -12,8 +12,8 @@ mazo:
   - arrows
 # Serial del celular o emulador: lo que muestra "adb devices".
 dispositivo: emulator-5554
-# Cuántas jugadas prueba por dentro antes de tirar cada carta (0: ninguna). Vale para consejo y kata (consejo, desde el 30-12-2026).
-# Cuánto gana con esto: resultados/simulador.md. Si el PC va lento, él solo prueba menos.
+# Cuántas jugadas prueba por dentro antes de tirar cada carta (0: ninguna). Solo lo usa kata: al consejo no le hace ganar más
+# (resultados/simulador.md). Si el PC va lento, él solo prueba menos.
 piensa: 8
 # Quién decide: consejo (Mastermind v1 y Ss-babaaini juntos, 114 MB), uno solo (mastermind o babaaini) o kata (CR-Kata).
 # Si Ss-babaaini no está en el PC, el instalador baja en su lugar GolemSmash v2, la red de la que salió.

@@ -321,12 +321,17 @@ class Kata:
 kata = functools.cache(Kata)
 
 
+EN_EL_PC = {"rastrea": 0}                                  # lo que en el simulador solo se enciende para medir (``juego/rastro.py``)
+PIENSA_CONSEJO = False                                     # probar jugadas en el espejo antes de tirar: al consejo no le ha hecho ganar más
+
+
 def abrir(cerebro, mazo, piensa=0, **ajustes):
-    """El bot con el cerebro de ``ajustes.yaml``. Si no está bien instalado: Mastermind solo, y si tampoco, CR-Kata."""
+    """El bot con el cerebro de ``ajustes.yaml``. Si no está bien instalado: Mastermind solo, y si tampoco, CR-Kata. Es el que juega en el PC."""
+    ajustes = {**EN_EL_PC, **ajustes}
     for c in {"consejo": ("consejo", "mastermind"), "mastermind": ("mastermind",), "babaaini": ("babaaini",)}.get(cerebro, ()):
         try:
             clase = getattr(importlib.import_module(f"juego.{c}"), f"Politica{c.capitalize()}")
-            return clase(mazo, **({"piensa": piensa} if c == "consejo" else {}), **ajustes)
+            return clase(mazo, **({"piensa": piensa} if c == "consejo" and PIENSA_CONSEJO else {}), **ajustes)
         except Exception:
             logger.exception(f"No se pudo abrir {c}: se prueba con el siguiente")
     return PoliticaKata(mazo, piensa=piensa, **ajustes)
