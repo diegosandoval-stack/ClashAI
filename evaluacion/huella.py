@@ -1,6 +1,8 @@
 """¿El rival congelado sigue siendo el mismo? Juega una partida fija de ``hoy`` contra ``hoy`` y compara cada carta que sale con la apuntada en
 ``evaluacion/hoy.json``.
 
+Siempre en precisión completa, aunque esté puesto ``RAPIDO``: con el atajo de bfloat16 la nube juega otra partida que Kaggle o el PC (30-12-2026).
+
     python -m evaluacion.huella            # compara
     python -m evaluacion.huella --apuntar  # solo al congelar
 """
@@ -8,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -28,6 +31,7 @@ def huella() -> dict:
     from evaluacion import comparar
     from evaluacion.bots import crear
     from simulador.partida import jugar
+    os.environ.pop("RAPIDO", None)      # antes de preparar nada: el atajo, una vez puesto, ya no se quita
     comparar._preparar(0, 0, 0, 0, 1)
     comparar._motor.parpadea = 1, 1
     r = jugar(comparar._motor, [crear("hoy"), crear("hoy")], [m.split() for m in MAZOS], SEMILLA, diario=(diario := []))

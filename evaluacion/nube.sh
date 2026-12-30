@@ -49,7 +49,9 @@ if [ ! -f datos/mazos_liga.json ]; then
     done
     .venv/bin/python -m entrenamiento.mazos_liga
 fi
+# RAPIDO (bfloat16, evaluacion/rapido.py) solo para medir en la nube. En Kaggle no: allí el bot juega en precisión completa.
+ATAJO=" RAPIDO=1"; [ -n "${SIN_COMPILAR:-}" ] && ATAJO=""
 cat > datos/entorno.sh <<FIN
-export KATA=$K CRYPTONITE=$R/cryptonite MASTERMIND=$R/mastermind REDES=$R/golem BABAAINI=$R/golem RAPIDO=1
+export KATA=$K CRYPTONITE=$R/cryptonite MASTERMIND=$R/mastermind REDES=$R/golem BABAAINI=$R/golem$ATAJO
 FIN
 echo "Listo. Antes de medir: . datos/entorno.sh"

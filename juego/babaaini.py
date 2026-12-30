@@ -51,7 +51,9 @@ def archivo() -> Path:
 class Red:
     def __init__(self):
         import openvino as ov
-        self.modelo = ov.Core().compile_model(str(archivo()), "CPU", UN_HILO)
+        # Precisión completa, como en el PC: en un procesador con bfloat16 (la nube) OpenVINO lo usa solo y la misma partida sale distinta.
+        entera = {} if os.environ.get("RAPIDO") else {"INFERENCE_PRECISION_HINT": "f32"}
+        self.modelo = ov.Core().compile_model(str(archivo()), "CPU", {**UN_HILO, **entera})
 
     def __call__(self, o, m):
         s = self.modelo({"observations": o[None], "masks": m[None].astype(np.int8)})

@@ -5,6 +5,11 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 ## Ahora mismo (30-12-2026)
 
+- **Kaggle, fallo de `evaluacion.huella` en el cuaderno 1: arreglado (30-12-2026). PC: volver a darle a *Save Version → Save & Run All* al cuaderno 1. No hay que subir ni importar nada** (baja el código nuevo solo).
+  Causa: el procesador de la nube calcula en media precisión (bfloat16: el atajo `RAPIDO` y, por su cuenta, OpenVINO) y la partida de referencia se apuntó así. En precisión completa sale aquí exactamente
+  lo que dio Kaggle (`47e87600`, 53 cartas, 0-2), con AVX-512 y con AVX2. Ahora la huella juega siempre en precisión completa (como el PC), Kaggle no enciende `RAPIDO` y la referencia (`evaluacion/hoy.json`)
+  se re-apuntó con el mismo código y los mismos pesos; la comparación sigue siendo exacta. Queda sin explicar por qué el `RAPIDO` que Kaggle sí tenía puesto no cambiaba nada allí; ya no se usa. Sin probar aún en Kaggle.
+  Si vuelve a salir DISTINTO, copiar esa línea y la de `lscpu | grep "Model name"`.
 - **Arreglado el fallo más gordo hasta ahora: el ejército fantasma** (`espejo.cpp`, `cuenta`). La lista de "tropas que ya no se ven" tenía 192 huecos y nunca
   se vaciaba. En partidas movidas se llenaba, y desde entonces la copia de la partida **no borraba a nadie**. Repasadas las 25 partidas de `resultados/grabadas`:
   pasó en 12, desde el segundo 95 a 220, con hasta 76 tropas que no existían; en total, 44 de cada 100 tropas del rival que veían los cerebros eran mentira. Ahora 3,5 de cada 100, y en ninguna.

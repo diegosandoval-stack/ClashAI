@@ -7,11 +7,12 @@
   "golemsmash_v2.onnx": "c18d6988a061694575f7752b5d85b02efb68a508649cd44c5929c9bf5526d95c"
  },
  "partida": {
-  "cartas": 52,
+  "cartas": 53,
   "coronas": [
-   1,
-   0
+   0,
+   2
   ],
-  "sha256": "e4a8addf4c1f44853bf73fdaaadd0e2bd4f4e1ba4cdd5d859943599f951cf9e5"
- }
+  "sha256": "47e876005710d8924ef6e56311bdedd76fae657559a4ba9edffa500977344a38"
+ },
+ "nota": "Partida re-apuntada el 30-12-2026 en precisión completa (mismo código y pesos): antes salió con RAPIDO=1 (bfloat16)."
 }
