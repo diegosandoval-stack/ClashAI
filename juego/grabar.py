@@ -19,7 +19,8 @@ from juego.marcador import ARCHIVO as MARCADOR
 
 CARPETA = Path(__file__).resolve().parents[1] / "partidas"
 REGISTRO = CARPETA / "registro.txt"     # avisos y errores del bot, por ejemplo por qué se cortó la imagen
-CADA_FOTO = 10.0      # segundos
+CADA_FOTO = 1.0       # segundos. Provisional desde el 30-12-2026 (pedido del dueño, para ver la partida entera); antes, 10
+ENTRE_FOTOS = 1.0     # lo mínimo entre dos fotos, también al tirar; antes, 2
 GUARDAR = 20          # partidas; las más viejas se borran
 SIN_RECONOCER = "sin_reconocer"      # fotos de cuando el bot no sabe en qué pantalla está, por si era una partida
 CADA_DUDA, DUDAS = 3.0, 80           # segundos entre esas fotos y cuántas se guardan
@@ -111,7 +112,7 @@ class Grabadora:
             linea["error"] = p.ultimo_error
         with open(self.sitio / "miradas.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(linea, separators=(",", ":"), default=str) + "\n")
-        if self.foto is not None and (jugada or t - self.ultima_foto >= CADA_FOTO) and t - self.ultima_foto >= 2:
+        if self.foto is not None and (jugada or t - self.ultima_foto >= CADA_FOTO) and t - self.ultima_foto >= ENTRE_FOTOS:
             self.ultima_foto = t
             from PIL import Image
             Image.fromarray(self.foto[..., :3]).save(self.sitio / f"{t:.1f}.png", compress_level=1)

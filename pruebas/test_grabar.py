@@ -131,3 +131,10 @@ def test_nada_de_lo_que_baja_el_pc_se_queda_fuera_de_git():
         pytest.skip("no es una copia de git")
     r = subprocess.run(["git", "ls-files", "--others", "--", "bot", "juego", "cerebro", "simulador"], cwd=raiz, capture_output=True, text=True)
     assert [f for f in r.stdout.splitlines() if "__pycache__" not in f] == []
+
+
+def test_una_foto_por_segundo_para_revisar_la_partida_entera():
+    """Provisional (30-12-2026): el dueño pidió poder ver la partida entera."""
+    from juego import grabar
+
+    assert grabar.CADA_FOTO <= 1.0 and grabar.ENTRE_FOTOS <= 1.0
