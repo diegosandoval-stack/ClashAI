@@ -10,9 +10,15 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   pasó en 12, desde el segundo 95 a 220, con hasta 76 tropas que no existían; en total, 44 de cada 100 tropas del rival que veían los cerebros eran mentira. Ahora 3,5 de cada 100, y en ninguna.
   Explica el parón de 48 s de las 14:01 y en general que se quedara quieto o tirara sin sentido al final: con el rival en su lado, ahora quiere responder en 267 miradas donde antes en 111.
   El simulador no lo enseñaba porque allí las tropas se ven bien. **Falta verlo en el celular.**
+- **Arreglada también la mano equivocada** (`mano` y `mia_vista` en `espejo.cpp`): la copia solo cuadraba mi mano si se leían las cuatro cartas, y en el celular una carta nueva
+  tarda 1,2 s en leerse (2,4 en las lentas); además, una tropa mía que reaparecía metía su carta en el primer hueco. En las 25 grabadas, los cerebros veían otra mano en 10 de cada
+  100 miradas; ahora en 0,6. Jugadas imposibles: de 10 a 2.
+- **Tercer cerebro, CRYPtonite v0.6** (CC BY-NC: sin uso comercial). `python -m juego.comprobar`, que `bot.ps1` ya ejecuta, lo baja de la página de su autor (69 MB, una vez, a `cryptonite/`)
+  con 10 minutos como mucho; si no llega, sigue otro día. Es opcional: si falta, falla o tarda más de 0,3 s de forma repetida, deciden los otros dos. `comprobar` dice "Consejo de tres" si está.
+- **OpenVINO dejaba al bot clavado en un solo núcleo** (`ENABLE_CPU_PINNING`, ver `UN_HILO` en `juego/babaaini.py`). Ya no. Mirar si en el PC suben las miradas por segundo (antes 8,7).
 - **Mirar primero en la próxima partida real:** que no se quede parado con 10 de elixir pasado el minuto 1:30, y que `espejo` (tropas en la copia) no se aleje de lo que se ve.
 - **`juego/rastro.py`** sigue a cada tropa entre miradas y vota su nombre: la misma tropa pasaba por 7 nombres y cada uno se le apuntaba al rival como una carta más.
-  Con las grabadas, el rival gastaba 2 veces el elixir que puede tener; con el rastro, 0,9. Se enciende en `EN_EL_PC` (`juego/kata.py`).
+  Con las grabadas, el rival gastaba 2 veces el elixir que puede tener; con el rastro, 0,9. **Encendido desde el 30-12-2026** (`EN_EL_PC` en `juego/kata.py`; `rastrea: 0` lo apaga).
 - **`evaluacion/variado.py --parpadea 1`**: el simulador confunde los nombres como el celular, con lo medido en las partidas grabadas (`simulador/baile.json`, `entrenamiento/baile.py`).
   Medir así desde ahora: sin eso no se ven estos fallos.
 - **Ss-babaaini lo borró su autor.** El PC ya lo tiene y `bot.ps1` no lo vuelve a bajar; si falta, baja GolemSmash v2 (MIT). **No borrar nada de `C:\ClashAI`.** En la nube, GolemSmash hace de suplente (`BABAAINI`).

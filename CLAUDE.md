@@ -22,7 +22,7 @@ el juego abrió en los dos, pero no con qué versiones. Lo prueba el Claude del 
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** Nuestro trabajo es
 el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación. **Quién decide (`cerebro:` en `ajustes.yaml`):** desde
 el 28-12-2026, `consejo` (`juego/consejo.py`): Mastermind v1 (AGPL) y Ss-babaaini (CC BY-NC: sin uso comercial) promedian cada jugada,
-mirando adelante lo que la imagen llega tarde (`futuro=-1`). CR-Kata (MIT) queda de reserva: si el elegido no abre, juega él. `bot.ps1` solo baja el elegido, de la página de su autor.
+mirando adelante lo que la imagen llega tarde (`futuro=-1`). Desde el 30-12-2026 opina también CRYPtonite v0.6 (CC BY-NC), opcional: lo baja `juego/comprobar.py`. CR-Kata (MIT) queda de reserva: si el elegido no abre, juega él. `bot.ps1` solo baja el elegido, de la página de su autor.
 Nuestra red `Vidente` queda como plan B.
 Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
@@ -139,6 +139,14 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 
 ## Datos que cuesta redescubrir
 
+- **La copia de la partida se comprueba contra lo que se ve, con las grabadas** (`resultados/grabadas`), no solo con el simulador: así salieron el 30-12-2026 los dos fallos más gordos. El
+  *ejército fantasma*: en 12 de 25 partidas dejaba de borrar tropas y 44 de cada 100 del rival eran mentira. La *mano equivocada*: en 10 de cada 100 miradas los cerebros veían otra mano.
+- **Medir con `--parpadea 1`** (`evaluacion/variado.py`): el simulador ve tan mal como el celular (nombres, tropas que no están, cartas que tardan en leerse; `simulador/baile.json`). Sin eso no se
+  ven esos fallos. Contra una versión anterior del espejo: bot `antes` con `ANTES=ruta/libespejo.so`.
+- `juego/rastro.py` sigue a cada tropa y vota su nombre. Lo que lleva el PC encendido está en `EN_EL_PC` (`juego/kata.py`).
+- OpenVINO clava el programa en un núcleo si no se le dice `ENABLE_CPU_PINNING: False` (`UN_HILO` en `juego/babaaini.py`): cuatro partidas a la vez se peleaban por uno.
+- Ss-babaaini lo borró su autor: no se puede volver a bajar. El PC lo tiene; si falta, y en la nube, hace de suplente GolemSmash v2 (MIT).
+- Otra máquina de la nube para medir: `sh evaluacion/nube.sh && . datos/entorno.sh`.
 - Tablero de 18 x 32 casillas, con mi lado abajo (y = 0 es mi fondo). IL_Replay usa 1.000 unidades por casilla y
   RoyaleSim 18.000.
 - Elixir inicial: 6 (`elixir_milli=[6000, 6000]`). El ejemplo de RoyaleSim pone 5 y está mal para partidas reales.
