@@ -51,6 +51,12 @@ def consejo(mazo, reloj, **ajustes):
     return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k in ("peso", "prisa", "pulso", "calma", "humano") else int(v) for k, v in ajustes.items()})
 
 
+def cryptonite(mazo, reloj, v=6, **ajustes):
+    """``v``: 5 o 6 (versiones 0.5 y 0.6)."""
+    from juego.cryptonite import PoliticaCryptonite
+    return PoliticaCryptonite(mazo, reloj=reloj, version=f"0.{int(v)}", **{k: x if k == "calma" else int(x) for k, x in ajustes.items()})
+
+
 class _Azar:
     """Cartas al azar en sitios al azar. Cualquier bot decente tiene que ganarle casi siempre."""
 
@@ -111,4 +117,4 @@ def crear(nombre: str):
     return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "azar": azar}
