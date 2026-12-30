@@ -35,6 +35,11 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 - **Tanda de 10 del 30-12-2026** (`resultados/grabadas`, 13:47 a 14:17; todas con tres cerebros y rastro): 3 ganadas, 3 perdidas, 4 sin saber. Se repite: gasta en cartas baratas y las caras se quedan en la mano (Bola de fuego 220 s en la última).
 
+- **Plan de Kaggle (30-12-2026, propuesto por Opus). PRIMER ENCARGO DE LA NUBE: el dueño aprobó las pruebas sin GPU; cada gasto de GPU se le pregunta aparte:**
+  entrenar a Mastermind (AGPL) para que juegue bien viendo mal: maestro ve la partida limpia, alumno la ve con los fallos de `simulador/baile.json`; datos fabricados en el simulador (2-3 millones de decisiones), con mazos de `crip-torium/cryp_replays_v17` (sin comprobar aquí). Falta escribir el programa de entrenar.
+  Antes, sin GPU: congelar el bot de hoy; en 200 partidas medir cuánto cambia la jugada al ver mal (menos del 5 % de los momentos importantes = cancelar); separar la mitad de las grabadas para el examen; comprobar que el entrenador da lo mismo que el original, que memoriza 500 ejemplos y que reanuda.
+  GPU: "T4 x2" (la P100 tiene un fallo abierto con el PyTorch de Kaggle); 0,3 h comprobar, 1 h velocidad, 3-4 h piloto, 10-14 h completo, 8 h segunda vuelta; guardar cada 10 min. Examen corto: 200 partidas, seguir solo con 50 % o más; final: 1.000 nuevas, aceptar con 54 % o más, y 20 amistosas a ciegas. Si falla, un solo arreglo de 10 h y se para. No prometer más que 52-60 % contra el de hoy.
+
 ## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
