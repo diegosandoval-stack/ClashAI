@@ -273,3 +273,44 @@ En el simulador el ritmo ya es el de ellos. Casi ninguno de los comparados lleva
 
 **Tercer voto** (`juego/humano.py`, red de `entrenamiento/imitar.py --solo-buenos --parecido`, 1,8 h, 6,3 millones de ejemplos): acierta su carta el 60 % de
 las veces, y cae a 2 casillas o menos de la suya el 58 %. La red no está en git.
+
+## El ejército fantasma, la mano equivocada, el rastro y el tercer cerebro (30-12-2026)
+
+Todo con `evaluacion/variado.py`, partidas en parejas con los lados cambiados. "Viendo mal" es `--parpadea 1`: nombres confundidos, tropas que no están y cartas que
+tardan en leerse, como en las partidas grabadas del celular. En la nube, GolemSmash v2 hace de Ss-babaaini, que ya no se puede bajar. Los márgenes son del 95 % por serie.
+
+**El bot que baja el PC desde hoy contra el de ayer** (los dos arreglos de la copia, el rastro y el tercer cerebro, todo junto), viendo mal:
+
+| Mazos | Gana | Pierde | |
+| --- | --- | --- | --- |
+| El del dueño en los dos lados (semilla 962000) | 106 | 14 | 88 % [81-93] |
+| De liga alta, distintos en cada pareja (semilla 961000) | 43 | 12 | 78 % [66-87] |
+
+Tiran las mismas cartas por minuto (7,1 los dos): no gana por jugar más, sino por ver bien la partida.
+
+**Cada cosa por separado:**
+
+| Cambio | Contra | Gana | Pierde | |
+| --- | --- | --- | --- | --- |
+| Arreglos de la copia y rastro, sin el tercer cerebro | el bot de ayer | 46 | 15 | 75 % [63-84] |
+| Rastro (`rastrea=2,firme=1`), viendo mal | sin rastro | 108 | 73 | 60 % [52-67] |
+| Rastro, viendo perfecto | sin rastro | 20 | 21 | 49 % [34-64] |
+| Solo el arreglo de la mano | sin él | 32 | 17 | 65 % [51-77] |
+| Tercer cerebro (CRYPtonite) | los dos de siempre | 178 | 112 | 61 % [56-67] |
+| Pensar 8 jugadas antes de tirar (`piensa=8`) | sin pensar | 114 | 101 | 53 % [46-60] |
+| No atacar por el otro lado (`foco`) | sin la regla | 50 | 50 | 50 % [40-60] |
+| `firme=2` | `firme=1` | 19 | 22 | 46 % [32-61] |
+| `paciencia=8` | `paciencia=4` | 27 | 31 | 47 % [34-59] |
+
+`piensa` y `foco` siguen apagados. CRYPtonite solo empata con Mastermind (101-99, y 60-60 con el mazo del dueño): suma como tercer voto, no de sustituto.
+
+**En las 25 partidas reales grabadas** (repetidas con el bot de ahora; no dicen quién ganaría):
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| Tropas del rival en la copia que no existían | 44 de cada 100 | 3,5 |
+| Partidas en que la copia dejaba de borrar tropas | 12 de 25 | 0 |
+| Miradas en que los cerebros veían otra mano | 10 de cada 100 | 0,6 |
+| Elixir que se le apunta al rival / el que puede tener | 2,06 | 0,87 |
+
+**Falta por probar:** nada de esto se ha visto en el celular ni contra una persona. Los dos lados del simulador son bots, y lo mal que ve está copiado de 25 partidas: puede exagerar o quedarse corto.

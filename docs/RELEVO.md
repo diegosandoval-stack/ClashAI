@@ -15,7 +15,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   100 miradas; ahora en 0,6. Jugadas imposibles: de 10 a 2.
 - **Tercer cerebro, CRYPtonite v0.6** (CC BY-NC: sin uso comercial). `python -m juego.comprobar`, que `bot.ps1` ya ejecuta, lo baja de la página de su autor (69 MB, una vez, a `cryptonite/`)
   con 10 minutos como mucho; si no llega, sigue otro día. Es opcional: si falta, falla o tarda más de 0,3 s de forma repetida, deciden los otros dos. `comprobar` dice "Consejo de tres" si está.
-- **OpenVINO dejaba al bot clavado en un solo núcleo** (`ENABLE_CPU_PINNING`, ver `UN_HILO` en `juego/babaaini.py`). Ya no. Mirar si en el PC suben las miradas por segundo (antes 8,7).
+- **OpenVINO dejaba al bot clavado en un solo núcleo** (`ENABLE_CPU_PINNING`, ver `UN_HILO` en `juego/babaaini.py`). Ya no. Se vio en la nube (Linux); en Windows puede que no pasara. Mirar las miradas por segundo (antes 8,7): el tercer cerebro no debería bajarlas.
+- **Medido en el simulador** (`resultados/simulador.md`, final): el bot de hoy contra el de ayer, 106-14 con el mazo del dueño. `/estado` dice "Deciden tres cerebros", y cada mirada grabada lleva `cerebros`.
 - **Mirar primero en la próxima partida real:** que no se quede parado con 10 de elixir pasado el minuto 1:30, y que `espejo` (tropas en la copia) no se aleje de lo que se ve.
 - **`juego/rastro.py`** sigue a cada tropa entre miradas y vota su nombre: la misma tropa pasaba por 7 nombres y cada uno se le apuntaba al rival como una carta más.
   Con las grabadas, el rival gastaba 2 veces el elixir que puede tener; con el rastro, 0,9. **Encendido desde el 30-12-2026** (`EN_EL_PC` en `juego/kata.py`; `rastrea: 0` lo apaga).
