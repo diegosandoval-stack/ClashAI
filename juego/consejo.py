@@ -82,7 +82,7 @@ class PoliticaConsejo(PoliticaMastermind):
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
         self.mas = self._otras()
-        self.hilo = concurrent.futures.ThreadPoolExecutor(1) if self.mas else None      # a la vez que ``otra``: así casi no tarda más
+        self.hilo = concurrent.futures.ThreadPoolExecutor(len(self.mas)) if self.mas else None      # a la vez que ``otra``: así casi no tarda más
         self.humano, self.tercero = humano, None
         if humano:
             from .humano import Humano

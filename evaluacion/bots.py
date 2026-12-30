@@ -67,9 +67,9 @@ def golem(mazo, reloj, v=3):
 
 
 def pareja(mazo, reloj, v=0, **ajustes):
-    """Mastermind con CRYPtonite (``v=0``), con GolemSmash (``v=2`` o ``v=3``) o con los dos (``v=9``)."""
+    """Mastermind con CRYPtonite (``v=0``), con GolemSmash (``v=2`` o ``v=3``) con los dos (``v=9``) o con los dos GolemSmash y CRYPtonite (``v=8``)."""
     from juego.onnxred import PoliticaPareja
-    return PoliticaPareja(mazo, reloj=reloj, con={0: "cryptonite", 9: "trio"}.get(int(v), f"golem{int(v)}"), **_numeros(ajustes))
+    return PoliticaPareja(mazo, reloj=reloj, con={0: "cryptonite", 8: "cuarteto", 9: "trio"}.get(int(v), f"golem{int(v)}"), **_numeros(ajustes))
 
 
 _antes = None

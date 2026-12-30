@@ -45,16 +45,17 @@ class PoliticaGolem(PoliticaBabaaini):
 
 
 class PoliticaPareja(PoliticaConsejo):
-    """El ``consejo`` de siempre con otro segundo voto: ``con`` es ``cryptonite`` o ``golem2`` / ``golem3``; ``trio``, los dos primeros a la vez."""
+    """El ``consejo`` de siempre con otro segundo voto: ``con`` es ``cryptonite`` o ``golem2`` / ``golem3``; ``trio``, los dos primeros a la vez;
+    ``cuarteto``, los tres."""
 
     def __init__(self, *args, con: str = "cryptonite", **ajustes):
         self.con = con
         super().__init__(*args, **ajustes)
 
     def _segundo(self):
-        if self.con == "trio":
+        if self.con in ("trio", "cuarteto"):
             return golem(2)
         return golem(int(self.con[-1])) if self.con.startswith("golem") else Voz()
 
     def _otras(self):
-        return (Voz(),) if self.con == "trio" else ()
+        return {"trio": lambda: (Voz(),), "cuarteto": lambda: (Voz(), golem(3))}.get(self.con, tuple)()
