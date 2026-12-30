@@ -308,7 +308,7 @@ Tiran las mismas cartas por minuto (7,1 los dos): no gana por jugar más, sino p
 | --- | --- | --- | --- |
 | Todo | 16 | 3 | 84 % [62-94] |
 | Los nombres de las tropas del rival | 36 | 24 | 60 % [47-71] |
-| Mis tropas, y sin tropas que no existen | 27 | 16 | 63 % [48-75] |
+| Mis tropas, y sin tropas que no existen | 35 | 25 | 58 % [46-70] |
 
 La carta nueva tarda 1,1 s en leerse aunque ya se conozca: es lo que tarda en llegar a la mano, no el lector. Las tropas que solo asoman (4-5 de cada 100 en las grabadas) tienen la misma
 confianza que las de verdad: no se pueden filtrar así. Decirle a la red de nombres qué ha enseñado ya el rival: de 92,4 % a 92,6 % en 10 vídeos no vistos; no compensa.
