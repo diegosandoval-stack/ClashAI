@@ -46,7 +46,7 @@ def mastermind(mazo, reloj, **ajustes):
 
 
 def _numeros(ajustes):
-    return {k: v if k in ("peso", "prisa", "pulso", "calma", "humano", "fe", "foco", "fino") else int(v) for k, v in ajustes.items()}
+    return {k: v if k in ("peso", "prisa", "pulso", "calma", "humano", "fe", "foco", "fino", "tono") else int(v) for k, v in ajustes.items()}
 
 
 def consejo(mazo, reloj, **ajustes):

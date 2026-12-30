@@ -61,8 +61,9 @@ def archivo(version: str = "0.6") -> Path:
 class Voz:
     """CRYPtonite opinando junto a otros (``mas`` en ``juego/consejo.py``): lleva su memoria de la partida y lo último que se tiró de verdad."""
 
-    def __init__(self, version: str = "0.6"):
-        self.sesion = red(version)
+    def __init__(self, version: str = "0.6", tono: float = 1.0):
+        """``tono``: 2,5 es la firmeza que recomienda su autor (temperatura 0,1) cuando los demás van a 0,25."""
+        self.sesion, self.tono = red(version), tono
         self.nueva()
 
     def nueva(self):
@@ -76,6 +77,9 @@ class Voz:
             "observations": o[None], "masks": m[None].astype(bool),
             "memory": self.memoria, "last_action": np.array([self.anterior], np.int64)})
         self.anterior = 0
+        if self.tono != 1:
+            primero[0, 1:5] *= self.tono
+            casillas = casillas * self.tono
         return np.maximum(primero[0], -60.0), casillas[0]          # segura de esperar, puntúa las cartas con -inf
 
 
