@@ -5,6 +5,13 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 ## Ahora mismo (30-12-2026)
 
+- **Velocidad del cuaderno 1 (30-12-2026): unas 10 decisiones por segundo (bajando a 8). No se acelera tocando el programa: se lanzan varias copias a la vez.** Sin GPU y sin gastar cuota.
+  - Medido en la nube con una partida (un proceso, como Kaggle): Mastermind, que se consulta dos veces por decisión (alumno y maestro), se lleva cerca del 60 %; GolemSmash, el 21 %; el simulador y lo demás, el resto.
+    No hay nada grande que quitar sin cambiar los datos. Quitar a GolemSmash daría como mucho un 25 % más y cambiaría las partidas de las que se aprende: no se hace. Por qué baja de 11 a 8, no se sabe.
+  - **Piloto:** dejar el que corre. En 11 h saldrán unas 320.000-400.000 decisiones: **bastan para el piloto**, entrenar con eso.
+  - **Completo (la meta de 2.500.000 se mantiene):** unas 70-85 h en una sola máquina; con 5 copias a la vez, unas 14-17 h (dos tandas de 11 h). Para cada copia: el mismo `1_fabricar.ipynb` con `DECISIONES = 2_500_000`
+    y una `SEMILLA` distinta (2_000_000, 3_000_000, 4_000_000...). No he encontrado el tope oficial de cuadernos sin GPU a la vez: lanzar hasta que Kaggle no deje. Si al final salen 1.500.000-2.000.000, también vale
+    (el plan pedía 2-3 millones; con menos, decirlo al dar el resultado). El cuaderno 2 acepta como entradas las salidas de todas las copias.
 - **Plan de Kaggle: LA PRUEBA PASÓ, SE SIGUE (30-12-2026, sin GPU).** En 200 partidas (10.480 momentos importantes), por ver como el celular Mastermind cambia la jugada en el **69,2 %** de ellos
   (margen del 95 %: 67,4 a 70,8). El mínimo para seguir era 5 %. Cambia entre tirar y esperar en el 52 %; la carta, en el 27 %; la casilla (más de 2), en el 21 %; con las dos vistas queriendo tirar, carta o sitio
   en el 37 %; sin umbrales, en el 41 % de los momentos importantes. El control (las dos vistas igual de malas) da 0. Demuestra que ver mal le cambia las jugadas, **no** que el alumno vaya a ganar más: eso lo dice el examen.

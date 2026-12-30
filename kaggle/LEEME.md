@@ -27,7 +27,7 @@ No abrir la sesión interactiva ni pulsar *Run All* a mano con la GPU puesta: ga
 2. **Cuaderno 2 con HORAS = 0.3** (preguntar: 20 minutos de GPU). Comprueba el entrenador y mide la velocidad. Apuntar los pasos hechos y el total que dice.
 3. Con esa velocidad, **piloto** (preguntar). Guarda cada 10 minutos; si se corta, se relanza añadiendo su salida y sigue.
 4. **Cuaderno 3** con 200 partidas. Seguir solo si gana **50 % o más**.
-5. Si pasa: cuaderno 1 con 2500000 (quizá en dos a la vez, con `SEMILLA` distinta), cuaderno 2 completo (preguntar), y examen final: 1000 partidas, se acepta con **54 % o más**, y luego 20 amistosas a ciegas con el dueño. Si falla, un solo arreglo de 10 h de GPU y se para.
+5. Si pasa: cuaderno 1 con 2500000 en varias copias a la vez (tantas como deje Kaggle), cada una con su `SEMILLA` (2_000_000, 3_000_000...), cuaderno 2 completo (preguntar), y examen final: 1000 partidas, se acepta con **54 % o más**, y luego 20 amistosas a ciegas con el dueño. Si falla, un solo arreglo de 10 h de GPU y se para.
 
 ## Si algo falla
 
