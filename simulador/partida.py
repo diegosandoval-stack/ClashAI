@@ -53,6 +53,7 @@ class Motor:
         self.lee_mal, self.tarde = lee_mal, tarde
         self.toque, self.espera = toque, espera           # miradas que tarda el toque en llegar, y segundos hasta darlo por perdido
         self.confunde = 0.0, 0.0                          # a cada jugador, qué parte de las tropas del rival le salen con otro nombre
+        self.parpadea = 0, 0                              # 1: a ese jugador le baila el nombre de las tropas como en el celular
         self.tira_torre = 0, 0                           # 1: a ese jugador se le da por caída su primera torre que baje de dos tercios
         self.caidas = [None, None]
         self.lentos = 0, 1                                # a qué lados les tarda el toque
@@ -83,9 +84,28 @@ class Motor:
         separados = [separa(m) for m in mazos]
         ids = [[self.id_de[c] for c in m] for m, _ in separados]
         self.azar.seed(semilla)
+        self.partida = semilla
         self.caidas = [None, None]
         self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
                      tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[n] * 8 for n in niveles], tower_levels=niveles)
+
+    # Medido en las 25 partidas del 29-12-2026: la misma tropa sale con 2,5 nombres de media, el que más se repite sale el 83 % de las veces (en
+    # una de cada cuatro, menos del 60 %), hay unas 2 tropas por minuto que no existen y una figura encima de las torres.
+    def _baila(self, quien, yo, tropa, tick):
+        suerte = random.Random(f"{self.partida} {quien} {yo}")
+        mal, otras = suerte.betavariate(0.7, 2.4), [suerte.choice(self.parecidas[tropa.category]) for _ in range(3)]
+        rato = random.Random(f"{self.partida} {quien} {yo} {tick // 8}")      # los fallos vienen a rachas de dos miradas
+        return rato.choices(otras, (6, 3, 1))[0] if rato.random() < mal else tropa
+
+    def _fantasmas(self, tick, yo, mias, suyas):
+        fija = random.Random(f"{self.partida} torres {yo}")
+        for x in (3, 14):
+            if fija.random() < 0.3 and self.azar.random() < 0.6:
+                suyas.append(UnitDetection(Units.FIRE_SPIRIT, Position(0.5, x, 27)))
+        rato = random.Random(f"{self.partida} {yo} {tick // 8}")
+        if rato.random() < 0.02:
+            lado = rato.choice((mias, suyas))
+            lado.append(UnitDetection(rato.choice(self.parecidas[Units.FIRE_SPIRIT.category]), Position(0.45, rato.randrange(18), rato.randrange(32))))
 
     def foto(self) -> dict:
         return json.loads(self.b.state_json())
@@ -102,6 +122,8 @@ class Motor:
                 suerte = random.Random(f"{e[0]} {yo}")
                 if suerte.random() < self.confunde[yo]:
                     tropa = suerte.choice(self.parecidas[tropa.category])
+            if self.parpadea[yo]:
+                tropa = self._baila(e[0], yo, tropa, s["tick"])
             if self.pierde and self.azar.random() < self.pierde:
                 continue
             cx, cy = min(max(x // CASILLA, 0), 17), min(max(y // CASILLA, 0), 31)
@@ -111,6 +133,8 @@ class Motor:
                 cx = min(max(cx + self.azar.choice((-1, 0, 1)), 0), 17)
                 cy = min(max(cy + self.azar.choice((-1, 1)), 0), 31)
             (mias if equipo == yo else suyas).append(UnitDetection(tropa, Position(1.0, cx, cy)))
+        if self.parpadea[yo]:
+            self._fantasmas(s["tick"], yo, mias, suyas)
         j = s["players"][yo]
         elixir = max(0, j["elixir_milli"] - 1000 * j["pending_cost"]) // 1000
         mano = [self.carta_de.get(c) for c in j["hand"]]

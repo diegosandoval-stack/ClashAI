@@ -38,7 +38,7 @@ def tipo(mazo) -> str:
 
 
 def _una(t):
-    *t, confunde, torre, niveles = t
+    *t, confunde, torre, niveles, parpadea = t
     from evaluacion import comparar
     from evaluacion.bots import crear
     from simulador.partida import jugar
@@ -46,6 +46,7 @@ def _una(t):
     bots = [crear(a), crear(b)]
     comparar._motor.confunde = confunde[::-1] if lado else confunde
     comparar._motor.tira_torre = torre[::-1] if lado else torre
+    comparar._motor.parpadea = parpadea, parpadea
     def sabe(nuevo, saca):
         def crea(mazo, reloj):
             p = nuevo(mazo, reloj)
@@ -76,6 +77,7 @@ def main():
     ap.add_argument("--semilla", type=int, default=5000)
     ap.add_argument("--procesos", type=int, default=4)
     ap.add_argument("--confunde", type=float, nargs=2, default=(0.0, 0.0), help="tropas del rival con otro nombre, para a y para b")
+    ap.add_argument("--parpadea", type=int, default=0, help="1: a los dos les baila el nombre de las tropas, como en el celular")
     ap.add_argument("--torre", type=int, nargs=2, default=(0, 0), help="1: se le da por caída una torre suya que sigue en pie")
     ap.add_argument("--niveles", type=int, nargs=2, default=(11, 11), help="nivel de cartas y torres de a y de b")
     ap.add_argument("--sabe", action="store_true", help="a sabe cuántos niveles le lleva b")
@@ -94,7 +96,7 @@ def main():
         return [fijo(o.mazo) if o.mazo else a, fijo(o.mazo_b) if o.mazo_b else b]
     filas = [json.loads(x) for x in o.salida.read_text().splitlines()] if o.salida.exists() else []
     hechas = {(f["semilla"], f["lado"]) for f in filas}
-    tareas = [(o.a, o.b, s, lado, pareja(s)[::-1] if lado and (o.mazo or o.mazo_b) else pareja(s), o.confunde, o.torre, (*o.niveles, o.sabe))
+    tareas = [(o.a, o.b, s, lado, pareja(s)[::-1] if lado and (o.mazo or o.mazo_b) else pareja(s), o.confunde, o.torre, (*o.niveles, o.sabe), o.parpadea)
               for s in range(o.semilla, o.semilla + o.partidas // 2) for lado in (0, 1) if (s, lado) not in hechas]
     o.salida.parent.mkdir(parents=True, exist_ok=True)
     with Pool(o.procesos, _preparar, VISTA) as pool, o.salida.open("a") as f:

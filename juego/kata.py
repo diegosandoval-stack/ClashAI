@@ -30,6 +30,7 @@ from loguru import logger
 from cerebro import features as F
 from cerebro import tablero as T
 from juego.defensa import Defensa
+from juego.rastro import Rastro
 from juego.remate import Remate
 from juego.suelo_hechizos import Suelo
 from juego.politica import CON_COPIAS, CRIAS, FAMILIA, MEMORIA_OCULTA, MITAD, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
@@ -40,6 +41,7 @@ KATA = Path(os.environ.get("KATA") or (_NUBE if _NUBE.exists() else RAIZ / "kata
 BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
 VALORADOR = KATA / "weights" / "actor_u008100.npz"
 TICKS_S = 20
+FIADO = 1.0           # elixir de más que se le consiente al rival: el reloj va por segundos
 PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
 
@@ -333,7 +335,8 @@ class PoliticaKata(PoliticaCerebro):
     prorroga = True                                        # ``empatadas`` y ``_reabre``; se apaga solo para medir
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
-                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0):
+                 piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0,
+                 rastrea: int = 0):
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
@@ -342,7 +345,9 @@ class PoliticaKata(PoliticaCerebro):
         ``futuro``: la imagen llega tarde; decide con el espejo adelantado esos ticks. Con -1 lo mide él solo: lo que pasa entre
         tirar una carta y ver bajar el elixir.
         ``limite``: si pensar tarda más de esos segundos, desde ahí prueba la mitad (0: sin límite).
+        ``rastrea``: 1, sigue a cada tropa y vota su nombre durante toda su vida (``juego/rastro.py``).
         """
+        self.rastrea = rastrea
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
         self.futuro, self.adivina, self.formas = futuro, adivina, None
@@ -368,6 +373,8 @@ class PoliticaKata(PoliticaCerebro):
         self.espejo = None
         self.remate = Remate()
         self.suelo = Suelo()
+        self.rastro = Rastro()
+        self.bolsa = 0.0, 6.0                              # (segundo, elixir) del rival, por lo alto
         self.seguras = set()                               # mis cartas que ya han pasado por la mano
         self.vistos = 0
         self.ultimo_tick = -99
@@ -401,6 +408,13 @@ class PoliticaKata(PoliticaCerebro):
             if sum(c > 0 for c in cartas[1:]) < 3:         # sin saber qué cartas me han tocado no se empieza
                 return None
             self.espejo = Espejo(self.k.tablas, self.mazo, self.formas if self.adivina else None, self.adivina == 1)
+        if self.rastrea:
+            try:
+                self.rastro.propias = self._propias(tuple(self.mazo))
+                state = self.rastro.ordena(state, t)
+            except Exception:
+                self.rastrea = 0
+                logger.exception("No se pudo seguir a las tropas; el bot juega con lo que ve en cada mirada")
         self.suelo.mira(state.enemies, t)
         vidas = self.torres.leer(state.towers)
         if self.prorroga and t > ACABA + 1:                                  # se sigue jugando: es la prórroga, y a ella se llega empatados
@@ -553,7 +567,27 @@ class PoliticaKata(PoliticaCerebro):
         self.cambiadas += (hueco, casilla) != idea
         return (hueco, casilla) if hueco else idea
 
+    @staticmethod
+    @functools.lru_cache(8)
+    def _propias(mazo):
+        """Los nombres de tropa que pueden salir de estas cartas, con sus crías."""
+        salen = {u.name for c in mazo if c for u in getattr(Cards, F.NOMBRES[c - 1].upper()).units}
+        normales = {F.normal(n) for n in salen}
+        return frozenset(n for n in game_data.data()["units"] if n in salen or F.normal(n) in normales or PADRES.get(F.normal(n), set()) & normales)
+
+    def _paga(self, cid, tick):
+        """¿Le llega el elixir al rival para esta carta? Se cuenta por lo alto. Si no, no es una carta nueva: es una tropa que se dejó de ver o de leer."""
+        t, (te, e) = tick / TICKS_S, self.bolsa
+        def sale(t):
+            return (t + max(0.0, t - 120) + max(0.0, t - 240)) / 2.8
+        e, cuesta = min(10.0, e + max(0.0, sale(t) - sale(te))), game_data.data()["cards"][F.NOMBRES[cid - 1]]["cost"] or 0
+        puede = cuesta <= e + FIADO
+        self.bolsa = max(t, te), max(0.0, e - cuesta) if puede else e
+        return puede
+
     def _mete(self, cid, mia, x, y, tick, herida=False):
+        if self.rastrea and not mia and not herida and not self._paga(cid, tick):
+            herida = 2                                     # entra en el tablero, pero ni gasta elixir ni cuenta como jugada
         forma = 6 if cid == EMPERATRIZ and bool(mia) in self.montada else 3
         self.metida[FAMILIA.get(cid, cid), mia] = tick
         if cid == PANDILLA:
