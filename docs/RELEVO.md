@@ -31,6 +31,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 - **Ss-babaaini lo borró su autor.** El PC ya lo tiene y `bot.ps1` no lo vuelve a bajar; si falta, baja GolemSmash v2 (MIT). **No borrar nada de `C:\ClashAI`.** En la nube, GolemSmash hace de suplente (`BABAAINI`).
 - Otra máquina de la nube para medir: `sh evaluacion/nube.sh && . datos/entorno.sh`, unos 5 minutos.
 
+- **30-12-2026: el dueño ya quiere usar Kaggle** (antes dijo que no), lo más que se pueda; quiere que juegue muy bien con cualquier mazo. Falta que cree la cuenta y verifique el teléfono. Visto en la ayuda oficial: GPU P100 gratis, 30 h por semana (a veces más), sesiones de 12 h. Se le dijo que imitar partidas no lo hace invencible; primero, la vista.
+
 ## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
@@ -83,7 +85,7 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    `ATASCO`), 3 no lo vio y 1 no tenía elixir. La vista ya casi no es la causa.
    **Lo de "atacar por un lado mientras le entran por el otro" NO se sostiene, no gastar tiempo en ello:** las 9 jugadas que habría impedido una regla prudente (ataque serio al otro lado y menos de 4
    de elixir al pagar) perdieron 896 y quitaron 756 en 12 s; las demás con rivales en mi lado, 921 y 347. La cifra de 1.267 contra 851 que mandé antes mezclaba situaciones distintas.
-   *(Medido el 30-12-2026: la regla existe, `foco` en `juego/consejo.py`, y **no gana más: 50-50**. Apagada. Lo más probable es que fuera el ejército fantasma: repetir la cuenta con partidas nuevas.)*
+   *(Medido el 30-12-2026: la regla existe, `foco` en `juego/consejo.py`, y **no gana más: 50-50**. Apagada. Lo más probable es que fuera el ejército fantasma: repetir la cuenta con partidas nuevas.)*
 0. **Aliviar el celular (primero: al dueño se le traba y le preocupa que se estropee).** Medido en el TCL en plena partida, 29-12-2026 0:13: juego 154 % de
    un núcleo, `surfaceflinger` 54, `composer` 41, `JpegServer` 27, sonido 32; carcasa 47 °C, batería 37 °C, sin aviso térmico, 1 GB libre. La pantalla va a
    90 Hz y `copiarPantalla` (Android 13) copia cada redibujado; el bot pide unas 9 fotos por segundo. En `JpegServer.java`, copiar solo cuando se pide:
@@ -144,6 +146,12 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 8. **Evoluciones y héroes en el campo**, y pulsar las habilidades. Hacen falta fotos reales con esas cartas.
 9. Medir `adornos.Dobles` con partidas. Hechizos del rival.
 10. En Windows, Python se rompe al cerrarse (0xC0000005) después de abrir `kata()`. Ya pasaba y no afecta a las partidas; mirar qué libera la DLL.
+11. **(30-12-2026, 13:51, amistosa `2026-12-30_135103`, mazo de Barril) Decisiones que costaron la partida, vista casi siempre bien** (mano, elixir, torres y toques cuadran en las 32 fotos). Veces vistas: 1.
+    - 2:35: tira el Barril con 3 Puercos malditos ya en su lado; queda con 0-2 de elixir hasta 2:18 y la torre derecha pasa de 2896 a 114. Los Puercos salían de su Ejército de esqueletos (2:47, contra un Minero), que la Bruja madre rival maldijo después: mirar si la copia y los cerebros conocen la maldición. A 2:37 el detector la llama `witch`.
+    - 1:53: Ejército de esqueletos en el puente izquierdo (3,14) con Bruja madre y Guardias pegando al rey por la derecha (11,5)-(12,9); rey 4824 -> 3973.
+    - 0:22-0:14: Barril a la derecha y Esqueletos en (14,14) mientras bajan Puercos reales por la izquierda; Tronco en mano y jugable, sin tirar; torre izquierda 1974 -> 668. A 0:14, Espíritu de hielo en (8,0), detrás del rey.
+    - **Torre infernal y Tronco casi nunca salen** (se suma al hallazgo del 29-12-2026): Infernal 157 s en la mano y solo 21 pagable (131 de 174 s con 3 de elixir o menos), 1 vez tirada; Tronco 130 s en la mano, 86 pagable, 1 vez.
+    - Caballero y Duende lanzadardos salen con marco dorado en la mano (¿héroe o evolución?) y `mazo.json` los da por normales: preguntar al dueño (encargo 7).
 
 **Entrenar más:** esta nube da unas 200 decisiones por segundo y no basta para mejorar a los cerebros actuales. Lo que hoy da más es que vean bien
 la partida (1 y 2). Para entrenar de verdad hace falta una GPU gratis de Kaggle, que no gasta el PC del dueño; dijo que no una vez.
@@ -194,6 +202,9 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
 
 (Aquí apunta el Claude del PC lo que ve en cada partida: fecha, momento, qué pasó y qué sospecha. Lo más nuevo, arriba.)
 
+- 2026-12-30, tanda con tres cerebros: el dueño se queja de que "tira todas las cartas al puente y no espera para contraatacar". 13:51 (amistosa perdida 0-1): decidió mal, gasta en cuanto llega a 3; Torre infernal 157 s en la mano. 13:54 y 13:56 (nivel 14, mazos Hog 2.6 y Megacaballero): perdidas; en la de 13:56 la Bola de fuego 137 s en la mano. El dueño señaló como rara la del 13:56 a 1:11 (Barril de bárbaro en el puente izquierdo, a esqueletos y murciélagos, con 6 de elixir). Ese mismo día pidió apagar CRYPtonite (`TRIO`) y el rastro (`rastrea: 0`) en `juego/kata.py` para comparar: no volver a encenderlos sin preguntarle. Confirmó que a 1:11 solo había murciélagos y el bot anotó también esqueletos: nombre mal leído. A 2:01 de las 13:59, el bot no veía la tropa que le pegaba al rey y tiró los Puercos reales al puente. Las partidas de 13:59 a 14:07 (aún con lo de antes encendido) dijo que las jugó bien.
+
+- 2026-12-30 13:47, ganada 3-0 (rey caído a 1:47; final visto en `sin_reconocer`). Amistosa contra el dueño (lo confirmó, aunque la pantalla final diera cofres y oro). Aparte, a 2:38, justo tras tirar el Espíritu de hielo, estuvo 2,7 s sin mirar (lo normal tras tirar, 0,5): sin rastro en `registro.txt`, causa sin saber. Una vez.
 - 2026-12-29 1:44 y 1:47, dos partidas contra desconocidos ganadas (2-1 y 2-0). El error «missing initial tower levels», que salía en el último segundo de casi todas,
   era Mastermind creyendo que empezaba otra partida: al mirar adelante, pasado el final el reloj retrocede. **Corregido** en `juego/mastermind.py` y reproducido con
   las grabaciones (4 y 5 errores antes, 0 ahora). No cambiaba el resultado. A la 1:44 la Bola de fuego remató una torre que el Gigante ya acababa: ahora los

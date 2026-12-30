@@ -326,9 +326,10 @@ kata = functools.cache(Kata)
 
 
 # Lo que cambia entre el PC y el simulador. ``paciencia`` va en miradas: 7 en el PC (9 por segundo) son las 4 del simulador (5 por segundo),
-# con las que se ha medido todo. ``rastrea``: ``juego/rastro.py``.
-EN_EL_PC = {"rastrea": 2, "firme": 1, "paciencia": 7}
+# con las que se ha medido todo. ``rastrea``: ``juego/rastro.py``; apagado desde el 30-12-2026 por decisión del dueño (jugaba peor en sus partidas).
+EN_EL_PC = {"rastrea": 0, "firme": 1, "paciencia": 7}
 PIENSA_CONSEJO = False                                     # probar jugadas en el espejo antes de tirar: al consejo no le ha hecho ganar más
+TRIO = False                                               # CRYPtonite de tercer voto: apagado desde el 30-12-2026 por decisión del dueño
 
 
 def abrir(cerebro, mazo, piensa=0, **ajustes):
@@ -337,7 +338,10 @@ def abrir(cerebro, mazo, piensa=0, **ajustes):
     for c in {"consejo": ("consejo", "mastermind"), "mastermind": ("mastermind",), "babaaini": ("babaaini",)}.get(cerebro, ()):
         try:
             clase = getattr(importlib.import_module(f"juego.{c}"), f"Politica{c.capitalize()}")
-            p = clase(mazo, **({"piensa": piensa} if c == "consejo" and PIENSA_CONSEJO else {}), **ajustes)
+            propios = {"trio": TRIO} if c == "consejo" else {}
+            if c == "consejo" and PIENSA_CONSEJO:
+                propios["piensa"] = piensa
+            p = clase(mazo, **propios, **ajustes)
             p.vigila = True
             return p
         except Exception:

@@ -68,13 +68,14 @@ class PoliticaConsejo(PoliticaMastermind):
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
     def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, fe: float = 1.0,
-                 juez: int = 0, foco: float = 0.0, fino: float = 1.0, **ajustes):
+                 juez: int = 0, foco: float = 0.0, fino: float = 1.0, trio: bool = True, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
         claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
         ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada.
         ``fe``: al pensar por adelantado (``piensa``), cuánto pesa lo que les gusta a los cerebros frente a cómo queda la partida.
         ``juez``: 1, cómo queda la partida lo dicen a medias la red de CR-Kata y GolemSmash; 0, solo la primera.
         ``foco``: con tropas del rival en mi lado, no ataca por el otro si después le quedaría menos de este elixir para defender; 0, sin regla.
+        ``trio``: con False no abre el tercer voto aunque esté su archivo.
         ``fino``: menos de 1 = los dos juntos se ciñen más a la carta y la casilla que prefieren, en vez de sortear entre las buenas."""
         super().__init__(*args, **ajustes)
         self.foco, self.apartadas, self.fino = foco, 0, fino
@@ -82,7 +83,7 @@ class PoliticaConsejo(PoliticaMastermind):
         if self.piensa:
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
-        self.mas = self._otras()
+        self.mas = self._otras() if trio else ()
         self.hilo = concurrent.futures.ThreadPoolExecutor(len(self.mas)) if self.mas else None      # a la vez que ``otra``: así casi no tarda más
         self.humano, self.tercero = humano, None
         if humano:
