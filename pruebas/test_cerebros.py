@@ -366,6 +366,7 @@ def test_el_tercer_cerebro_es_opcional(monkeypatch, tmp_path):
     monkeypatch.setattr(cryptonite, "CARPETA", tmp_path)
     assert consejo.PoliticaConsejo._otras(None) == ()
     (tmp_path / "CRYPtonite-v0.6.onnx").write_bytes(b"roto")
+    cryptonite.red.cache_clear()                           # otra prueba pudo abrir ya la buena
     assert consejo.PoliticaConsejo._otras(None) == ()
 
 
