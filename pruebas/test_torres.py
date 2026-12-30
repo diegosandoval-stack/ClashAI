@@ -169,3 +169,20 @@ def test_una_torre_que_un_momento_no_se_lee_no_se_cura():
     assert t.leer(ve(float("inf")))[-1] == 1.0             # el rey no enseña su vida hasta que le pegan
     assert t.leer(ve(4824.0))[-1] == 1.0
     assert t.leer(ve(2412.0))[-1] == t.leer(ve(float("inf")))[-1] == 0.5
+
+
+def test_no_se_come_la_ultima_cifra():
+    """29-12-2026: 3501 leído 350 durante casi 5 segundos; el bot creía que la torre estaba a punto de caer."""
+    from juego.torres import Filtro
+
+    def tras(hp, lecturas):
+        f = Filtro()
+        for i, v in enumerate(lecturas):
+            hp = f.update(hp, v, 10 + i * 0.12, 4032)
+        return hp
+    assert tras(3501.0, [350.0] * 60) == 3501.0
+    assert tras(3501.0, [350.0] * 10 + [3383.0] * 10) == 3383.0
+    assert tras(3581.0, [338.0] * 30) == 3581.0            # 3381 sin su última cifra
+    assert tras(3581.0, [338.0] * 60) == 338.0             # tanto rato, ya será verdad
+    assert tras(1681.0, [900.0] * 30) == 900.0             # un golpe grande de verdad sigue contando
+    assert tras(350.0, [35.0] * 30) == 35.0                # con tan poca vida sí puede ser

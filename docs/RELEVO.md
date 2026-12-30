@@ -78,12 +78,12 @@ El bot guarda las últimas 20 partidas. Quién ganó no queda grabado: lo dice e
 
 Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
 
-00. *(Medido el 30-12-2026: la regla existe, `foco` en `juego/consejo.py`, y **no gana más: 50-50**. Apagada. Lo más probable es que fuera el ejército fantasma: repetir la cuenta con partidas nuevas.)*
-   **PRIMERO (29-12-2026, 14:25): que no ataque por un lado mientras le entran por el otro.** Es lo que el dueño llama "tirar cosas al azar". En 27 partidas reales, con tropas del rival en mi lado
-   (y de 2 a 15): si la tropa sale cerca o atrás, en los 12 s siguientes pierde 851 de torre de media y quita 333 (191 veces; más de 800 perdidos en el 36 %). Si sale a 7 casillas o más hacia un
-   lado y con y de 11 o más, pierde 1.267 y quita 702 (25 veces; 56 %). Son pocas y no son comparables del todo (el ataque puede ser peor). Ejemplos: `141006` a 1:16 (Puercos a la derecha con un
-   Príncipe en la izquierda, 3.081 perdidos); `142010` a 2:04 (cinco duendes a la izquierda, Puercos a la derecha, 1.760). Medir con parejas de partidas y varios mazos: prohibirlo salvo que quede
-   elixir para defender, o que lo que entra sea poca cosa; y comparar con `prisa`. Medir a la vez `ATASCO` y `DE_SITIO`, que ya están puestos sin medir. Si gana, activarlo.
+00. **PRIMERO (29-12-2026, 14:45): medir `ATASCO` y `DE_SITIO`, y sacar más de la defensa con el mazo del Megacaballero.** Las dos reglas están puestas sin medir: comprobar con parejas de partidas
+   que no hacen perder. De los 45 golpes de más de 700 a mis torres en las 11 partidas de 13:50 a 14:24: 21 defendió y no bastó, 16 gastó el elixir en otra cosa, 4 tenía elixir y no tiró (lo de
+   `ATASCO`), 3 no lo vio y 1 no tenía elixir. La vista ya casi no es la causa.
+   **Lo de "atacar por un lado mientras le entran por el otro" NO se sostiene, no gastar tiempo en ello:** las 9 jugadas que habría impedido una regla prudente (ataque serio al otro lado y menos de 4
+   de elixir al pagar) perdieron 896 y quitaron 756 en 12 s; las demás con rivales en mi lado, 921 y 347. La cifra de 1.267 contra 851 que mandé antes mezclaba situaciones distintas.
+   *(Medido el 30-12-2026: la regla existe, `foco` en `juego/consejo.py`, y **no gana más: 50-50**. Apagada. Lo más probable es que fuera el ejército fantasma: repetir la cuenta con partidas nuevas.)*
 0. **Aliviar el celular (primero: al dueño se le traba y le preocupa que se estropee).** Medido en el TCL en plena partida, 29-12-2026 0:13: juego 154 % de
    un núcleo, `surfaceflinger` 54, `composer` 41, `JpegServer` 27, sonido 32; carcasa 47 °C, batería 37 °C, sin aviso térmico, 1 GB libre. La pantalla va a
    90 Hz y `copiarPantalla` (Android 13) copia cada redibujado; el bot pide unas 9 fotos por segundo. En `JpegServer.java`, copiar solo cuando se pide:
@@ -159,7 +159,10 @@ Semillas: ajustar con 5000 y siguientes; para el resultado final, la siguiente l
   - **Los duendes del Barril del rival, pegados a la torre, no contaban:** el detector les da 0,32 a 0,38 y el framework pide 0,4. `PEQUENAS` en `juego/nombres.py`: solo duendes, solo del rival y en mi mitad. En 403 fotos salen 9 más: 7 duendes de verdad y 2 tropas del rival con otro nombre.
     A las demás tropas no: aparecen, pero con el nombre cambiado.
   - **Corte de internet:** el reloj congelado se tomaba por otra partida y lo olvidaba todo. `CONGELADO` en `juego/politica.py`.
-  - Pendiente: a las 14:13 leyó dos veces 350 donde la torre tenía 3.501.
+  - **Número sin su última cifra:** 3.501 leído 350 y 1.681 leído 168, en 3 de 27 partidas y hasta 5 s. `SIN_LA_ULTIMA` en `juego/torres.py`.
+  - **Con el portátil desenchufado** el procesador va al 42 % y el cerebro tarda 147 ms por decisión (en la partida de 14:01, 62). `test_la_comprobacion_del_pc_pasa` puede fallar por eso: repetirla sola.
+  - **Niveles, leídos en las fotos:** torres 14 en los dos lados y casi todo lo del rival 14 (algo de 13 y 15). Lo suyo: Megacaballero 16, Puercos reales 15, Bola de fuego, Mini P.E.K.K.A y
+    Electrocutadores 13, Bruja madre 12. Barril de bárbaro y Esqueletos, sin leer. Con lo medido aquí (un nivel menos en todo: gana el 9 %), subir esas cuatro puede valer más que cualquier regla. Se le dijo al dueño.
 - **Primeras partidas con el mazo de Barril (29-12-2026, 13:32 a 13:49; todo a nivel 11, contra desconocidos; grabadas en `resultados/grabadas`).** 13:32 ganó 3-0,
   13:35 perdió 1-2, 13:38 perdió 0-1, 13:42 perdió 0-3 (se cortó internet), 13:46 perdió 0-1. Es decir, 1 de 4 sin contar la del corte, frente a 79 de 100 en el simulador.
   - **La Torre infernal se le queda en la mano:** 124, 129, 165 y 155 s de unos 175, y la tiró 2 veces en 4 partidas. Juega casi con siete cartas. No es

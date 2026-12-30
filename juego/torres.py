@@ -30,6 +30,7 @@ CAIDA = 3.0           # segundos sin número y sin parecerse a su foto para darl
 REVIVE = 1.0          # segundos en pie para levantar una torre que se dio por caída
 ENTERA = 1000         # menos que esto no tiene ninguna torre princesa entera
 FALTA_CIFRA = 1.2     # segundos hasta creerse una bajada grande que además pierde una cifra: 1538 leído como 538
+SIN_LA_ULTIMA = 4.0   # y si parece el mismo número sin su última cifra, más: el 29-12-2026 una torre con 3381 se leyó 338 unos segundos
 POSICIONES = [(x, y) for x in (-2, 0, 2, 4) for y in (-6, -4, -2, 0, 2, 4, 6)]
 AMPLIA = 1.1, 1.2     # con 1,1 salen casi todas; las que falten, con 1,2
 VOTOS = 2
@@ -52,9 +53,13 @@ class Filtro(H.HPFilter):
             self.raro = self.raro or now
             if now - self.raro < 3:                        # al empezar están enteras: 305 es 3052 mal leído
                 return hp
+        corta = int(hp) // 10 if hp != UNKNOWN_HP else 0
+        if corta >= 100 and int(reading) == corta:         # 3501 leído 350, en 3 de 27 partidas: es la misma vida, no un golpe
+            return hp
         p = self._pending
+        espera = SIN_LA_ULTIMA if corta >= 100 and 0.9 * corta <= reading < corta else FALTA_CIFRA
         if hp != UNKNOWN_HP and p is not None and reading <= p and hp - p > 300 and len(str(int(p))) < len(str(int(hp))) \
-                and now - self._pending_since < FALTA_CIFRA:
+                and now - self._pending_since < espera:
             return hp
         return super().update(hp, reading, now, cap)
 
