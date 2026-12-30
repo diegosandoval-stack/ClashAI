@@ -5,6 +5,7 @@ Se enciende con ``RAPIDO=1``. Las probabilidades cambian en torno a una centési
 from __future__ import annotations
 
 import os
+import weakref
 
 GRANDE = 30000        # pesos: con menos no compensa pasar de un formato a otro
 
@@ -25,8 +26,9 @@ def activar() -> None:
             return normal(x, peso, suma)
         clave = id(peso)
         if clave not in guardados:
-            guardados[clave] = peso, peso.to(torch.bfloat16)
-        r = normal(x.to(torch.bfloat16), guardados[clave][1]).float()
+            guardados[clave] = peso.to(torch.bfloat16)
+            weakref.finalize(peso, guardados.pop, clave, None)      # con la partida se va su red: guardarla eran 110 MB por partida
+        r = normal(x.to(torch.bfloat16), guardados[clave]).float()
         return r if suma is None else r + suma
     linear.rapida = True
     F.linear = torch.nn.functional.linear = linear
