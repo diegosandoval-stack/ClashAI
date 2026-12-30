@@ -319,11 +319,11 @@ con mazos variados y 65-55 con el del dueño. Se quedan apagados.
 
 `piensa` y `foco` siguen apagados. CRYPtonite solo empata con Mastermind (101-99, y 60-60 con el mazo del dueño): suma como tercer voto, no de sustituto.
 
-**El bot final contra los mejores bots públicos** (mazos variados, los dos viendo bien; aquí GolemSmash hace de suplente de Ss-babaaini, así que el del PC no es exactamente este):
+**El bot final contra los mejores bots públicos** (mazos variados, los dos viendo bien; aquí GolemSmash v2 hace de suplente de Ss-babaaini, así que el del PC no es exactamente este):
 
 | Rival, solo | Gana | Pierde | |
 | --- | --- | --- | --- |
-| GolemSmash v2 | 59 | 21 | 74 % [63-82] |
+| GolemSmash s90 | 59 | 21 | 74 % [63-82] |
 | CRYPtonite v0.6 | 46 | 34 | 57 % [47-68] |
 | Mastermind v1 | 41 | 39 | 51 % [40-62] |
 
