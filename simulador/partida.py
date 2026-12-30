@@ -15,6 +15,7 @@ import math
 import random
 from collections import deque
 from dataclasses import dataclass
+from pathlib import Path
 
 import royalesim
 from clashroyalebuildabot.bot.plays import PlayRejected, check
@@ -37,6 +38,8 @@ RETRASO = 21              # lo que tarda un toque en hacer efecto, según Royale
 ELIXIR_INICIAL = 6000
 FIN = 300 * TICKS_S
 TROPA, EDIFICIO = 0, 1    # clases de entidad; el resto son torres
+BAILE = json.loads((Path(__file__).parent / "baile.json").read_text(encoding="utf-8"))
+SIEMPRE_MAL = 0.12        # tropas a las que el celular les ve otro nombre toda la vida: con nombres puestos a mano, acertaba 48 de 59
 
 
 # Los números de las cartas desde el 7-12-2026 (RoyaleSim usa por defecto los de noviembre) y lo que su autor midió en esa versión del juego.
@@ -53,7 +56,7 @@ class Motor:
         self.lee_mal, self.tarde = lee_mal, tarde
         self.toque, self.espera = toque, espera           # miradas que tarda el toque en llegar, y segundos hasta darlo por perdido
         self.confunde = 0.0, 0.0                          # a cada jugador, qué parte de las tropas del rival le salen con otro nombre
-        self.parpadea = 0, 0                              # 1: a ese jugador le baila el nombre de las tropas como en el celular
+        self.parpadea = 0, 0                              # 1: a ese jugador le baila el nombre de las tropas como en el celular; 2, al doble
         self.tira_torre = 0, 0                           # 1: a ese jugador se le da por caída su primera torre que baje de dos tercios
         self.caidas = [None, None]
         self.lentos = 0, 1                                # a qué lados les tarda el toque
@@ -89,13 +92,18 @@ class Motor:
         self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
                      tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[n] * 8 for n in niveles], tower_levels=niveles)
 
-    # Medido en las 25 partidas del 29-12-2026: la misma tropa sale con 2,5 nombres de media, el que más se repite sale el 83 % de las veces (en
-    # una de cada cuatro, menos del 60 %), hay unas 2 tropas por minuto que no existen y una figura encima de las torres.
+    # ``baile.json`` sale de las partidas grabadas con el celular (``entrenamiento/baile.py``): cuánto le baila el nombre a cada tropa y con cuáles la
+    # confunde. ``parpadea`` 1 es lo medido; 2, al doble. Además hay unas 2 tropas por minuto que no existen y figuras encima de las torres.
     def _baila(self, quien, yo, tropa, tick):
         suerte = random.Random(f"{self.partida} {quien} {yo}")
-        mal, otras = suerte.betavariate(0.7, 2.4), [suerte.choice(self.parecidas[tropa.category]) for _ in range(3)]
+        otras = BAILE["malas"].get(tropa.name) or BAILE["todas"]
+        def otra(r):
+            return getattr(Units, r.choices(list(otras), otras.values())[0].upper())
+        if suerte.random() < SIEMPRE_MAL:                  # a esta le ve otro nombre desde el principio
+            tropa = otra(suerte)
+        mal = suerte.choice(BAILE["falla"]) * self.parpadea[yo]
         rato = random.Random(f"{self.partida} {quien} {yo} {tick // 8}")      # los fallos vienen a rachas de dos miradas
-        return rato.choices(otras, (6, 3, 1))[0] if rato.random() < mal else tropa
+        return otra(rato) if rato.random() < mal else tropa
 
     def _fantasmas(self, tick, yo, mias, suyas):
         fija = random.Random(f"{self.partida} torres {yo}")

@@ -80,3 +80,16 @@ def test_confunde_siempre_igual_a_la_misma_tropa():
     assert all(n == nombres[0] for n in nombres)
     assert [u.unit.name for u in motor.estado(s, 0).allies] == [u.unit.name for u in bien.allies]
     assert len(motor.estado(s, 1).enemies) == len(bien.allies)
+
+
+def test_el_nombre_baila_como_en_el_celular(motor):
+    from collections import Counter
+
+    from clashroyalebuildabot.game.units import Units
+    motor.partida, motor.parpadea = 7, (1, 1)
+    veces = [Counter(motor._baila(quien, 0, Units.KNIGHT, 8 * k).name for k in range(60)) for quien in range(300)]
+    motor.parpadea = 0, 0
+    firmes = sum(v["knight"] == 60 for v in veces)
+    assert 100 < firmes < 220                              # a muchas las lee siempre bien
+    assert 0.65 < sum(v["knight"] for v in veces) / (60 * 300) < 0.9
+    assert veces[3] == Counter(dict(veces[3]))
