@@ -61,9 +61,9 @@ def cryptonite(mazo, reloj, v=6, **ajustes):
     return PoliticaCryptonite(mazo, reloj=reloj, version=f"0.{int(v)}", **{k: x if k == "calma" else int(x) for k, x in ajustes.items()})
 
 
-def golem(mazo, reloj, v=3):
+def golem(mazo, reloj, v=3, **ajustes):
     from juego.onnxred import PoliticaGolem
-    return PoliticaGolem(mazo, reloj=reloj, version=int(v))
+    return PoliticaGolem(mazo, reloj=reloj, version=int(v), **_numeros(ajustes))
 
 
 def pareja(mazo, reloj, v=0, **ajustes):
