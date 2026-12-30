@@ -1,0 +1,23 @@
+{
+ "que": "Partidas grabadas apartadas el 30-12-2026 para el examen final del plan de Kaggle: no se entrena ni se ajusta nada con ellas.",
+ "como": "una de cada dos, por orden de hora (así hay de los dos días)",
+ "partidas": [
+  "2026-12-29_022131.zip",
+  "2026-12-29_022924.zip",
+  "2026-12-29_024404.zip",
+  "2026-12-29_025135.zip",
+  "2026-12-29_133258.zip",
+  "2026-12-29_133843.zip",
+  "2026-12-29_134648.zip",
+  "2026-12-29_135216.zip",
+  "2026-12-29_135748.zip",
+  "2026-12-29_140619_1.zip",
+  "2026-12-29_141320.zip",
+  "2026-12-29_142010.zip",
+  "2026-12-30_134707.zip",
+  "2026-12-30_135434.zip",
+  "2026-12-30_135933.zip",
+  "2026-12-30_140750.zip",
+  "2026-12-30_141457.zip"
+ ]
+}

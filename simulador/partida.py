@@ -138,6 +138,15 @@ class Motor:
     def foto(self) -> dict:
         return json.loads(self.b.state_json())
 
+    def limpio(self, s: dict, yo: int) -> State:
+        """Lo mismo que ``estado``, pero sin ningún error de vista. No mueve el azar: la partida sigue igual."""
+        antes = self.parpadea, self.confunde, self.pierde, self.desvia, self.lee_mal
+        self.parpadea, self.confunde, self.pierde, self.desvia, self.lee_mal = (0, 0), (0.0, 0.0), 0.0, 0.0, 0.0
+        try:
+            return self.estado(s, yo)
+        finally:
+            self.parpadea, self.confunde, self.pierde, self.desvia, self.lee_mal = antes
+
     def estado(self, s: dict, yo: int) -> State:
         """Lo que vería el jugador ``yo`` (0 abajo, 1 arriba)."""
         mias, suyas = [], []
@@ -223,11 +232,15 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None,
     bien, mal = [0, 0], [0, 0]
     vistas = [deque(maxlen=motor.tarde + 1), deque(maxlen=motor.tarde + 1)]
     cola, pendiente = [], [None, None]                    # toques en camino, y la carta que cada bot espera ver salir
+    limpias = [deque(maxlen=motor.tarde + 1), deque(maxlen=motor.tarde + 1)]     # para quien pide ver también sin errores
     while not s["game_over"] and s["tick"] <= FIN + 200:
         ordenes, de = [], []
         for yo, p in enumerate(jugadores):
             vistas[yo].append(motor.estado(s, yo))
             estado = vistas[yo][0]                        # con retraso, la imagen de hace un momento
+            if getattr(p, "quiere_limpio", False):
+                limpias[yo].append(motor.limpio(s, yo))
+                p.limpio = limpias[yo][0]
             lento = motor.toque and yo in motor.lentos
             if lento and (q := pendiente[yo]):      # como el framework: no decide nada hasta verla salir o cansarse
                 if not q.landed(estado) and reloj() < q.deadline:

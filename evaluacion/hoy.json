@@ -1,0 +1,17 @@
+{
+ "congelado": "30-12-2026",
+ "commit": "26092131b62da3a309ae17910f0ffda58971391a",
+ "bot": "consejo:peso=0.5,pulso=1,prisa=0,humano=0,fe=1,juez=0,foco=0,fino=1,trio=0,calma=0.25,fija=0,paciencia=7,cada=5,ganas=0,piensa=0,adelanta=35,salva=1,limite=0,futuro=-1,adivina=0,rastrea=0,firme=1,con_paciencia",
+ "pesos": {
+  "mastermind_v1.pt": "b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514",
+  "golemsmash_v2.onnx": "c18d6988a061694575f7752b5d85b02efb68a508649cd44c5929c9bf5526d95c"
+ },
+ "partida": {
+  "cartas": 52,
+  "coronas": [
+   1,
+   0
+  ],
+  "sha256": "e4a8addf4c1f44853bf73fdaaadd0e2bd4f4e1ba4cdd5d859943599f951cf9e5"
+ }
+}

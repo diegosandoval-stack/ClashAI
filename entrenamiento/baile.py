@@ -2,6 +2,7 @@
 También cuánto tarda en leerse una carta nueva de la mano.
 
     python -m entrenamiento.baile resultados/grabadas
+    python -m entrenamiento.baile resultados/grabadas --sin-examen      # -> simulador/baile_entreno.json, para fabricar datos de entrenar
 
 Sigue a cada tropa por cercanía. El nombre que más sale se toma por el bueno y los demás por fallos: no hay nadie que lo haya puesto a mano.
 """
@@ -12,6 +13,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SALIDA = Path(__file__).parents[1] / "simulador" / "baile.json"
+ENTRENO = SALIDA.with_name("baile_entreno.json")
+EXAMEN = Path(__file__).parents[1] / "resultados" / "examen.json"   # las grabadas apartadas: no pueden enseñar nada
 MIRADAS, CLARO, PIERDE = 6, 0.45, 1.5                      # miradas y parte del nombre bueno para fiarse de una tropa; segundos sin verla
 
 
@@ -48,9 +51,11 @@ def huecos(miradas):
     return nueva, misma
 
 
-def main(carpeta):
+def main(carpeta, sin_examen=False):
     malas, partes, nueva, misma, segundos = defaultdict(Counter), [], [], [], 0.0
-    for f in sorted(Path(carpeta).glob("*.zip")):
+    fuera = set(json.loads(EXAMEN.read_text(encoding="utf-8"))["partidas"]) if sin_examen else set()
+    archivos = [f for f in sorted(Path(carpeta).glob("*.zip")) if f.name not in fuera]
+    for f in archivos:
         with zipfile.ZipFile(f) as z:
             miradas = [json.loads(x) for x in z.read("miradas.jsonl").decode("utf-8").splitlines()]
         miradas = miradas[:-2]                             # las dos últimas pueden ser ya de otra partida
@@ -65,7 +70,7 @@ def main(carpeta):
                 malas[buena].update(x for x in nombres if x != buena)
     todas = sum(malas.values(), Counter())
     cien = lambda v: [round(x, 2) for x in sorted(v)[::max(1, len(v) // 100)]]      # noqa: E731
-    SALIDA.write_text(json.dumps({"de": "entrenamiento/baile.py", "partidas": len(list(Path(carpeta).glob("*.zip"))), "tropas": len(partes),
+    (ENTRENO if sin_examen else SALIDA).write_text(json.dumps({"de": "entrenamiento/baile.py", "partidas": len(archivos), "tropas": len(partes),
                                   "falla": [round(x, 3) for x in sorted(partes)[::max(1, len(partes) // 100)]], "todas": dict(todas.most_common(40)),
                                   "carta_nueva": cien(nueva), "carta_misma": cien(misma), "misma_por_segundo": round(len(misma) / segundos / 5, 5),
                                   "malas": {k: dict(v.most_common(8)) for k, v in sorted(malas.items()) if v}}, separators=(",", ":")), encoding="utf-8")
@@ -74,4 +79,4 @@ def main(carpeta):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "--sin-examen" in sys.argv)

@@ -46,7 +46,8 @@ def mastermind(mazo, reloj, **ajustes):
 
 
 def _numeros(ajustes):
-    return {k: v if k in ("peso", "prisa", "pulso", "calma", "humano", "fe", "foco", "fino", "tono") else int(v) for k, v in ajustes.items()}
+    return {k: v if k in ("peso", "prisa", "pulso", "calma", "humano", "fe", "foco", "fino", "tono", "ganas", "limite") else int(v)
+            for k, v in ajustes.items()}
 
 
 def consejo(mazo, reloj, **ajustes):
@@ -94,6 +95,19 @@ def antes(mazo, reloj, **ajustes):
         return pareja(mazo, reloj, **ajustes)
     finally:
         K.kata = ahora
+
+
+# El bot del 30-12-2026, congelado como rival del plan de Kaggle (evaluacion/hoy.json): con todos sus ajustes escritos, para que un cambio de los
+# de fábrica no lo mueva. ``pruebas/test_hoy.py`` comprueba que sigue jugando igual.
+HOY = ("consejo:peso=0.5,pulso=1,prisa=0,humano=0,fe=1,juez=0,foco=0,fino=1,trio=0,calma=0.25,fija=0,paciencia=7,cada=5,ganas=0,piensa=0,adelanta=35,"
+       "salva=1,limite=0,futuro=-1,adivina=0,rastrea=0,firme=1,con_paciencia")
+
+
+def hoy(mazo, reloj):
+    p = crear(HOY)(mazo, reloj)
+    p.suerte = random.Random(0)                            # cuánto aguanta la carta elegida: en el PC es al azar; aquí, repetible
+    p._suelta()
+    return p
 
 
 class _Azar:
@@ -156,4 +170,4 @@ def crear(nombre: str):
     return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar, "hoy": hoy}
