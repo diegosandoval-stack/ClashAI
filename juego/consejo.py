@@ -59,15 +59,16 @@ class PoliticaConsejo(PoliticaMastermind):
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
     def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, fe: float = 1.0,
-                 juez: int = 0, foco: float = 0.0, **ajustes):
+                 juez: int = 0, foco: float = 0.0, fino: float = 1.0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
         claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
         ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada.
         ``fe``: al pensar por adelantado (``piensa``), cuánto pesa lo que les gusta a los cerebros frente a cómo queda la partida.
         ``juez``: 1, cómo queda la partida lo dicen a medias la red de CR-Kata y GolemSmash; 0, solo la primera.
-        ``foco``: con tropas del rival en mi lado, no ataca por el otro si después le quedaría menos de este elixir para defender; 0, sin regla."""
+        ``foco``: con tropas del rival en mi lado, no ataca por el otro si después le quedaría menos de este elixir para defender; 0, sin regla.
+        ``fino``: menos de 1 = los dos juntos se ciñen más a la carta y la casilla que prefieren, en vez de sortear entre las buenas."""
         super().__init__(*args, **ajustes)
-        self.foco, self.apartadas = foco, 0
+        self.foco, self.apartadas, self.fino = foco, 0, fino
         self.juez = juez and self._abre_juez()
         if self.piensa:
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
@@ -249,7 +250,7 @@ class PoliticaConsejo(PoliticaMastermind):
                 mezcla[:4] += self.humano * self.tercero.cartas(self.mias, vale[:4])
             elif self.tercero and paso == 3 and elegida < 4:
                 mezcla = mezcla + self.humano * self.tercero.casillas(self.mias[elegida])
-            r = sortea(mezcla, legal, self.pulso if apunta else 1.0, top_p, rng)
+            r = sortea(mezcla, legal, (self.pulso if apunta else 1.0) * (self.fino if paso > 1 else 1.0), top_p, rng)
             if paso == 2:
                 elegida = r
                 gustos[0][:] = mezcla[:4] * self.calma
