@@ -5,6 +5,12 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 ## Ahora mismo (30-12-2026)
 
+- **Imitar `cryp` sin las tablas de Supercell (30-12-2026): se puede, pero con el tablero torcido.** En 1.000 partidas del top 1.000 repetidas en RoyaleSim (`entrenamiento/repetir.py`, con su orden de cartas y 6 de elixir):
+  452 no se pueden montar (cartas nuevas: `barbarian-king`, `minion-giant`, `ronin`); de las 548 montadas, entran el 81,5 % de las jugadas antes del primer fallo y **solo 212 enteras (21 % del total)**; en esas, el ganador coincide
+  en el 64 % (±7; al azar sería 50), las coronas en el 54 %, la vida de las torres se desvía un 17 % y casi exactas salen 9. Con 5 de elixir, peor. Cantidad sobra (unas 45.000 partidas útiles hasta el primer fallo en las 100.000);
+  lo que se pierde es que, según avanza la partida, el tablero que se le enseña deja de ser el que vio la persona. Cuánto a media partida no se puede medir sin el juego de referencia. No se probó el simulador de CR-Kata.
+  - **Las tablas NO se han descargado.** El permiso llegó contado por otra sesión, después de un "no" del dueño: **falta que el dueño lo confirme en el chat de la nube** (o que diga que no, y se entrena con la vía torcida).
+  - Recomendación: con las tablas (exacto, según el autor de cryp); sin ellas, usar solo el primer minuto de cada partida y esperar poca ganancia.
 - **Velocidad del cuaderno 1 (30-12-2026): unas 10 decisiones por segundo (bajando a 8). No se acelera tocando el programa: se lanzan varias copias a la vez.** Sin GPU y sin gastar cuota.
   - Medido en la nube con una partida (un proceso, como Kaggle): Mastermind, que se consulta dos veces por decisión (alumno y maestro), se lleva cerca del 60 %; GolemSmash, el 21 %; el simulador y lo demás, el resto.
     No hay nada grande que quitar sin cambiar los datos. Quitar a GolemSmash daría como mucho un 25 % más y cambiaría las partidas de las que se aprende: no se hace. Por qué baja de 11 a 8, no se sabe.
@@ -91,6 +97,29 @@ Encargo del dueño: "el mejor entrenamiento con todos los torneos posibles, que 
 **Qué se puede prometer**
 - **Con un mazo al azar NO jugará como en una semifinal del mundo.** Se imita a la media de la liga alta, sin leer la mente del rival como un profesional; con mazos que allí se usan habrá muchos ejemplos (1.801 distintos solo en la parte de examen); con 8 cartas al azar, casi ninguno de ese mazo entero, y lo aprenderá carta a carta.
 - No está asegurado que gane más: Mastermind quizá ya juegue mejor que la media que imitaría. Si el examen no pasa, no se instala.
+
+## Ver hechizos y barriles, cartas nuevas y héroes (encargos del dueño, 30-12-2026; plan, nada instalado)
+
+**Comprobado en la nube**
+- **Cartas nuevas** (Ronin, Gigante de esbirros, Rey bárbaro): el simulador de la copia (`espejo`) y los cerebros las conocen; el lector (ni el instalado ni el nuevo de su autor, 183 dibujos) no, y el simulador de medir (RoyaleSim) tampoco: **con ellas no se puede medir nada**.
+  El 45 % de 1.000 partidas del top 1.000 de `cryp` lleva alguna: el rival las usa mucho.
+- **Detector JANOWN / SudhishNeel** (Hugging Face): según su ficha, 187 clases con hechizos, evoluciones, héroes, Ronin y Gigante de esbirros (Rey bárbaro no). Su licencia pone solo "other": no está claro que se pueda repartir.
+- **Habilidades:** nunca se pulsan (`legal[4:] = False`). RoyaleSim sí las admite (huecos 4 a 6 de `step`), así que se puede medir. Para que los cerebros las propongan, la copia tiene que saber que mi tropa es héroe (`adivina=2`; hoy `adivina=0`).
+- **Contar los hechizos del rival ya se midió y no ganaba** (16-18, muestra pequeña). Se prioriza ver el Barril, no llevar la cuenta.
+
+**Plan, por orden de lo que más puede valer**
+1. **Habilidad de héroes.** Primero una regla simple (mi héroe está en el campo, hay rival cerca y alcanza el elixir), medida en el simulador; luego comparar con lo que dicen los cerebros con `adivina=2`. En el celular hace falta la foto del botón.
+2. **Barril de duendes y de esqueletos en el aire.** Con fotos del TCL: ver cuántas veces el detector lo reconoce volando y adónde va; si acierta, meterlo en la copia antes de que caiga. En el vuelo quedan 1-2 s: con un toque que tarda cerca de 1 s se gana poco margen, pero el Tronco o las Flechas pueden estar listos.
+3. **Nombres de las tropas nuevas** en `juego/nombres.py` (con recortes de SudhishNeel), más su número en `cerebro/features.py` y en la copia. No se instala sin probarlo en fotos reales.
+4. **Lectura en mi mano** (nuevas, y evoluciones de Espejo y Reina Arquera): solo hace falta si la cuenta del bot las desbloquea. El dibujo sale de una foto del TCL con la carta en la mano; bajar el dibujo oficial de Supercell, solo si el dueño lo aprueba.
+5. **Otros hechizos del rival:** detector aparte en un hilo, 1 o 2 veces por segundo, sin parar las miradas. Falta medir cuánto tarda por foto y si ve algo en el TCL.
+
+**Qué se puede prometer:** ver venir el Barril y pulsar habilidades es factible; cuánto ganará, no se sabe hasta medirlo. No se promete que distinga todas las cartas: cada una nueva hay que verla en fotos reales.
+
+**Fotos que hacen falta (PC)**
+- Partidas en las que **tú** (rival) uses Barril de duendes, Barril de esqueletos, Flechas, Bola de fuego, Tronco y Descarga, y otra con Ronin, Gigante de esbirros y Rey bárbaro. Dos o tres de cada.
+- Una en la que el bot lleve un héroe y lo saque (para ver el botón de la habilidad).
+- **`/informe` no sirve tal cual:** tope de 3 MB, se queda con 1 de cada varias fotos. Comprimir la carpeta entera de la partida (`C:\ClashAI\partidas\FECHA`) y subirla al chat. No va a git.
 
 ## Lo de antes (29-12-2026)
 
