@@ -313,6 +313,8 @@ Tiran las mismas cartas por minuto (7,1 los dos): no gana por jugar más, sino p
 La carta nueva tarda 1,1 s en leerse aunque ya se conozca: es lo que tarda en llegar a la mano, no el lector. Las tropas que solo asoman (4-5 de cada 100 en las grabadas) tienen la misma
 confianza que las de verdad: no se pueden filtrar así. Decirle a la red de nombres qué ha enseñado ya el rival: de 92,4 % a 92,6 % en 10 vídeos no vistos; no compensa.
 Un cuarto cerebro (GolemSmash s90) no suma: 27-33.
+Tampoco suma repartir los votos por igual entre los tres (`peso` 0,34 en vez de 0,5): 48-49. Ni que CRYPtonite opine con la firmeza que recomienda su autor (`tono=2.5`): 56-68
+con mazos variados. Se quedan apagados.
 
 `piensa` y `foco` siguen apagados. CRYPtonite solo empata con Mastermind (101-99, y 60-60 con el mazo del dueño): suma como tercer voto, no de sustituto.
 
