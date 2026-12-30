@@ -41,8 +41,11 @@ def _preparar(*vista):
     import torch
     from loguru import logger
 
+    from evaluacion import rapido
     from simulador.partida import Motor
     torch.set_num_threads(1)
+    if rapido.hay():
+        rapido.activar()
     logger.remove()
     _motor = Motor(*vista)
 

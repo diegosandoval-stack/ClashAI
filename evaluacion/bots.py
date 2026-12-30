@@ -45,10 +45,14 @@ def mastermind(mazo, reloj, **ajustes):
     return PoliticaMastermind(mazo, reloj=reloj, **{k: int(v) for k, v in ajustes.items()})
 
 
+def _numeros(ajustes):
+    return {k: v if k in ("peso", "prisa", "pulso", "calma", "humano", "fe") else int(v) for k, v in ajustes.items()}
+
+
 def consejo(mazo, reloj, **ajustes):
     """Mastermind y Ss-babaaini decidiendo juntos. ``peso``: lo que cuenta Mastermind."""
     from juego.consejo import PoliticaConsejo
-    return PoliticaConsejo(mazo, reloj=reloj, **{k: v if k in ("peso", "prisa", "pulso", "calma", "humano") else int(v) for k, v in ajustes.items()})
+    return PoliticaConsejo(mazo, reloj=reloj, **_numeros(ajustes))
 
 
 def cryptonite(mazo, reloj, v=6, **ajustes):
@@ -62,10 +66,10 @@ def golem(mazo, reloj, v=3):
     return PoliticaGolem(mazo, reloj=reloj, version=int(v))
 
 
-def pareja(mazo, reloj, v=0):
-    """Mastermind con CRYPtonite (``v=0``) o con GolemSmash (``v=2`` o ``v=3``)."""
+def pareja(mazo, reloj, v=0, **ajustes):
+    """Mastermind con CRYPtonite (``v=0``), con GolemSmash (``v=2`` o ``v=3``) o con los dos (``v=9``)."""
     from juego.onnxred import PoliticaPareja
-    return PoliticaPareja(mazo, reloj=reloj, con=f"golem{int(v)}" if v else "cryptonite")
+    return PoliticaPareja(mazo, reloj=reloj, con={0: "cryptonite", 9: "trio"}.get(int(v), f"golem{int(v)}"), **_numeros(ajustes))
 
 
 class _Azar:

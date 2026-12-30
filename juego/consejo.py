@@ -4,6 +4,7 @@ Cada uno opina con sus probabilidades y se promedian. Así no hay que elegir cer
 """
 from __future__ import annotations
 
+import dataclasses
 import random
 
 import numpy as np
@@ -46,14 +47,18 @@ def al_nivel_de_babaaini(o):
 
 class PoliticaConsejo(PoliticaMastermind):
     paciente, ver, atascado = False, None, False           # ``paciente``: aguantar la carta elegida, en toda partida
+    mas = ()                                               # más redes que opinan junto a ``otra``
     lleno = None                                           # desde qué tick tiene el elixir lleno
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
-    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, **ajustes):
+    def __init__(self, *args, peso: float = 0.5, pulso: float = 1.0, prisa: float = 0.0, humano: float = 0.0, fe: float = 1.0, **ajustes):
         """``peso``: cuánto cuenta Mastermind; el resto es de Ss-babaaini. ``pulso``: menos de 1 = apuntar los hechizos a lo más
         claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
-        ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada."""
+        ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada.
+        ``fe``: al pensar por adelantado (``piensa``), cuánto pesa lo que les gusta a los cerebros frente a cómo queda la partida."""
         super().__init__(*args, **ajustes)
+        if self.piensa:
+            self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
         self.humano, self.tercero = humano, None
         if humano:
@@ -65,6 +70,18 @@ class PoliticaConsejo(PoliticaMastermind):
     def _segundo(self):
         """El otro voto del consejo: Ss-babaaini. Para comparar otros, ``juego/onnxred.py``."""
         return red()
+
+    @staticmethod
+    def _media(voces):
+        """Varias redes como si fueran una: la media de sus gustos, puestos antes en la misma escala."""
+        primeros, casillas = [], []
+        for p, c in voces:
+            p, c = np.maximum(np.asarray(p, np.float64), -60), np.maximum(np.asarray(c, np.float64), -60)
+            tira = np.clip(1 - np.exp(min(0.0, p[0])), 1e-4, 1 - 1e-4)
+            primeros.append([np.log(tira / (1 - tira)), *(p[1:5] - p[1:5].max())])
+            casillas.append(c[:4] - c[:4].max(1, keepdims=True))
+        m = np.mean(primeros, 0)
+        return np.array([-np.logaddexp(0, m[0]), *m[1:]]), np.mean(casillas, 0)
 
     def _mirar_otro(self):
         yo = self.nivel, self.escala
@@ -175,9 +192,11 @@ class PoliticaConsejo(PoliticaMastermind):
         if not m[1:2305].any():
             return super()._accion(o, m)
         otro, _ = self._mirar_otro()
-        primero, casillas = self.otra(otro, m)
+        voces = [self.otra(otro, m), *(v(otro, m) for v in self.mas)]
+        primero, casillas = voces[0] if len(voces) == 1 else self._media(voces)
         espera = float(np.clip(np.exp(min(0.0, float(primero[0]))), 1e-4, 1 - 1e-4))
         suyo, sortea, paso, elegida = codigo(), codigo()._draw_masked, 0, None
+        gustos = np.full(4, -60.0), np.array(casillas[:4], np.float64)      # cartas y casillas, para pensar por adelantado
 
         def juntos(logits, legal, temp, top_p, rng):
             """El código de Mastermind sortea tres veces por decisión: esperar o tirar, la carta y la casilla."""
@@ -207,9 +226,32 @@ class PoliticaConsejo(PoliticaMastermind):
             r = sortea(mezcla, legal, self.pulso if apunta else 1.0, top_p, rng)
             if paso == 2:
                 elegida = r
+                gustos[0][:] = mezcla[:4] * self.calma
+            elif paso == 3 and elegida < 4:
+                gustos[1][elegida] = mezcla * self.calma
             return r
         suyo._draw_masked = juntos
         try:
-            return super()._accion(o, m)
+            accion = super()._accion(o, m)
         finally:
             suyo._draw_masked = sortea
+        return self._mejor(accion, m, *gustos) if accion and self.piensa else accion
+
+    def _mejor(self, accion, m, cartas, casillas):
+        """Antes de soltar la carta, prueba esa jugada y otras parecidas en copias del espejo; decide la red de CR-Kata que valora partidas."""
+        try:
+            e, celdas = self.espejo, m[1:2305].reshape(4, 576) > 0
+            futuro = self.adelanto if self.futuro < 0 else self.futuro
+            visto = e.dentro_de(futuro) if futuro else e.ver()
+            if visto is None:
+                return accion
+            legal, z = np.zeros(6, bool), np.full(7, -60.0, np.float32)
+            legal[:4] = celdas.any(1)
+            z[1:5] = np.maximum(cartas, -60)
+            h, casilla = divmod(accion - 1, 576)
+            hueco, casilla = self._pensar(*visto, z, np.maximum(casillas, -60).astype(np.float32), legal, celdas, (h + 1, casilla))
+            return 1 + (hueco - 1) * 576 + casilla
+        except Exception as error:                         # tira la primera idea antes que quedarse sin jugar
+            self.fallos["pensar"] = self.fallos.get("pensar", 0) + 1
+            self.ultimo_error = f"{type(error).__name__}: {error}"
+            return accion

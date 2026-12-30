@@ -20,7 +20,7 @@ from simulador.nombres import separa  # noqa: E402
 
 @pytest.mark.parametrize("cerebro", ["kata", "babaaini"])
 def test_lo_grabado_se_repite_igual(cerebro, tmp_path):
-    if cerebro == "babaaini" and not (babaaini.CARPETA / "Ss-babaaini.onnx").exists():
+    if cerebro == "babaaini" and not babaaini.archivo().exists():
         pytest.skip("falta Ss-babaaini")
     from simulador.partida import Motor
     motor, mazo = Motor(), con_formas("hog_26")

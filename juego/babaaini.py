@@ -38,10 +38,16 @@ class Idioma:
         self.punteros = (_PI * 6)(*[_p(v, _PI) for v in self.voc])
 
 
+def archivo() -> Path:
+    """Ss-babaaini, o GolemSmash v2 (willyy5/GolemSmash, MIT), la red de la que salió: su autor retiró la suya el 30-12-2026 y ya no se puede bajar."""
+    suya = CARPETA / "Ss-babaaini.onnx"
+    return suya if suya.exists() else CARPETA / "golemsmash_v2.onnx"
+
+
 class Red:
     def __init__(self):
         import openvino as ov
-        self.modelo = ov.Core().compile_model(str(CARPETA / "Ss-babaaini.onnx"), "CPU", {"INFERENCE_NUM_THREADS": 1})
+        self.modelo = ov.Core().compile_model(str(archivo()), "CPU", {"INFERENCE_NUM_THREADS": 1})
 
     def __call__(self, o, m):
         s = self.modelo({"observations": o[None], "masks": m[None].astype(np.int8)})

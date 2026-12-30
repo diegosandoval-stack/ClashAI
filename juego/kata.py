@@ -284,7 +284,7 @@ def abrir(cerebro, mazo, piensa=0, **ajustes):
     if cerebro in ("consejo", "mastermind", "babaaini"):
         try:
             modulo = importlib.import_module(f"juego.{cerebro}")
-            return getattr(modulo, f"Politica{cerebro.capitalize()}")(mazo, **ajustes)
+            return getattr(modulo, f"Politica{cerebro.capitalize()}")(mazo, **({"piensa": piensa} if cerebro == "consejo" else {}), **ajustes)
         except Exception:
             logger.exception(f"No se pudo abrir {cerebro}: juega CR-Kata")
     return PoliticaKata(mazo, piensa=piensa, **ajustes)

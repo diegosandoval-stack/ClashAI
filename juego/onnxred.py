@@ -12,7 +12,8 @@ import numpy as np
 
 from .babaaini import PoliticaBabaaini
 from .consejo import PoliticaConsejo
-from .cryptonite import MEMORIA, red as cryptonite
+from .cryptonite import MEMORIA, PRECISION, Sesion
+from .cryptonite import red as cryptonite
 
 CARPETA = Path(os.environ.get("REDES", Path(__file__).parents[1] / "redes"))
 GOLEM = {3: "golemsmash_s90.onnx", 2: "golemsmash_v2.onnx"}
@@ -20,10 +21,7 @@ GOLEM = {3: "golemsmash_s90.onnx", 2: "golemsmash_v2.onnx"}
 
 @functools.cache
 def golem(version: int):
-    import onnxruntime as ort
-    opciones = ort.SessionOptions()
-    opciones.intra_op_num_threads = opciones.inter_op_num_threads = 1
-    sesion = ort.InferenceSession(str(CARPETA / GOLEM[version]), opciones, providers=["CPUExecutionProvider"])
+    sesion = Sesion(CARPETA / GOLEM[version], PRECISION)
 
     def mirar(o, m):
         primero, casillas = sesion.run(["first_logp", "tile_logp"], {"observations": o[None], "masks": m[None].astype(bool)})
@@ -43,7 +41,7 @@ class PoliticaGolem(PoliticaBabaaini):
 
 
 class PoliticaPareja(PoliticaConsejo):
-    """El ``consejo`` de siempre con otro segundo voto: ``con`` es ``cryptonite`` o ``golem2`` / ``golem3``."""
+    """El ``consejo`` de siempre con otro segundo voto: ``con`` es ``cryptonite`` o ``golem2`` / ``golem3``; ``trio``, los dos primeros a la vez."""
 
     def __init__(self, *args, con: str = "cryptonite", **ajustes):
         self.con = con
@@ -51,8 +49,14 @@ class PoliticaPareja(PoliticaConsejo):
         super().__init__(*args, **ajustes)
 
     def _segundo(self):
+        if self.con == "trio":
+            self.mas = (self._cryptonite(),)
+            return golem(2)
         if self.con.startswith("golem"):
             return golem(int(self.con[-1]))
+        return self._cryptonite()
+
+    def _cryptonite(self):
         sesion = cryptonite("0.6")
 
         def mirar(o, m):

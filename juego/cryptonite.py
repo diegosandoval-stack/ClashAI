@@ -6,7 +6,9 @@ que devolvérsela en cada mirada, y decirle qué jugada se hizo de verdad. La re
 from __future__ import annotations
 
 import functools
+import io
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -15,14 +17,41 @@ from .babaaini import PoliticaBabaaini
 
 CARPETA = Path(os.environ.get("CRYPTONITE", Path(__file__).parents[1] / "cryptonite"))
 MEMORIA = 2902
+PRECISION = "f32"
+
+
+def sin_entrenar(ruta) -> io.BytesIO:
+    """La red tal cual, pero con el modo de entrenar apagado en sus 26 ``Dropout`` (van a 0: no hacen nada). OpenVINO no la abre si no."""
+    datos, marca, desde, veces = bytearray(Path(ruta).read_bytes()), b"\x10\x09\x4a\x01\x01", 0, 0
+    while (i := datos.find(marca, desde)) >= 0:
+        desde = i + 1
+        nombres = re.findall(rb"/[\w./]*Constant_\d+_output_0", bytes(datos[max(0, i - 140):i]))
+        if nombres and not nombres[-1].startswith(b"/net/Constant_"):
+            datos[i + 4] = 0
+            veces += 1
+    if veces != 26:
+        raise RuntimeError(f"CRYPtonite no es la versión esperada: {veces} marcas")
+    return io.BytesIO(bytes(datos))
+
+
+class Sesion:
+    """Una red ONNX abierta con OpenVINO, que es lo que ya hay en el PC."""
+
+    def __init__(self, ruta, precision: str = "f32"):
+        import openvino as ov
+        nucleo = ov.Core()
+        self.modelo = nucleo.compile_model(nucleo.read_model(sin_entrenar(ruta) if "CRYPtonite" in str(ruta) else str(ruta)), "CPU",
+                                           {"INFERENCE_NUM_THREADS": 1, "INFERENCE_PRECISION_HINT": precision})
+        self.nombres = [s.any_name for s in self.modelo.outputs]
+
+    def run(self, nombres, entradas):
+        salida = self.modelo(entradas)
+        return [np.array(salida[n]) for n in nombres or self.nombres]
 
 
 @functools.cache
 def red(version: str):
-    import onnxruntime as ort
-    opciones = ort.SessionOptions()
-    opciones.intra_op_num_threads = opciones.inter_op_num_threads = 1
-    return ort.InferenceSession(str(CARPETA / f"CRYPtonite-v{version}.onnx"), opciones, providers=["CPUExecutionProvider"])
+    return Sesion(CARPETA / f"CRYPtonite-v{version}.onnx", PRECISION)
 
 
 class PoliticaCryptonite(PoliticaBabaaini):

@@ -12,9 +12,9 @@ from juego import babaaini, mastermind  # noqa: E402
 from simulador.partida import Motor, jugar  # noqa: E402
 
 hay_mastermind = pytest.mark.skipif(not (mastermind.CARPETA / "bot.py").exists(), reason="falta Mastermind")
-hay_los_dos = pytest.mark.skipif(not ((mastermind.CARPETA / "bot.py").exists() and (babaaini.CARPETA / "Ss-babaaini.onnx").exists()),
+hay_los_dos = pytest.mark.skipif(not ((mastermind.CARPETA / "bot.py").exists() and babaaini.archivo().exists()),
                                  reason="falta Mastermind o Ss-babaaini")
-hay_babaaini = pytest.mark.skipif(not (babaaini.CARPETA / "Ss-babaaini.onnx").exists(), reason="falta Ss-babaaini")
+hay_babaaini = pytest.mark.skipif(not babaaini.archivo().exists(), reason="falta Ss-babaaini")
 
 
 @pytest.mark.parametrize("cual", [pytest.param("mastermind", marks=hay_mastermind), pytest.param("babaaini", marks=hay_babaaini),
@@ -254,3 +254,27 @@ def test_con_el_elixir_lleno_no_se_queda_mirando(monkeypatch):
     assert not quiere(100, 10) and not quiere(100 + T - 5, 10) and quiere(100 + T, 10)
     assert not quiere(110 + T, 9) and not quiere(120 + T, 10)      # tiró algo: vuelve a contar
     assert not quiere(5, 10)                               # otra partida
+
+
+@hay_los_dos
+def test_el_consejo_prueba_las_jugadas_antes_de_tirar():
+    """``piensa`` de ``ajustes.yaml`` valía solo para CR-Kata hasta el 30-12-2026."""
+    if not K.VALORADOR.exists():
+        pytest.skip("falta la red que valora la partida")
+    ellos = []
+
+    def nuevo(mazo, reloj):
+        ellos.append(K.abrir("consejo", mazo, piensa=4, reloj=reloj, futuro=-1))
+        return ellos[0]
+    r = jugar(Motor(), [nuevo, crear("azar")], [MAZOS["hog_26"]] * 2, 5)
+    p = ellos[0]
+    assert type(p).__name__ == "PoliticaConsejo" and p.pensadas > 5 and p.cambiadas and not p.fallos.get("pensar")
+    assert r.ganador == 0
+
+
+def test_la_media_de_dos_redes_iguales_es_la_misma():
+    from juego.consejo import PoliticaConsejo
+    p, c = np.log([0.3, 0.4, 0.2, 0.05, 0.05]), np.log(np.random.default_rng(1).dirichlet(np.ones(576), 4))
+    primero, casillas = PoliticaConsejo._media([(p, c), (p, c)])
+    assert np.isclose(primero[0], p[0]) and np.allclose(np.diff(primero[1:]), np.diff(p[1:]))
+    assert np.allclose(casillas, c - c.max(1, keepdims=True))
