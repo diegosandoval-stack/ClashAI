@@ -384,6 +384,9 @@ def test_si_el_tercero_falla_o_va_lento_siguen_los_otros(monkeypatch):
     assert [len(p._voces(0, 0)) for _ in range(14)] == [2] * 12 + [1] * 2
     p.mas = (lambda o, m: 1 / 0,)
     assert p._voces(0, 0) == ["dos"] and not p.mas
+    monkeypatch.setattr(consejo, "ATASCADA", 0.01)
+    p.mas = (lambda o, m: time.sleep(0.2),)
+    assert p._voces(0, 0) == ["dos"] and not p.mas
 
 
 def test_bajar_el_tercero_no_para_al_bot(monkeypatch, tmp_path):

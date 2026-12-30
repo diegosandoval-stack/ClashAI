@@ -41,6 +41,7 @@ DUDOSA, TERCA = 0.5, 0.2      # con calma elige aunque no esté tan seguro, y no
 SERIO, LEJOS, ADELANTADA = 300, 7, 11      # vida (de nivel 1) de lo que me entra para que cuente; casillas hacia un lado; y desde qué fila es atacar
 
 
+ATASCADA = 3.0                             # segundos: si no contesta, siguen los otros dos
 LENTO, LENTAS = 0.3, 12                    # segundos que no debería pasar el tercer cerebro, y cuántas veces de más hasta seguir sin él
 
 
@@ -112,7 +113,7 @@ class PoliticaConsejo(PoliticaMastermind):
         pedidas = [self.hilo.submit(v, o, m) for v in self.mas]
         voces = [self.otra(o, m)]
         try:
-            voces += [p.result() for p in pedidas]
+            voces += [p.result(timeout=ATASCADA) for p in pedidas]
             self.lentas = self.lentas + 1 if time.perf_counter() - t0 > LENTO else max(0, self.lentas - 1)
             if self.vigila and self.lentas >= LENTAS:
                 logger.warning("CRYPtonite va lento en este PC: siguen los otros dos")
