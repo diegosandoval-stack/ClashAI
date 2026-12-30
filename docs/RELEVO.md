@@ -42,6 +42,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 - **Colecciones de partidas (30-12-2026, buscadas en la web, sin bajar):** primero `crip-torium/cryp_replays_v17` (99.928, parche 17.456, 287 MB), luego `A1A2CV3/IL_Replay_1115` (156.160, 563 MB); suman 256.088 y con eso basta. Las dos dicen Apache 2.0 solo por la recopilación: no resubir partidas. `VanguardX101/IL_Replay` (252.238) sin licencia, de reserva. Las demás son copias, vídeos o solo resultados. Antes de imitar, comprobar 200 de cada una en RoyaleSim.
 
+- **Provisional (30-12-2026):** una foto por segundo (`CADA_FOTO` y `ENTRE_FOTOS` en `juego/grabar.py`; antes 10 y 2) para revisar jugadas raras. Volver a 10 y 2 cuando el dueño ya no lo quiera, y vigilar que las miradas por segundo no bajen de unas 8.
+
 ## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
