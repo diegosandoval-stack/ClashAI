@@ -54,13 +54,17 @@ class PoliticaConsejo(PoliticaMastermind):
         claro en vez de sortear entre las casillas buenas. ``prisa``: cuánto se le anima a tirar ya con tropas del rival en mi lado.
         ``humano``: cuánto cuentan los buenos jugadores al elegir carta y casilla (``juego/humano.py``); 0, nada."""
         super().__init__(*args, **ajustes)
-        self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, red()
+        self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
         self.humano, self.tercero = humano, None
         if humano:
             from .humano import Humano
             self.tercero = Humano()
         self.ultima = None                                 # la última mirada y mis cuatro cartas, para ``proxima``
         self.idea = None                                   # para la vista: ganas de tirar (0 a 1) y cuánto le gusta cada carta
+
+    def _segundo(self):
+        """El otro voto del consejo: Ss-babaaini. Para comparar otros, ``juego/onnxred.py``."""
+        return red()
 
     def _mirar_otro(self):
         yo = self.nivel, self.escala

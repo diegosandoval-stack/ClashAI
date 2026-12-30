@@ -57,6 +57,17 @@ def cryptonite(mazo, reloj, v=6, **ajustes):
     return PoliticaCryptonite(mazo, reloj=reloj, version=f"0.{int(v)}", **{k: x if k == "calma" else int(x) for k, x in ajustes.items()})
 
 
+def golem(mazo, reloj, v=3):
+    from juego.onnxred import PoliticaGolem
+    return PoliticaGolem(mazo, reloj=reloj, version=int(v))
+
+
+def pareja(mazo, reloj, v=0):
+    """Mastermind con CRYPtonite (``v=0``) o con GolemSmash (``v=2`` o ``v=3``)."""
+    from juego.onnxred import PoliticaPareja
+    return PoliticaPareja(mazo, reloj=reloj, con=f"golem{int(v)}" if v else "cryptonite")
+
+
 class _Azar:
     """Cartas al azar en sitios al azar. Cualquier bot decente tiene que ganarle casi siempre."""
 
@@ -117,4 +128,4 @@ def crear(nombre: str):
     return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "azar": azar}
