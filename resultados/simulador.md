@@ -284,7 +284,7 @@ tardan en leerse, como en las partidas grabadas del celular. En la nube, GolemSm
 | Mazos | Gana | Pierde | |
 | --- | --- | --- | --- |
 | El del dueño en los dos lados (semilla 962000) | 106 | 14 | 88 % [81-93] |
-| De liga alta, distintos en cada pareja (semilla 961000) | 43 | 12 | 78 % [66-87] |
+| De liga alta, distintos en cada pareja (semilla 961000) | 45 | 13 | 78 % [65-86] |
 
 Tiran las mismas cartas por minuto (7,1 los dos): no gana por jugar más, sino por ver bien la partida.
 
@@ -294,7 +294,7 @@ Tiran las mismas cartas por minuto (7,1 los dos): no gana por jugar más, sino p
 | --- | --- | --- | --- | --- |
 | Arreglos de la copia y rastro, sin el tercer cerebro | el bot de ayer | 46 | 15 | 75 % [63-84] |
 | Rastro (`rastrea=2,firme=1`), viendo mal | sin rastro | 108 | 73 | 60 % [52-67] |
-| Rastro, viendo perfecto | sin rastro | 20 | 21 | 49 % [34-64] |
+| Rastro, viendo perfecto | sin rastro | 47 | 53 | 47 % [37-57] |
 | Solo el arreglo de la mano | sin él | 32 | 17 | 65 % [51-77] |
 | Tercer cerebro (CRYPtonite) | los dos de siempre | 178 | 112 | 61 % [56-67] |
 | Pensar 8 jugadas antes de tirar (`piensa=8`) | sin pensar | 114 | 101 | 53 % [46-60] |
