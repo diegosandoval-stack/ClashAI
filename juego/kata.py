@@ -327,7 +327,7 @@ kata = functools.cache(Kata)
 
 # Lo que cambia entre el PC y el simulador. ``paciencia`` va en miradas: 7 en el PC (9 por segundo) son las 4 del simulador (5 por segundo),
 # con las que se ha medido todo. ``rastrea``: ``juego/rastro.py``.
-EN_EL_PC = {"rastrea": 0, "paciencia": 7}
+EN_EL_PC = {"rastrea": 2, "firme": 1, "paciencia": 7}
 PIENSA_CONSEJO = False                                     # probar jugadas en el espejo antes de tirar: al consejo no le ha hecho ganar más
 
 
@@ -337,7 +337,9 @@ def abrir(cerebro, mazo, piensa=0, **ajustes):
     for c in {"consejo": ("consejo", "mastermind"), "mastermind": ("mastermind",), "babaaini": ("babaaini",)}.get(cerebro, ()):
         try:
             clase = getattr(importlib.import_module(f"juego.{c}"), f"Politica{c.capitalize()}")
-            return clase(mazo, **({"piensa": piensa} if c == "consejo" and PIENSA_CONSEJO else {}), **ajustes)
+            p = clase(mazo, **({"piensa": piensa} if c == "consejo" and PIENSA_CONSEJO else {}), **ajustes)
+            p.vigila = True
+            return p
         except Exception:
             logger.exception(f"No se pudo abrir {c}: se prueba con el siguiente")
     return PoliticaKata(mazo, piensa=piensa, **ajustes)

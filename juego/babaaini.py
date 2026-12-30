@@ -19,6 +19,10 @@ ESQUEMA = Path(__file__).with_name("esquema_v4.json")
 CARPETA = Path(os.environ.get("BABAAINI", Path(__file__).parents[1] / "babaaini"))
 
 
+# Un hilo por red, y suelto: si no, OpenVINO deja al bot entero clavado en el primer núcleo del procesador (30-12-2026).
+UN_HILO = {"INFERENCE_NUM_THREADS": 1, "ENABLE_CPU_PINNING": False}
+
+
 class Idioma:
     """Los números con los que estas redes llaman a cada carta, tropa, proyectil, área y efecto."""
 
@@ -47,7 +51,7 @@ def archivo() -> Path:
 class Red:
     def __init__(self):
         import openvino as ov
-        self.modelo = ov.Core().compile_model(str(archivo()), "CPU", {"INFERENCE_NUM_THREADS": 1})
+        self.modelo = ov.Core().compile_model(str(archivo()), "CPU", UN_HILO)
 
     def __call__(self, o, m):
         s = self.modelo({"observations": o[None], "masks": m[None].astype(np.int8)})

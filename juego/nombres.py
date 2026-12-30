@@ -49,7 +49,7 @@ class Nombres:
         x = op.parameter([-1, w1.shape[1]], np.float32)
         h = op.gelu(op.add(op.matmul(x, op.constant(w1), False, True), op.constant(b1)), "tanh")
         capa_nueva = ov.Model([op.add(op.matmul(h, op.constant(w2), False, True), op.constant(b2))], [x])
-        self.cabeza = ov.Core().compile_model(capa_nueva, "CPU", {"INFERENCE_NUM_THREADS": 1}).create_infer_request()
+        self.cabeza = ov.Core().compile_model(capa_nueva, "CPU", {"INFERENCE_NUM_THREADS": 1, "ENABLE_CPU_PINNING": False}).create_infer_request()
         m = ov.Core().read_model(red.path)
         capa = next(o for o in m.get_ordered_ops() if o.get_friendly_name() == CAPA)
         m.add_outputs([capa.output(0)])

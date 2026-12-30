@@ -8,12 +8,9 @@ import functools
 import os
 from pathlib import Path
 
-import numpy as np
-
 from .babaaini import PoliticaBabaaini
 from .consejo import PoliticaConsejo
-from .cryptonite import MEMORIA, PRECISION, Sesion
-from .cryptonite import red as cryptonite
+from .cryptonite import PRECISION, Sesion, Voz
 
 CARPETA = Path(os.environ.get("REDES", Path(__file__).parents[1] / "redes"))
 GOLEM = {3: "golemsmash_s90.onnx", 2: "golemsmash_v2.onnx"}
@@ -52,34 +49,12 @@ class PoliticaPareja(PoliticaConsejo):
 
     def __init__(self, *args, con: str = "cryptonite", **ajustes):
         self.con = con
-        self.memoria, self.anterior = np.zeros((1, MEMORIA), np.int32), 0
         super().__init__(*args, **ajustes)
 
     def _segundo(self):
         if self.con == "trio":
-            self.mas = (self._cryptonite(),)
             return golem(2)
-        if self.con.startswith("golem"):
-            return golem(int(self.con[-1]))
-        return self._cryptonite()
+        return golem(int(self.con[-1])) if self.con.startswith("golem") else Voz()
 
-    def _cryptonite(self):
-        sesion = cryptonite("0.6")
-
-        def mirar(o, m):
-            primero, casillas, self.memoria = sesion.run(None, {
-                "observations": o[None], "masks": m[None].astype(bool),
-                "memory": self.memoria, "last_action": np.array([self.anterior], np.int64)})
-            self.anterior = 0
-            return np.maximum(primero[0], -60.0), casillas[0]      # segura de esperar, puntúa las cartas con -inf
-        return mirar
-
-    def _nueva_partida(self):
-        super()._nueva_partida()
-        self.memoria, self.anterior = np.zeros((1, MEMORIA), np.int32), 0
-
-    def _tirar(self, carta, hueco, casilla, *resto):
-        jugada = super()._tirar(carta, hueco, casilla, *resto)
-        if jugada is not None:
-            self.anterior = 1 + hueco * 576 + int(casilla)
-        return jugada
+    def _otras(self):
+        return (Voz(),) if self.con == "trio" else ()

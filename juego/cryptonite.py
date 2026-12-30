@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .babaaini import PoliticaBabaaini
+from .babaaini import UN_HILO, PoliticaBabaaini
 
 CARPETA = Path(os.environ.get("CRYPTONITE", Path(__file__).parents[1] / "cryptonite"))
 MEMORIA = 2902
@@ -41,7 +41,7 @@ class Sesion:
         import openvino as ov
         nucleo = ov.Core()
         self.modelo = nucleo.compile_model(nucleo.read_model(sin_entrenar(ruta) if "CRYPtonite" in str(ruta) else str(ruta)), "CPU",
-                                           {"INFERENCE_NUM_THREADS": 1, "INFERENCE_PRECISION_HINT": precision})
+                                           {**UN_HILO, "INFERENCE_PRECISION_HINT": precision})
         self.nombres = [s.any_name for s in self.modelo.outputs]
 
     def run(self, nombres, entradas):
@@ -51,7 +51,32 @@ class Sesion:
 
 @functools.cache
 def red(version: str):
-    return Sesion(CARPETA / f"CRYPtonite-v{version}.onnx", PRECISION)
+    return Sesion(archivo(version), PRECISION)
+
+
+def archivo(version: str = "0.6") -> Path:
+    return CARPETA / f"CRYPtonite-v{version}.onnx"
+
+
+class Voz:
+    """CRYPtonite opinando junto a otros (``mas`` en ``juego/consejo.py``): lleva su memoria de la partida y lo último que se tiró de verdad."""
+
+    def __init__(self, version: str = "0.6"):
+        self.sesion = red(version)
+        self.nueva()
+
+    def nueva(self):
+        self.memoria, self.anterior = np.zeros((1, MEMORIA), np.int32), 0
+
+    def tirada(self, accion: int):
+        self.anterior = accion
+
+    def __call__(self, o, m):
+        primero, casillas, self.memoria = self.sesion.run(None, {
+            "observations": o[None], "masks": m[None].astype(bool),
+            "memory": self.memoria, "last_action": np.array([self.anterior], np.int64)})
+        self.anterior = 0
+        return np.maximum(primero[0], -60.0), casillas[0]          # segura de esperar, puntúa las cartas con -inf
 
 
 class PoliticaCryptonite(PoliticaBabaaini):

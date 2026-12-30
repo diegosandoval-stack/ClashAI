@@ -359,3 +359,36 @@ def test_adelantar_el_espejo_para_pensar_no_deja_huella():
         with b.dentro(6):
             assert b.tick == antes + 6 and (b.expand(jugada)[1] == 0).all()
         assert b.tick == antes and mirada(a) == mirada(b)
+
+
+def test_el_tercer_cerebro_es_opcional(monkeypatch, tmp_path):
+    from juego import consejo, cryptonite
+    monkeypatch.setattr(cryptonite, "CARPETA", tmp_path)
+    assert consejo.PoliticaConsejo._otras(None) == ()
+    (tmp_path / "CRYPtonite-v0.6.onnx").write_bytes(b"roto")
+    assert consejo.PoliticaConsejo._otras(None) == ()
+
+
+def test_si_el_tercero_falla_o_va_lento_siguen_los_otros(monkeypatch):
+    import concurrent.futures
+    import time
+
+    from juego import consejo
+    p = consejo.PoliticaConsejo.__new__(consejo.PoliticaConsejo)
+    p.otra, p.hilo, p.vigila = (lambda o, m: "dos"), concurrent.futures.ThreadPoolExecutor(1), True
+    p.mas = (lambda o, m: "tres",)
+    assert p._voces(0, 0) == ["dos", "tres"] and p.mas
+    monkeypatch.setattr(consejo, "LENTO", 0.001)
+    p.mas = (lambda o, m: time.sleep(0.003) or "tres",)
+    assert [len(p._voces(0, 0)) for _ in range(14)] == [2] * 12 + [1] * 2
+    p.mas = (lambda o, m: 1 / 0,)
+    assert p._voces(0, 0) == ["dos"] and not p.mas
+
+
+def test_bajar_el_tercero_no_para_al_bot(monkeypatch, tmp_path):
+    from juego import comprobar, cryptonite
+    monkeypatch.setattr(cryptonite, "CARPETA", tmp_path / "cryptonite")
+    assert not comprobar.baja_tercero("file:///no/existe", "0", 0.1)
+    buena = tmp_path / "red"
+    buena.write_bytes(b"una red")
+    assert comprobar.baja_tercero(buena.as_uri(), comprobar.huella(buena), 0.1) and cryptonite.archivo().read_bytes() == b"una red"

@@ -1,9 +1,11 @@
-"""Un solo bot con dos cerebros: Mastermind y Ss-babaaini deciden juntos cada jugada (tirar o esperar, qué carta y dónde).
+"""Un solo bot con dos o tres cerebros: Mastermind, Ss-babaaini y, si está bajado, CRYPtonite deciden juntos cada jugada (tirar o esperar, qué
+carta y dónde).
 
 Cada uno opina con sus probabilidades y se promedian. Así no hay que elegir cerebro según el mazo.
 """
 from __future__ import annotations
 
+import concurrent.futures
 import contextlib
 import dataclasses
 import random
@@ -16,6 +18,7 @@ from loguru import logger
 from cerebro import features as F
 from cerebro import tablero as T
 
+from . import cryptonite
 from .babaaini import PoliticaBabaaini, red
 from .mastermind import PoliticaMastermind, codigo
 
@@ -38,6 +41,9 @@ DUDOSA, TERCA = 0.5, 0.2      # con calma elige aunque no esté tan seguro, y no
 SERIO, LEJOS, ADELANTADA = 300, 7, 11      # vida (de nivel 1) de lo que me entra para que cuente; casillas hacia un lado; y desde qué fila es atacar
 
 
+LENTO, LENTAS = 0.3, 12                    # segundos que no debería pasar el tercer cerebro, y cuántas veces de más hasta seguir sin él
+
+
 def es_hechizo(carta: int) -> bool:
     return carta > 0 and DATOS[F.NOMBRES[carta - 1]]["type"] == "spell"
 
@@ -56,6 +62,7 @@ def al_nivel_de_babaaini(o):
 class PoliticaConsejo(PoliticaMastermind):
     paciente, ver, atascado = False, None, False           # ``paciente``: aguantar la carta elegida, en toda partida
     mas = ()                                               # más redes que opinan junto a ``otra``
+    vigila, lentas = False, 0                              # en el PC: suelta a las de ``mas`` si tardan demasiado
     lleno = None                                           # desde qué tick tiene el elixir lleno
     suerte = random.Random()                               # aparte: con ``dado`` cambiarían las jugadas
 
@@ -74,6 +81,8 @@ class PoliticaConsejo(PoliticaMastermind):
         if self.piensa:
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
+        self.mas = self._otras()
+        self.hilo = concurrent.futures.ThreadPoolExecutor(1) if self.mas else None      # a la vez que ``otra``: así casi no tarda más
         self.humano, self.tercero = humano, None
         if humano:
             from .humano import Humano
@@ -84,6 +93,35 @@ class PoliticaConsejo(PoliticaMastermind):
     def _segundo(self):
         """El otro voto del consejo: Ss-babaaini. Para comparar otros, ``juego/onnxred.py``."""
         return red()
+
+    def _otras(self):
+        """El tercer voto, CRYPtonite. Es opcional: sin su archivo, o si no abre, deciden los otros dos."""
+        if not cryptonite.archivo().exists():
+            return ()
+        try:
+            return (cryptonite.Voz(),)
+        except Exception:
+            logger.exception("CRYPtonite no abre: deciden los otros dos")
+            return ()
+
+    def _voces(self, o, m):
+        """Lo que opina cada red, salvo Mastermind."""
+        if not self.mas:
+            return [self.otra(o, m)]
+        t0 = time.perf_counter()
+        pedidas = [self.hilo.submit(v, o, m) for v in self.mas]
+        voces = [self.otra(o, m)]
+        try:
+            voces += [p.result() for p in pedidas]
+            self.lentas = self.lentas + 1 if time.perf_counter() - t0 > LENTO else max(0, self.lentas - 1)
+            if self.vigila and self.lentas >= LENTAS:
+                logger.warning("CRYPtonite va lento en este PC: siguen los otros dos")
+                self.mas = ()
+            return voces
+        except Exception as error:
+            logger.exception("CRYPtonite falló: siguen los otros dos")
+            self.mas, self.ultimo_error = (), f"{type(error).__name__}: {error}"
+            return voces[:1]
 
     @staticmethod
     def _media(voces):
@@ -168,9 +206,13 @@ class PoliticaConsejo(PoliticaMastermind):
         self.atascado = self.lleno is not None and tick - self.lleno >= ATASCO
         return super()._elegir(state, cartas, tick)
 
-    def _tirar(self, *a, **k):
+    def _tirar(self, carta, hueco, casilla, *resto):
         self._suelta()
-        return super()._tirar(*a, **k)
+        jugada = super()._tirar(carta, hueco, casilla, *resto)
+        for v in (self.otra, *self.mas):
+            if jugada is not None and hasattr(v, "tirada"):
+                v.tirada(1 + hueco * 576 + int(casilla))
+        return jugada
 
     def _gustos(self, ticks):
         """Cuánto le gusta cada carta de la mano con el elixir que habrá entonces. Usa la última mirada, sin pedir otra: el espejo recuerda dónde
@@ -211,6 +253,9 @@ class PoliticaConsejo(PoliticaMastermind):
     def _nueva_partida(self):
         super()._nueva_partida()
         self.ultima = None
+        for v in (getattr(self, "otra", None), *self.mas):
+            if hasattr(v, "nueva"):
+                v.nueva()
         if getattr(self, "tercero", None):
             self.tercero.torres = T.Torres()
         self._suelta()
@@ -220,7 +265,7 @@ class PoliticaConsejo(PoliticaMastermind):
         if not m[1:2305].any():
             return super()._accion(o, m)
         otro, _ = self._mirar_otro()
-        voces = [self.otra(otro, m), *(v(otro, m) for v in self.mas)]
+        voces = self._voces(otro, m)
         primero, casillas = voces[0] if len(voces) == 1 else self._media(voces)
         espera = float(np.clip(np.exp(min(0.0, float(primero[0]))), 1e-4, 1 - 1e-4))
         suyo, sortea, paso, elegida = codigo(), codigo()._draw_masked, 0, None
