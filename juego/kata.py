@@ -325,7 +325,9 @@ class Kata:
 kata = functools.cache(Kata)
 
 
-EN_EL_PC = {"rastrea": 0}                                  # lo que en el simulador solo se enciende para medir (``juego/rastro.py``)
+# Lo que cambia entre el PC y el simulador. ``paciencia`` va en miradas: 7 en el PC (9 por segundo) son las 4 del simulador (5 por segundo),
+# con las que se ha medido todo. ``rastrea``: ``juego/rastro.py``.
+EN_EL_PC = {"rastrea": 0, "paciencia": 7}
 PIENSA_CONSEJO = False                                     # probar jugadas en el espejo antes de tirar: al consejo no le ha hecho ganar más
 
 
