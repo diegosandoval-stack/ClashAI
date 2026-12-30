@@ -42,7 +42,7 @@ BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "li
 VALORADOR = KATA / "weights" / "actor_u008100.npz"
 TICKS_S = 20
 HECHIZOS, TOPE = 0.0, 10.0   # elixir por segundo que el rival gasta en hechizos, que no se ven, y lo más que se le supone
-SEGURA = 8            # miradas con un nombre para no darlo ya por error: aquella murió y esta es otra que pasaba por allí
+SEGURA = 1.6          # segundos con un nombre para no darlo ya por error: aquella murió y esta es otra que pasaba por allí
 FIADO = 1.0           # elixir de más que se le consiente al rival: el reloj va por segundos
 PACIENCIA = 4         # miradas sin ver una tropa hasta borrarla del espejo: el detector pierde tropas a ratos
 _PI, _PU, _PF = C.POINTER(C.c_int), C.POINTER(C.c_uint32), C.POINTER(C.c_float)
@@ -616,11 +616,11 @@ class PoliticaKata(PoliticaCerebro):
     def _corrige(self, t):
         """Tropas del rival que resultan ser otra: se borra la carta que se le apuntó con el nombre malo."""
         siguen = {F.normal(v.dicho.name): v.nace for v in self.rastro.vivas[False] if v.dicho}
-        for vieja, nueva, x, y, nace, dichas in self.rastro.cambios:
+        for vieja, nueva, x, y, nace, dicha in self.rastro.cambios:
             nombre = F.normal(vieja.name)
             cid, otra = (TROPA_A_CARTA.get(F.normal(u.name), 0) if u else 0 for u in (vieja, nueva))
             familia = FAMILIA.get(cid, cid)
-            if not cid or familia == FAMILIA.get(otra, otra) or dichas > SEGURA:
+            if not cid or familia == FAMILIA.get(otra, otra) or dicha > SEGURA:
                 continue
             k = next((k for k in range(len(self.apuntadas) - 1, -1, -1) if FAMILIA.get(self.apuntadas[k][1], self.apuntadas[k][1]) == familia), None)
             if k is None or self.apuntadas[k][0] < nace - 0.5 or siguen.get(nombre, 1e9) <= self.apuntadas[k][0] + 0.5:
