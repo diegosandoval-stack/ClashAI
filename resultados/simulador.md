@@ -315,7 +315,7 @@ confianza que las de verdad: no se pueden filtrar así. Decirle a la red de nomb
 Una red de nombres más grande tampoco: la de ahora acierta 92,9 % en esos 10 vídeos; tres de 384, 91,0 %; tres de 1.024, 89,8 %; juntas con la de ahora, 92,5-92,6 %. Faltan fotos distintas, no red.
 Un cuarto cerebro (GolemSmash s90) no suma: 27-33.
 Tampoco suma repartir los votos por igual entre los tres (`peso` 0,34 en vez de 0,5): 48-49. Ni que CRYPtonite opine con la firmeza que recomienda su autor (`tono=2.5`): 56-68
-con mazos variados. Se quedan apagados.
+con mazos variados y 65-55 con el del dueño. Se quedan apagados.
 
 `piensa` y `foco` siguen apagados. CRYPtonite solo empata con Mastermind (101-99, y 60-60 con el mazo del dueño): suma como tercer voto, no de sustituto.
 
