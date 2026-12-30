@@ -327,6 +327,8 @@ con mazos variados y 65-55 con el del dueño. Se quedan apagados.
 | CRYPtonite v0.6 | 46 | 34 | 57 % [47-68] |
 | Mastermind v1 | 41 | 39 | 51 % [40-62] |
 
+Y contra Mastermind solo, los dos viendo como el celular y con el mismo seguimiento de tropas: 90-70 con mazos variados (56 % [49-64]) y 85-75 con el del dueño (53 % [45-61]).
+
 **En las 25 partidas reales grabadas** (repetidas con el bot de ahora; no dicen quién ganaría):
 
 | | Antes | Ahora |
