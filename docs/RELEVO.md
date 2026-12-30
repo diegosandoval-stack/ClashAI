@@ -33,6 +33,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 - **30-12-2026: el dueño ya quiere usar Kaggle** (antes dijo que no), lo más que se pueda; quiere que juegue muy bien con cualquier mazo. Falta que cree la cuenta y verifique el teléfono. Visto en la ayuda oficial: GPU P100 gratis, 30 h por semana (a veces más), sesiones de 12 h. Se le dijo que imitar partidas no lo hace invencible; primero, la vista.
 
+- **Tanda de 10 del 30-12-2026** (`resultados/grabadas`, 13:47 a 14:17; todas con tres cerebros y rastro): 3 ganadas, 3 perdidas, 4 sin saber. Se repite: gasta en cartas baratas y las caras se quedan en la mano (Bola de fuego 220 s en la última).
+
 ## Lo de antes (29-12-2026)
 
 - **Mantener la carta elegida ya no es solo de amistosas**: el dueño pidió que valga en toda partida (contra desconocidos también), porque
