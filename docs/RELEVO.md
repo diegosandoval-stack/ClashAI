@@ -23,6 +23,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 - **Lo que más cuesta ahora es ver mal** (30-12-2026): el mismo bot viendo perfecto le gana 16-3 al que ve como el celular. Acertar solo los nombres del rival, 36-24; solo mis tropas y
   sin tropas que no existen, 35-25. Ya probado y sin ganancia: red de nombres más grande, darle las cartas ya vistas del rival, cuarto cerebro, repartir los votos por igual, `tono`.
   **Siguiente encargo de la nube:** enseñar a `juego/nombres.py` con fotos del TCL. Hacen falta `/informe` de partidas reales con sus fotos (por el chat, no a git: sale el nombre del dueño).
+- **El consejo de tres empata con Mastermind solo** (306-282 viendo como el celular; 41-39 viendo bien). Le gana a GolemSmash s90 (59-21) y va por delante de CRYPtonite sin ser seguro (46-34).
+  Lo que hizo ganar tanto al bot de ayer fueron los arreglos de la copia de la partida, no juntar más cerebros. En la nube el segundo voto es un suplente: con el Ss-babaaini del PC puede cambiar.
 - **Las partidas de `/tanda`** llegan a `resultados/grabadas` sin fotos. Repasarlas con `python -m evaluacion.revisa`.
 - **`evaluacion/variado.py --parpadea 1`**: el simulador confunde los nombres como el celular, con lo medido en las partidas grabadas (`simulador/baile.json`, `entrenamiento/baile.py`).
   Medir así desde ahora: sin eso no se ven estos fallos.
