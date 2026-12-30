@@ -18,7 +18,7 @@ import torch
 import torch.nn.functional as F
 
 from entrenamiento import secuencia
-from entrenamiento.fabricar import APARTE
+from entrenamiento.secuencia import APARTE
 
 LARGO, NUEVO = 192, 128       # pasos de cada trozo, y cuántos del final cuentan (los de antes le dan memoria)
 T_CARTA = T_CASILLA = 0.5     # el bot juega con temperatura 0,25: así las diferencias pequeñas pesan
@@ -228,12 +228,14 @@ def main(argv=None):
     def orden(vuelta):                                    # el mismo en todas las GPU y al reanudar
         return np.random.default_rng(1000 + vuelta).permutation(len(lista))
 
+    inicio = paso                                          # ``paso`` avanza mientras se leen los datos: no sirve para numerarlos
+
     class Lotes(torch.utils.data.Dataset):
         def __len__(self):
-            return total - paso
+            return total - inicio
 
         def __getitem__(self, i):
-            vuelta, dentro = divmod(paso + i, por_vuelta)
+            vuelta, dentro = divmod(inicio + i, por_vuelta)
             elegidos = orden(vuelta)[dentro * por_paso + yo * o.lote:][:o.lote]
             if not len(elegidos):                          # menos trozos que un lote: se repiten
                 elegidos = orden(vuelta)[:o.lote]

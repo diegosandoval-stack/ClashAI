@@ -9,6 +9,7 @@ fallos de vista salen de ``simulador/baile_entreno.json`` (sin las grabadas apar
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import random
@@ -18,11 +19,12 @@ from pathlib import Path
 
 import numpy as np
 
+from entrenamiento.secuencia import APARTE
+
 BASE = 2_000_000          # semillas de estos datos: no se usan para medir
 RAIZ = Path(__file__).parents[1]
 MAZOS = RAIZ / "datos" / "mazos_cryp.json"
 BAILE = RAIZ / "simulador" / "baile_entreno.json"
-APARTE = 7                 # partidas con semilla % 20 == 7: no se entrenan, con ellas se mira si mejora, y llevan las casillas de todo
 
 
 def empaqueta(pasos) -> dict:
@@ -84,6 +86,8 @@ def una(t):
         if d.pasos:
             guarda(Path(salida) / f"p{semilla}_{lado}.npz", d.pasos)
             total += len(d.pasos)
+    del dobles
+    gc.collect()                                           # si no, la memoria de cada partida se va acumulando
     return semilla, total
 
 
@@ -103,7 +107,7 @@ def main():
             total += len(z["n"])
     print(f"Ya hay {total} decisiones de {len(hechas)} partidas.", flush=True)
     empezado, avisado, semilla, nuevas = time.time(), time.time(), o.semilla, 0
-    with Pool(o.procesos, _preparar, (BAILE,), maxtasksperchild=50) as pool:
+    with Pool(o.procesos, _preparar, (BAILE,), maxtasksperchild=10) as pool:
         en_marcha = []
         while True:
             queda = total < o.decisiones and time.time() - empezado < o.horas * 3600

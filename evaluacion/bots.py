@@ -110,6 +110,25 @@ def hoy(mazo, reloj):
     return p
 
 
+def alumno(mazo, reloj):
+    """``hoy`` con la red de Mastermind que diga la variable ``ALUMNO``: para el examen de la recién entrenada."""
+    import os
+
+    import juego.consejo as C
+    from juego.mastermind import codigo
+    original = C.PoliticaConsejo
+
+    class Alumno(original):
+        def _abrir(self):
+            return codigo().MastermindBot(os.environ["ALUMNO"], device="cpu", threads=1)
+
+    C.PoliticaConsejo = Alumno
+    try:
+        return hoy(mazo, reloj)
+    finally:
+        C.PoliticaConsejo = original
+
+
 class _Azar:
     """Cartas al azar en sitios al azar. Cualquier bot decente tiene que ganarle casi siempre."""
 
@@ -170,4 +189,4 @@ def crear(nombre: str):
     return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar, "hoy": hoy}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar, "hoy": hoy, "alumno": alumno}

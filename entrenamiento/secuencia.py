@@ -13,6 +13,7 @@ import torch.nn.functional as F
 
 CARPETA = Path(os.environ.get("MASTERMIND", Path(__file__).parents[1] / "mastermind-v1"))
 NADA = -1e4
+APARTE = 7        # partidas con semilla % 20 == 7: no se entrenan, con ellas se mira si mejora (fabricar.py les guarda todas las casillas)
 
 
 def mastermind():

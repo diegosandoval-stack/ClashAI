@@ -16,6 +16,7 @@ El criterio, escrito ANTES de ver ningún resultado (30-12-2026):
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import random
 from multiprocessing import Pool
@@ -114,6 +115,7 @@ def _una(t):
     bots = [doble, crear("hoy")]
     jugar(motor, bots[::-1] if lado else bots, mazos, semilla)
     d = dobles[0]
+    gc.collect()                                           # cada red son 80 MB en ciclos que Python tarda en soltar: sin esto se acaba la memoria
     return {"semilla": semilla, **cuenta(d.pasos), "perdidas": d.sombra.perdidas, "jugadas": d.alumno.jugadas}
 
 
@@ -135,7 +137,7 @@ def main():
     tareas = [(s, o.control) for s in range(o.semilla, o.semilla + o.partidas) if s not in hechas]
     o.salida.parent.mkdir(parents=True, exist_ok=True)
     # Sin ningún otro error de vista (0, 0, 0, 0): solo los de baile.json. El toque tarda una mirada, como siempre que se mide.
-    with Pool(o.procesos, _preparar, (0.0, 0.0, 0.0, 0, 1)) as pool, o.salida.open("a") as f:
+    with Pool(o.procesos, _preparar, (0.0, 0.0, 0.0, 0, 1), maxtasksperchild=10) as pool, o.salida.open("a") as f:
         for fila in pool.imap_unordered(_una, tareas):
             filas.append(fila)
             print(json.dumps(fila), file=f, flush=True)

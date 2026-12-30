@@ -18,12 +18,17 @@ baja() {  # destino, url, sha256
 uv pip install -q -p .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
 uv pip install -q -p .venv/bin/python -r requirements.txt pytest royalesim==0.1.75 polars openvino pyarrow
 
-[ -d "$K/sim" ] || GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/chen-006/CR-Kata-v2 "$K"
+if [ ! -d "$K/sim" ]; then       # siempre la misma versión: kaggle/libespejo.so va compilada contra ella
+    git init -q "$K"
+    git -C "$K" fetch -q --depth 1 https://github.com/chen-006/CR-Kata-v2 bb52c374d5b5d785276fb66ab0a1af8fe7d84f11
+    GIT_LFS_SKIP_SMUDGE=1 git -C "$K" checkout -q FETCH_HEAD
+fi
 G=https://github.com/chen-006/CR-Kata-v2/releases/download
 baja "$K/weights/enhanced_actor.npz" $G/v1.2.0/enhanced_actor.npz 481a3f3a082368352cbbbbb829aeac351ab31f3057e95e0b6b1c6e5506adfb64
 baja "$K/weights/actor_u008100.npz" $G/v1.1.0/actor_u008100.npz f6cdb92923ff4c8d8013bd33b068d7bab02b3f059f8dff25cedc08b87f3b539e
 baja "$K/weights/aux_heads_u008100.npz" $G/v1.1.0/aux_heads_u008100.npz 45ccf4bc1cc3cd9eb592af1fd4420db6cdf584e7f04ffad1ec4526b2a3a551c6
-sh espejo/construir.sh "$K"
+# En Kaggle no se compila: va ya hecho en kaggle/ (espejo/construir_kaggle.sh).
+if [ -n "${SIN_COMPILAR:-}" ]; then cp kaggle/libespejo.so espejo/libespejo.so; else sh espejo/construir.sh "$K"; fi
 
 M=https://raw.githubusercontent.com/Mr-Badass2/mastermind-v1/ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8
 for f in bot.py LICENSE mastermind/__init__.py mastermind/encoder.py mastermind/features.py mastermind/history.py mastermind/model.py \
