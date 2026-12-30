@@ -58,7 +58,7 @@ Downloaded to `/tmp/claude-0/s/277241033944/scratchpad/candidatos/golemsmash/` a
 | Plan C EntityV2 | 1300 | 1841/1389 | 13.3M | MIT | 12-21 | [GitHub release](https://github.com/Superbaaaaber/Attention-is-all-you-in-ClashRoyale-need), .pt | 106.8M PPO steps; author reports 52.8% over 2,400 games vs an 89.04M-step Plan C twin |
 | cr-rl PPO 724M | 1209 | 4506/4442 | 35.4M | MIT | 10-31 | [GitHub](https://github.com/Superbaaaaber/cr-rl-public), .pt | Snapshot marks the reference "withdrawn" (weights URL returned 404 on 12-29) |
 | RoyaleFish v275 | 1104 | 1264/1427 | 17.5M | Apache-2.0 | 11-26 | [GitHub](https://github.com/fabiospalla9-tech/RoyaleFish), .pt | fine-tune of FirstLight |
-| SF-Net | 1052 | 2558/4431 | 26.0M | none stated | 11-29 | [GitHub release](https://github.com/FreeMoneyHyb/clash-ai-leaked), .bin 104,083,071 B | recovered from a commercial bot; legal risk |
+| SF-Net | 1052 | 2558/4431 | 26.0M | none stated | 11-29 | GitHub release (enlace quitado a propósito: código filtrado), .bin 104,083,071 B | recovered from a commercial bot; legal risk |
 | RoyaleFish v3634 (Minion Giant) | 1050 | 2278/3216 | 12.8M | Apache-2.0 | 11-26 | same RoyaleFish repo | 12.67M models had a no-command-delay training bug (author note 11-24) |
 | FirstLight Everlight | 1047 | 1242/1456 | 17.5M | Apache-2.0 | 10-31 | [GitHub yes-delay branch](https://github.com/Jaasssoooonnnnn/FirstLight_CR/tree/yes-delay) | known project, checkpoints in repo |
 | Buttercup | 990 | 2177/4421 | 32.6M | Other | 12-05 | [HF](https://huggingface.co/beeahk/buttercup-clash-royale-ai-model), .pt | already known |
@@ -77,7 +77,7 @@ Downloaded to `/tmp/claude-0/s/277241033944/scratchpad/candidatos/golemsmash/` a
 - Hexraei/CrownZero: 1,742,593-parameter checkpoint, MIT, 87.5% (21/24) vs scripted bots in its own sim — [repo](https://github.com/Hexraei/CrownZero)
 
 **D. How the closed/paid side works (from the SF-Net recovery)**
-- The repo states it recovered a commercial bot (clashais.com). Its free model is SF-Net: 25,995,538 parameters, transformer width 384, 8 heads, 6 spatial layers + 6 temporal layers over the last 96 moments, decoder over 18×32 tiles, imitation-learning trained (step 286,555, EMA weights). Paid mode uses a server ("paid-key model client") and sends a heartbeat with battle state and account ID — [repo README](https://github.com/FreeMoneyHyb/clash-ai-leaked)
+- The repo states it recovered a commercial bot (clashais.com). Its free model is SF-Net: 25,995,538 parameters, transformer width 384, 8 heads, 6 spatial layers + 6 temporal layers over the last 96 moments, decoder over 18×32 tiles, imitation-learning trained (step 286,555, EMA weights). Paid mode uses a server ("paid-key model client") and sends a heartbeat with battle state and account ID — repo README (enlace quitado a propósito: código filtrado)
 
 ### Inferences
 - GolemSmash s90 is worth testing only if we want to play that Golem deck. The deck-recognition router looks tuned to a fixed set of opponent decks, so its results against a familiar benchmark pool may not carry over to other opponents.
