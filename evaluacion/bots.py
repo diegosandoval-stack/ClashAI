@@ -72,6 +72,30 @@ def pareja(mazo, reloj, v=0, **ajustes):
     return PoliticaPareja(mazo, reloj=reloj, con={0: "cryptonite", 9: "trio"}.get(int(v), f"golem{int(v)}"), **_numeros(ajustes))
 
 
+_antes = None
+
+
+def antes(mazo, reloj, **ajustes):
+    """``pareja`` con otra biblioteca del espejo, la del archivo ``ANTES``: para medir lo que cambia en ``espejo.cpp``. Para sacar una vieja:
+    ``git worktree add /tmp/antes COMMIT && sh /tmp/antes/espejo/construir.sh $KATA``, y ``ANTES=/tmp/antes/espejo/libespejo.so``."""
+    global _antes
+    import os
+    from pathlib import Path
+
+    from juego import kata as K
+    if _antes is None:
+        suya, K.BIBLIOTECA = K.BIBLIOTECA, Path(os.environ["ANTES"])
+        try:
+            _antes = K.Kata()
+        finally:
+            K.BIBLIOTECA = suya
+    ahora, K.kata = K.kata, lambda: _antes
+    try:
+        return pareja(mazo, reloj, **ajustes)
+    finally:
+        K.kata = ahora
+
+
 class _Azar:
     """Cartas al azar en sitios al azar. Cualquier bot decente tiene que ganarle casi siempre."""
 
@@ -132,4 +156,4 @@ def crear(nombre: str):
     return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "azar": azar}
+BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar}
