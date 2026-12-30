@@ -101,3 +101,19 @@ def test_la_carta_mal_apuntada_se_devuelve():
     e.avanza_hasta(204)
     elixir, mano, fuera = e.del_rival()
     assert abs(elixir - antes) < 0.3 and F.carta_id("prince") not in mano + fuera and not len(e.lista())
+
+
+def test_en_una_partida_larga_se_siguen_borrando_las_que_ya_no_estan():
+    """Con más de 192 tropas perdidas de vista, el espejo dejaba de borrar: 44 de cada 100 tropas del rival no existían (30-12-2026)."""
+    kata = pytest.importorskip("juego.kata")
+    from cerebro import features as F
+    if not (kata.KATA / "sim").exists():
+        pytest.skip("falta CR-Kata")
+    e = kata.Espejo(kata.Tablas(), [F.carta_id(c) for c in "knight archers minions arrows fireball giant musketeer cannon".split()])
+    for k in range(230):
+        e.sale(F.carta_id(("knight", "hog_rider", "giant")[k % 3]), 5, 20, herida=2)
+        e.avanza_hasta(e.tick + 2, None, [1.0] * 6)
+        for _ in range(4):
+            e.alinear([], [], 3)
+        e.avanza_hasta(e.tick + 1, None, [1.0] * 6)
+    assert len(e.lista()) == 0

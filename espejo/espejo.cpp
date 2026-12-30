@@ -7,7 +7,7 @@ namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
     bool segura[8]{};                                        // cuáles se han visto ya en mi mano
-    int faltas_id[MAX_ENTITIES]{}, faltas[MAX_ENTITIES]{}, n_faltas = 0;
+    std::unordered_map<int, int> faltas;                     // miradas seguidas sin ver cada tropa
     // Para saber qué cartas lleva el rival evolucionadas (0) o de héroe (1): cuánto lo hace más probable cada una de las que
     // acompañan (columnas 0-124) y cuánto lo es de partida (125). Nulo: no se supone nada.
     const float* costumbre = nullptr;
@@ -64,7 +64,8 @@ struct Espejo : PublicTree {
     bool inicio(const int* mazo, const int* formas) {
         side = 0;
         v4_inicio();
-        n_faltas = borradas = movidas = sin_pareja = salvadas = 0;
+        faltas.clear();
+        borradas = movidas = sin_pareja = salvadas = 0;
         herida_de = -1;
         std::fill_n(known, 8, 0);
         std::fill_n(veces, 8, 0);
@@ -356,14 +357,13 @@ struct Espejo : PublicTree {
         return poner(0, i, x, y, herida, forma);
     }
 
+    // Hasta el 30-12-2026 esto era una lista de 192 que no se vaciaba nunca: en una partida movida se llenaba y desde ahí no se borraba ninguna tropa.
     int& cuenta(int id, bool crear) {
         static int nada;
-        for (int i = 0; i < n_faltas; ++i) if (faltas_id[i] == id) return faltas[i];
         nada = 0;
-        if (!crear || n_faltas >= MAX_ENTITIES) return nada;
-        faltas_id[n_faltas] = id;
-        faltas[n_faltas] = 0;
-        return faltas[n_faltas++];
+        if (crear) return faltas[id];
+        const auto it = faltas.find(id);
+        return it == faltas.end() ? nada : it->second;
     }
 
     bool invisible(const CharacterSlot& c) {
@@ -453,6 +453,11 @@ struct Espejo : PublicTree {
         }
         std::sort(pares.begin(), pares.end(), [](const Par& a, const Par& b) {
             return a.d != b.d ? a.d < b.d : a.e != b.e ? a.e < b.e : a.v < b.v; });
+        for (auto it = faltas.begin(); it != faltas.end();) {      // las que ya no están en el tablero
+            bool sigue = false;
+            for (int i = 0; i < st.holder.live_count && !sigue; ++i) sigue = st.holder.live[i].id == it->first;
+            it = sigue ? std::next(it) : faltas.erase(it);
+        }
         std::vector<char> hecha(ranuras.size(), 0);
         for (const auto& p : pares) {
             if (hecha[p.e] || pareja[p.v]) continue;
