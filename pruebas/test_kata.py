@@ -537,3 +537,36 @@ def test_si_el_espejo_se_acaba_antes_de_tiempo_se_reabre_en_la_prorroga(tablas):
     p.espejo.torres([0, .9, .1, 0, 1, 1])
     p.espejo.avanza_hasta(3900, nada, [0, .9, .1, 0, 1, 1])
     assert p.espejo.vive
+
+
+def mano(e):
+    m = np.zeros(4, np.int32)
+    e.lib.espejo_mi_mano(e.ptr, K._p(m, K._PI))
+    return [F.NOMBRES[e.t.carta_mia[int(c)] - 1] if c else None for c in m]
+
+
+def lee(e, *cartas, sigue=None):
+    n = [F.carta_id(c) if c else 0 for c in cartas]
+    return e.mano(n, F.carta_id(sigue) if sigue else 0, 5)
+
+
+def test_la_mano_se_cuadra_aunque_falte_una_por_leer(espejo):
+    """Una carta nueva tarda más de un segundo en leerse: mientras, las otras tres tienen que estar en su sitio."""
+    lee(espejo, *HOG[:4], sigue=HOG[4])
+    assert mano(espejo) == HOG[:4]
+    lee(espejo, HOG[4], None, HOG[2], HOG[3], sigue=HOG[5])            # salió la primera y entró la quinta
+    assert mano(espejo) == [HOG[4], HOG[1], HOG[2], HOG[3]]
+    lee(espejo, HOG[1], None, None, HOG[3], sigue=HOG[6])              # la que se creía en el segundo hueco se ve en el primero
+    assert mano(espejo)[0] == HOG[1] and mano(espejo)[3] == HOG[3] and len({*mano(espejo)}) == 4 and HOG[6] not in mano(espejo)
+
+
+@pytest.mark.parametrize("huecos", [(0,), (0, 1)])
+def test_recuperar_una_tropa_no_descoloca_la_mano(espejo, huecos):
+    """La carta de una tropa mía que reaparece ocupaba el primer hueco hasta que se leían las cuatro a la vez: el bot no podía tirar esa carta."""
+    lee(espejo, *HOG[:4], sigue=HOG[6])
+    for k in huecos:
+        assert espejo.sale(ID[4 + k], 5 + 6 * k, 8, mia=True) == 0
+    espejo.avanza_hasta(espejo.tick + 1)
+    assert {t for t, *_ in tropas(espejo, 1)} == {"Skeleton", "Cannon"} if len(huecos) == 2 else {"Skeleton"}
+    lee(espejo, None, None, None, HOG[3], sigue=HOG[6])
+    assert mano(espejo) == HOG[:4]

@@ -93,3 +93,31 @@ def test_el_nombre_baila_como_en_el_celular(motor):
     assert 100 < firmes < 220                              # a muchas las lee siempre bien
     assert 0.65 < sum(v["knight"] for v in veces) / (60 * 300) < 0.9
     assert veces[3] == Counter(dict(veces[3]))
+
+
+def test_una_carta_nueva_tarda_en_leerse(motor):
+    motor.empezar([["knight", "archers", "giant", "musketeer", "minions", "minipekka", "fireball", "arrows"]] * 2, 5)
+    motor.parpadea = 1, 1
+    try:
+        antes = [motor._reparte(4 * k, 0, "abcde") for k in range(200)]
+        ratos = []
+        for vez in range(60):
+            mano = ["a", object(), "c", "d", "e"]
+            nuevas = [motor._reparte(4000 * (vez + 1) + 4 * k, 0, mano) for k in range(60)]
+            ratos.append(sum(n[1] is None for n in nuevas) / 5)
+    finally:
+        motor.parpadea = 0, 0
+    assert sum(c is None for m in antes for c in m) < 100                # las de siempre se leen casi siempre
+    assert 0.8 < sorted(ratos)[30] < 1.8
+
+
+def test_mis_tropas_solo_se_confunden_con_las_de_mi_mazo(motor):
+    from clashroyalebuildabot.game.units import Units
+    motor.empezar([["bats", "skeletons", "giant", "musketeer", "minions", "minipekka", "fireball", "arrows"]] * 2, 5)
+    motor.parpadea = 2, 2
+    try:
+        salen = {motor._baila(q, 0, Units.BAT, 8 * k, True).name for q in range(200) for k in range(20)}
+        suyas = {motor._baila(q, 0, Units.BAT, 8 * k).name for q in range(200) for k in range(20)}
+    finally:
+        motor.parpadea = 0, 0
+    assert {"bat", "skeleton"} <= salen <= {"bat", "skeleton", "giant", "musketeer", "minion", "minipekka"} and "night_witch" in suyas

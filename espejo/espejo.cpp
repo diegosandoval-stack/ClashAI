@@ -7,6 +7,7 @@ namespace {
 struct Espejo : PublicTree {
     int mi_mazo[8]{};
     bool segura[8]{};                                        // cuáles se han visto ya en mi mano
+    int prestada[4]{-1, -1, -1, -1};                         // la carta que había en cada hueco antes de que ``mia_vista`` lo usara
     std::unordered_map<int, int> faltas;                     // miradas seguidas sin ver cada tropa
     // Para saber qué cartas lleva el rival evolucionadas (0) o de héroe (1): cuánto lo hace más probable cada una de las que
     // acompañan (columnas 0-124) y cuánto lo es de partida (125). Nulo: no se supone nada.
@@ -70,6 +71,7 @@ struct Espejo : PublicTree {
         std::fill_n(known, 8, 0);
         std::fill_n(veces, 8, 0);
         std::fill_n(segura, 8, false);
+        std::fill_n(prestada, 4, -1);
         CrSimV2DeckSpec d[2]{};
         for (auto& s : d) s.card_level = s.king_level = 11;
         for (int i = 0; i < 8; ++i) if (formas && (d[0].slot_flags[i] = formas[i])) d[0].is_modern = 1;
@@ -196,27 +198,38 @@ struct Espejo : PublicTree {
             ms.elixir = std::min(100000, libre + prom);
         }
         if (prom) return 0;                              // con una carta mía en camino, la mano aún va a cambiar
+        auto& h = ms.hand;
         bool usada[8]{};
-        int slots[4];
+        int slots[4], falta = 0;
         auto busca = [&](int base) {
             for (int i = 0; i < 8; ++i)
                 if (!usada[i] && mi_mazo[i] == base) { usada[i] = true; return i; }
             return -1;
         };
+        for (int i = 0; i < 4; ++i) slots[i] = cartas[i] ? busca(cartas[i]) : -1;
+        const int luego = sigue ? busca(sigue) : -1;
+        // Las que no se leen (una nueva tarda más de un segundo): la que ya se creía en ese hueco, si no se está viendo en otro sitio.
+        auto toma = [&](int k) { return unsigned(k) < 8 && !usada[k] ? (usada[k] = true, k) : -1; };
+        for (int i = 0; i < 4; ++i)
+            if (slots[i] < 0) slots[i] = toma(prestada[i] >= 0 ? prestada[i] : h.slots[i]);
         for (int i = 0; i < 4; ++i) {
-            slots[i] = cartas[i] ? busca(cartas[i]) : -1;
-            if (slots[i] < 0) return -1;                 // lectura incompleta: se queda como estaba
+            if (slots[i] >= 0) continue;
+            ++falta;
+            const bool vacio = h.slots[i] < 0 && prestada[i] < 0;
+            if (vacio && (luego < 0 || (h.queue_size && h.queue[0] == luego))) continue;      // aún la está repartiendo
+            for (int k = 0; k < 4 && slots[i] < 0 && !vacio; ++k) slots[i] = toma(prestada[k] >= 0 ? prestada[k] : h.slots[k]);
+            for (int k = 0; k < h.queue_size && slots[i] < 0; ++k) slots[i] = toma(h.queue[k]);
         }
-        auto& h = ms.hand;
         int cola[8], n = 0;
-        if (int k = sigue ? busca(sigue) : -1; k >= 0) cola[n++] = k;
+        if (luego >= 0) cola[n++] = luego;
         for (int i = 0; i < h.queue_size; ++i)
-            if (unsigned(h.queue[i]) < 8 && !usada[h.queue[i]]) { usada[h.queue[i]] = true; cola[n++] = h.queue[i]; }
+            if (const int k = toma(h.queue[i]); k >= 0) cola[n++] = k;
         for (int i = 0; i < 8; ++i) if (!usada[i]) cola[n++] = i;
         std::copy_n(slots, 4, h.slots);
         std::copy_n(cola, n, h.queue);
         h.queue_size = n;
-        return 0;
+        std::fill_n(prestada, 4, -1);
+        return falta ? -1 : 0;
     }
 
     // Una carta que he tenido en la mano. Si no estaba en mi mazo, ocupa el sitio de una de relleno (las que aún no he visto).
@@ -351,9 +364,16 @@ struct Espejo : PublicTree {
         auto& h = root->state.match.sides[0].hand;
         const int i = int(std::find(mi_mazo, mi_mazo + 8, base) - mi_mazo);
         if (i == 8) return -1;
-        if (h.slot_of(i) < 0)
+        if (h.slot_of(i) < 0) {
+            int hueco = 0;
+            while (hueco < 3 && (prestada[hueco] >= 0 || h.slots[hueco] < 0)) ++hueco;
             for (int k = 0; k < h.queue_size; ++k)
-                if (h.queue[k] == i) { std::swap(h.slots[0], h.queue[k]); break; }
+                if (h.queue[k] == i) {
+                    if (prestada[hueco] < 0) prestada[hueco] = h.slots[hueco];      // ``mano`` la devuelve a su sitio
+                    std::swap(h.slots[hueco], h.queue[k]);
+                    break;
+                }
+        }
         return poner(0, i, x, y, herida, forma);
     }
 

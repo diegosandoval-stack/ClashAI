@@ -411,6 +411,7 @@ class PoliticaKata(PoliticaCerebro):
         self.tirada = -99, 0                               # tick de mi última carta y el elixir que se veía
         self.midiendo = None                               # (tick, elixir, ticks que la imagen lleva sin cambiar) de mi última carta
         self.pensadas = self.cambiadas = 0
+        self.recobrada = False                             # en esta mirada ha entrado una tropa mía que la copia había perdido
         self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
         self.vivas = {}                                    # (tropa, mía) -> último tick en que el espejo la tenía viva
         self.metida = {}                                   # (carta, mía) -> tick en que se metió en el espejo
@@ -477,7 +478,11 @@ class PoliticaKata(PoliticaCerebro):
         e.torres(vidas)
         self.vivas.update(((int(self.k.tablas.clases[u]), m), tick) for u, m, *_ in e.lista().tolist())
         dudosas = (self.rastro.dudosas[True], self.rastro.dudosas[False]) if self.rastrea else ((), ())
+        self.recobrada = False
         self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia, dudosas), tick)
+        if self.recobrada and not vieja:                   # al meter una tropa mía la copia gasta su carta y su elixir: ya estaban gastados
+            e.avanza_hasta(tick + 1)
+            e.mano(cartas[1:], cartas[0], int(state.elixir))
         if vieja or tick - self.ultimo_tick < self.cada:
             return None
         self.ultimo_tick = tick
@@ -656,6 +661,7 @@ class PoliticaKata(PoliticaCerebro):
                 herida = 2                                 # entra en el tablero, pero ni gasta elixir ni cuenta como jugada
         forma = 6 if cid == EMPERATRIZ and bool(mia) in self.montada else 3
         self.metida[FAMILIA.get(cid, cid), mia] = tick
+        self.recobrada |= bool(mia)
         if cid == PANDILLA:
             self.metida[LANZAS, mia] = tick
         if r := self.espejo.sale(cid, x, y, mia, herida, forma):

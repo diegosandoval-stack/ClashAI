@@ -1,4 +1,5 @@
 """Con qué nombres confunde el celular a cada tropa, sacado de las partidas grabadas: ``simulador/baile.json``, para que el simulador se equivoque igual.
+También cuánto tarda en leerse una carta nueva de la mano.
 
     python -m entrenamiento.baile resultados/grabadas
 
@@ -31,11 +32,30 @@ def tropas(miradas, campo):
     return listas + [v["n"] for v in vivas]
 
 
+def huecos(miradas):
+    """Segundos que cada carta de la mano (y la siguiente) pasa sin leerse: las que cambian al volver y las que siguen siendo la misma."""
+    nueva, misma = [], []
+    for h in range(5):
+        antes = desde = None
+        for m in miradas:
+            carta = m["cartas"][h]
+            if carta is None:
+                desde = m["t"] if desde is None else desde
+            else:
+                if desde is not None and antes:
+                    (misma if carta == antes else nueva).append(m["t"] - desde)
+                antes, desde = carta, None
+    return nueva, misma
+
+
 def main(carpeta):
-    malas, partes = defaultdict(Counter), []
+    malas, partes, nueva, misma, segundos = defaultdict(Counter), [], [], [], 0.0
     for f in sorted(Path(carpeta).glob("*.zip")):
         with zipfile.ZipFile(f) as z:
             miradas = [json.loads(x) for x in z.read("miradas.jsonl").decode("utf-8").splitlines()]
+        miradas = miradas[:-2]                             # las dos últimas pueden ser ya de otra partida
+        n, m = huecos(miradas)
+        nueva, misma, segundos = nueva + n, misma + m, segundos + miradas[-1]["t"] - miradas[0]["t"]
         for campo in ("mias", "suyas"):
             for nombres in tropas(miradas, campo):
                 buena, n = Counter(nombres).most_common(1)[0]
@@ -44,9 +64,12 @@ def main(carpeta):
                 partes.append(1 - n / len(nombres))
                 malas[buena].update(x for x in nombres if x != buena)
     todas = sum(malas.values(), Counter())
+    cien = lambda v: [round(x, 2) for x in sorted(v)[::max(1, len(v) // 100)]]      # noqa: E731
     SALIDA.write_text(json.dumps({"de": "entrenamiento/baile.py", "partidas": len(list(Path(carpeta).glob("*.zip"))), "tropas": len(partes),
                                   "falla": [round(x, 3) for x in sorted(partes)[::max(1, len(partes) // 100)]], "todas": dict(todas.most_common(40)),
+                                  "carta_nueva": cien(nueva), "carta_misma": cien(misma), "misma_por_segundo": round(len(misma) / segundos / 5, 5),
                                   "malas": {k: dict(v.most_common(8)) for k, v in sorted(malas.items()) if v}}, separators=(",", ":")), encoding="utf-8")
+    print(len(nueva), "cartas nuevas y", len(misma), "ratos sin leer una que ya estaba, en", round(segundos), "segundos")
     print(len(partes), "tropas; falla de media", round(sum(partes) / len(partes), 3), "de las miradas; las que más salen por error:", todas.most_common(12))
 
 

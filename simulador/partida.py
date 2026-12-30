@@ -89,14 +89,20 @@ class Motor:
         self.azar.seed(semilla)
         self.partida = semilla
         self.caidas = [None, None]
+        self.leidas = {}, {}                              # con ``parpadea``: hueco -> (carta que hay, tick en que se vuelve a leer)
+        self.propias = [{u.name for c in m for u in getattr(Cards, c.upper()).units or ()} for m, _ in separados]
         self.b.reset(seed=semilla, decks=ids, shuffle=1, start_tick=0, elixir_milli=[ELIXIR_INICIAL] * 2,
                      tower_hp=None, spawns=[], forms=[f for _, f in separados], levels=[[n] * 8 for n in niveles], tower_levels=niveles)
 
     # ``baile.json`` sale de las partidas grabadas con el celular (``entrenamiento/baile.py``): cuánto le baila el nombre a cada tropa y con cuáles la
     # confunde. ``parpadea`` 1 es lo medido; 2, al doble. Además hay tropas que no existen y, en 1 de cada 25 partidas, figuras encima de las torres.
-    def _baila(self, quien, yo, tropa, tick):
+    def _baila(self, quien, yo, tropa, tick, mia=False):
         suerte = random.Random(f"{self.partida} {quien} {yo}")
         otras = BAILE["malas"].get(tropa.name) or BAILE["todas"]
+        if mia:                                            # las mías solo se confunden con otras de mi mazo: el lector del PC ya no admite más
+            otras = {k: v for k, v in BAILE["malas"].get(tropa.name, {}).items() if k in self.propias[yo]}
+            if not otras:
+                return tropa
         def otra(r):
             return getattr(Units, r.choices(list(otras), otras.values())[0].upper())
         if suerte.random() < SIEMPRE_MAL:                  # a esta le ve otro nombre desde el principio
@@ -104,6 +110,19 @@ class Motor:
         mal = suerte.choice(BAILE["falla"]) * self.parpadea[yo]
         rato = random.Random(f"{self.partida} {quien} {yo} {tick // 8}")      # los fallos vienen a rachas de dos miradas
         return otra(rato) if rato.random() < mal else tropa
+
+    def _reparte(self, tick, yo, cartas):
+        """Una carta nueva tarda en leerse (1,2 s de media) y a veces deja de leerse una que ya estaba."""
+        salen = []
+        for h, c in enumerate(cartas):
+            antes, hasta = self.leidas[yo].get(h, (c, 0))
+            if c is not antes and antes is not None:
+                hasta = tick + self.parpadea[yo] * TICKS_S * self.azar.choice(BAILE["carta_nueva"])
+            elif tick >= hasta and self.azar.random() < BAILE["misma_por_segundo"] * MIRADA / TICKS_S:
+                hasta = tick + self.parpadea[yo] * TICKS_S * self.azar.choice(BAILE["carta_misma"])
+            self.leidas[yo][h] = c, hasta
+            salen.append(None if tick < hasta else c)
+        return salen
 
     def _fantasmas(self, tick, yo, mias, suyas):
         fija = random.Random(f"{self.partida} torres {yo}")
@@ -133,7 +152,7 @@ class Motor:
             confianza = 1.0
             if self.parpadea[yo]:
                 buena = tropa
-                tropa = self._baila(e[0], yo, tropa, s["tick"])
+                tropa = self._baila(e[0], yo, tropa, s["tick"], equipo == yo)
                 confianza = min(0.95, max(0.4, self.azar.gauss(0.57 if tropa is buena else 0.51, 0.08)))
             if self.pierde and self.azar.random() < self.pierde:
                 continue
@@ -150,6 +169,8 @@ class Motor:
         elixir = max(0, j["elixir_milli"] - 1000 * j["pending_cost"]) // 1000
         mano = [self.carta_de.get(c) for c in j["hand"]]
         sigue = self.carta_de.get(j["next_card"])
+        if self.parpadea[yo]:
+            sigue, *mano = self._reparte(s["tick"], yo, [sigue, *mano])
         if self.lee_mal:
             todas = [c for c in (*mano, sigue) if c]
             mano = [None if (v := self.azar.random()) < self.lee_mal else self.azar.choice(todas) if v < 2 * self.lee_mal else c
