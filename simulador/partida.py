@@ -173,7 +173,7 @@ class Motor:
             sigue, *mano = self._reparte(s["tick"], yo, [sigue, *mano])
         if self.lee_mal:
             todas = [c for c in (*mano, sigue) if c]
-            mano = [None if (v := self.azar.random()) < self.lee_mal else self.azar.choice(todas) if v < 2 * self.lee_mal else c
+            mano = [None if (v := self.azar.random()) < self.lee_mal else self.azar.choice(todas) if todas and v < 2 * self.lee_mal else c
                     for c in mano]
             if self.azar.random() < self.lee_mal:
                 elixir = min(10, max(0, elixir + self.azar.choice((-1, 1))))
