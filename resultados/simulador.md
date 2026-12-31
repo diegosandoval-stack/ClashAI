@@ -5,7 +5,9 @@ Porcentaje de partidas ganadas y, entre corchetes, el margen del 95 %. **Nada de
 ## Especialista en Hog 2.6 contra el bot de hoy (31-12-2026)
 
 Los dos con Hog 2.6 (Cañón y Esqueletos evolucionados, Mosquetera héroe), viendo como el celular (`--parpadea 1`), semilla 700000, 120 partidas:
-**73-47, 61 % [52-69]**, +0,23 coronas por partida. El rival es `hoy` (Mastermind con GolemSmash de suplente de Ss-babaaini, sin CRYPtonite). Falta contra mazos variados.
+**73-47, 61 % [52-69]**, +0,23 coronas por partida. El rival es `hoy` (Mastermind con GolemSmash de suplente de Ss-babaaini, sin CRYPtonite).
+
+**Contra mazos variados de liga: 21-83, 20 % [14-29]** (semilla 710000, 104 de 120: se cortó). Pierde claro. Falta `hoy` con Hog 2.6 contra esos mismos rivales, para saber si la culpa es del cerebro o del mazo.
 
 ## Cerebros nuevos sobre el mismo espejo (28-12-2026)
 

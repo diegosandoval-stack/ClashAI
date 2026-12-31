@@ -156,6 +156,7 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   `entrenamiento/nombres.py`: 75 vídeos de SudhishNeel (Hugging Face) y las fotos del dueño. Bien nombradas en la partida que no vio al aprender: de 28 a 48
   de 59; en vídeos que no vio, de 78 % a 88 %. Solo con imágenes sintéticas empeoraba: examinar siempre con fotos reales. Nombres puestos a mano a
   partir de partidas con fotos = mejor forma de seguir. Héroes y evoluciones salen con el nombre de la carta normal.
+- **Desde el 31-12-2026 el bot ve con dos redes juntas** (`juego/visor.py`; cifras y cómo se entrena, en `docs/VISOR.md`). La nueva baja 10 MB una vez; se apaga con `visor: false`. Ninguna red de fuera sirve tal cual en el TCL.
 - El detector JANOWN (18 hechizos, evoluciones) ve el Tronco en las fotos reales, pero se deja muchas tropas y como segunda opinión apenas ayuda
   (26 a 29 de 44). No está en el bot.
 - TowerBench (ofthevalley.cc/towerbench, 28-12-2026): en mazos variados, Mastermind v1 y Ss-babaaini son el 1 y el 2. Son los del `consejo`.

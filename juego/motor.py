@@ -161,7 +161,7 @@ def torres_16():
 
 class Motor:
     def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0, cerebro: str = "kata", vista: bool = False,
-                 emotes: bool = False, foto_por_pedido: bool = False, fijo: bool = False):
+                 emotes: bool = False, foto_por_pedido: bool = False, fijo: bool = False, visor: bool = True):
         """``fijo``: el mazo es ese seguro (``jugar hog``): se sabe desde el principio y no se aprende de la mano."""
         self.fijo, self.mano = fijo, None
         self.poner(mazo)
@@ -169,6 +169,7 @@ class Motor:
         self.vistas: list[str] = []                        # las cartas ya conocidas de esta partida
         self.serial, self.ganas, self.piensa, self.cerebro = serial, ganas, piensa, cerebro
         self.vista = vista                                 # dibujar la partida en la ventana
+        self.visor = visor                                 # el segundo visor, si está bajado
         self.emotes = emotes                               # buena suerte en todas; emotes y gestos, solo contra el dueño
         self.bot = None
         self.hilo: threading.Thread | None = None
@@ -226,7 +227,7 @@ class Motor:
         self.bot = clase_bot()(acciones, config, policy=grabadora, visualizer=grabadora)
         self.bot.emotes = E.Emotes() if self.emotes else None
         adaptar_medidas(self.bot.state_reader)
-        poner_nombres(self.bot.state_reader)
+        poner_nombres(self.bot.state_reader, self.visor)
         torres_firmes(self.bot.state_reader)
         self.mano = M.leer_mano_libre(self.bot.state_reader, self._sabe, self.mazo if self.fijo else ())
         quitar_rojo(self.bot.state_reader)

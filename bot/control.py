@@ -127,7 +127,8 @@ def crear_motor(cerebro: str, ajustes: dict) -> Motor:
     mazo = ajustes["mazo_hog"] if hog else guardado(ajustes["mazo"])
     return Motor(mazo, ajustes["dispositivo"], piensa=int(ajustes.get("piensa", 0)),
                  cerebro="especialista" if hog else ajustes.get("cerebro", "kata"), vista=bool(ajustes.get("vista", True)),
-                 emotes=bool(ajustes.get("emotes", True)), foto_por_pedido=bool(ajustes.get("foto_por_pedido", False)), fijo=hog)
+                 emotes=bool(ajustes.get("emotes", True)), foto_por_pedido=bool(ajustes.get("foto_por_pedido", False)), fijo=hog,
+                 visor=bool(ajustes.get("visor", True)))
 
 
 def pulsada(tecla: str = "p") -> bool:

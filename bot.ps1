@@ -190,7 +190,7 @@ New-Item -ItemType Directory -Force $Carpeta, $bajadas | Out-Null
 
 # 1. El codigo del bot, siempre al dia. Si no hay internet, se usa el que ya esta. Desde el menu, solo la primera vez que se elige.
 if (-not $SinActualizar -or -not (Test-Path "$Carpeta/requirements-pc.txt")) {
-Write-Host "`n1 de 5: codigo del bot (4 MB)" -ForegroundColor Cyan
+Write-Host "`n1 de 5: codigo del bot (7 MB)" -ForegroundColor Cyan
 $zip = Join-Path $bajadas 'codigo.zip'
 curl.exe -L --fail --retry 5 --retry-all-errors --connect-timeout 20 -o $zip $rama
 if ($LASTEXITCODE -eq 0) {

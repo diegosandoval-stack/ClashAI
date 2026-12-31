@@ -35,27 +35,64 @@ def huella(ruta) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+# El segundo visor: la red de JANOWN (de su página; no dice qué permite, así que no se reparte aquí) y lo que cambió al entrenarla nosotros.
+# Lo nuestro se señala por su versión exacta y no va en el código de cada día: así no se vuelve a bajar en cada arranque.
+VISOR_SUYO = ("https://huggingface.co/JANOWN/clash-royale-detector/resolve/f7e38b27a4f0ef528a18e57943224f133794124c/v8/best_185.pt",
+              "74c2d785742693208d8b18f950dae19ad4de6e2a8d71163c047db03e1adbb02b")
+VISOR_NUESTRO = ("https://raw.githubusercontent.com/diegosandoval-stack/ClashAI/720086b917841e08baf052d7b630105695049b71/juego/visor.npz",
+                 "858b2b992b588f703b712648db9df2594c121b2e490d439a1935cf5c3f1568e8")
+
+
+def _bajar(url: str, suma: str, ruta: Path, entero: int, minutos: float) -> bool:
+    """Baja un archivo sin repetir lo ya bajado. ``entero``: con ese tamaño ya está completo, y si la suma no cuadra se bajó mal."""
+    if ruta.exists() and huella(ruta) == suma:
+        return True
+    parte = ruta.with_name(ruta.name + ".parte") if ruta.suffix != ".onnx" else ruta.with_suffix(".parte")
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    curl = shutil.which("curl.exe") or shutil.which("curl")
+    subprocess.run([curl, "-#", "-L", "--fail", "--retry", "5", "--retry-delay", "3", "--connect-timeout", "20", "--max-time", str(round(minutos * 60)),
+                    "-C", "-", "-o", str(parte), url], timeout=minutos * 60 + 60)
+    if parte.exists() and huella(parte) == suma:
+        parte.replace(ruta)
+        return True
+    if parte.exists() and parte.stat().st_size >= entero:  # entero y distinto: se bajó mal
+        parte.unlink()
+    return False
+
+
 def baja_tercero(url=TERCERO[0], suma=TERCERO[1], minutos=MINUTOS) -> bool:
     """Baja el tercer cerebro del consejo si no está. No es obligatorio: si no se puede, el bot juega con los otros dos."""
     from juego.cryptonite import archivo
     ruta = archivo()
     if ruta.exists():
         return True
-    parte = ruta.with_suffix(".parte")
     try:
-        ruta.parent.mkdir(parents=True, exist_ok=True)
         print(f"Bajando el tercer cerebro (69 MB, solo la primera vez). Si tarda más de {minutos} minutos, el bot arranca sin él y otro día sigue.", flush=True)
-        curl = shutil.which("curl.exe") or shutil.which("curl")
-        subprocess.run([curl, "-#", "-L", "--fail", "--retry", "5", "--retry-delay", "3", "--connect-timeout", "20", "--max-time", str(round(minutos * 60)),
-                        "-C", "-", "-o", str(parte), url], timeout=minutos * 60 + 60)
-        if parte.exists() and huella(parte) == suma:
-            parte.replace(ruta)
+        if _bajar(url, suma, ruta, 70_000_000, minutos):
             return True
-        if parte.exists() and parte.stat().st_size >= 70_000_000:      # entero y distinto: se bajó mal
-            parte.unlink()
     except Exception as error:
         print(f"({type(error).__name__}: {error})")
     print("Hoy juega con los otros dos cerebros.")
+    return False
+
+
+def baja_visor(suyo=VISOR_SUYO, nuestro=VISOR_NUESTRO, carpeta: Path | None = None, minutos=5) -> bool:
+    """Prepara el segundo visor si falta o ha cambiado. No es obligatorio: sin él, el bot ve como antes."""
+    from juego import visor
+    carpeta = carpeta or visor.CARPETA
+    version = carpeta / "version.txt"
+    if (carpeta / "visor.onnx").exists() and version.exists() and version.read_text() == nuestro[1]:
+        return True
+    try:
+        print("Bajando el visor nuevo (10 MB, solo la primera vez).", flush=True)
+        a, b = carpeta / "janown.pt", carpeta / "visor.npz"
+        if _bajar(*suyo, a, 6_988_254, minutos) and _bajar(*nuestro, b, 3_118_811, minutos):
+            visor.montar(a, b, carpeta)
+            version.write_text(nuestro[1])
+            return True
+    except Exception as error:
+        print(f"({type(error).__name__}: {error})")
+    print("El visor nuevo no está: hoy ve como antes, y la próxima vez lo vuelve a intentar.")
     return False
 
 
@@ -98,4 +135,5 @@ if __name__ == "__main__":
     import sys
     if "hog" not in sys.argv and yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro") == "consejo":
         baja_tercero()
+    baja_visor()
     raise SystemExit(main(sys.argv[1:]))

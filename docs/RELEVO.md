@@ -9,27 +9,24 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   (o Ctrl+C). Se quitaron `/batalla` y todo lo demás de Discord; las partidas se graban igual, y `mazo.json` dice ahora qué `cerebro` jugó. `juego/especialista.py`, `bot/control.py`.
   - El especialista (riccont/crai v0.2, AGPL, commit `e8713a3`) corre con el programa de Mastermind, en modo seguro. Su mazo es fijo (`mazo_hog` en `ajustes.yaml`) y el lector no aprende otras cartas.
   - **Menú (lo pidió el dueño el 31-12-2026):** `bot.ps1` sin orden deja elegir bot, preparar el .zip de fotos y apagar; con la tecla P se para el bot y se vuelve al menú. Deja un acceso directo "ClashAI" en el escritorio.
-    Un cerebro nuevo se añade como otra línea en `Elegir` (`bot.ps1`). El menú y su acceso directo no se han probado en Windows.
+    Un cerebro nuevo se añade como otra línea en `Elegir` (`bot.ps1`). Va con flechas y Enter (o el número) y dice si el celular está conectado. Sin probar en Windows.
   - **Espera a que juegue el otro.** Con un rival quieto (6 partidas, simulador), su primera carta salía a los 273-282 s; con nuestra regla (elixir lleno 3 s = tirar), a los 15 s. El consejo, a los 10.
-  - Medida (Hog 2.6 contra Hog 2.6, `--parpadea 1`, semilla 700000, contra `hoy`): **73-47** (61 % [52-69], 120 partidas): gana. `hoy` no lleva CRYPtonite. Midiéndose contra mazos variados. Sin probar en el juego real.
+  - Medida (Hog 2.6 contra Hog 2.6, `--parpadea 1`, semilla 700000, contra `hoy`): **73-47** (61 % [52-69], 120 partidas): gana. `hoy` no lleva CRYPtonite. Sin probar en el juego real.
+    **Contra mazos variados de liga (semilla 710000): 21-83** (20 % [14-29], 104 de 120: se cortó). Falta `hoy` con Hog 2.6 contra los mismos rivales, para saber si es el cerebro o el mazo. Hasta entonces, mejor la opción 1.
   - No pulsa la habilidad de la Mosquetera héroe (ningún cerebro lo hace). CRYPtonite, de tercer voto en `jugar`, encendido otra vez el 31-12-2026 con el sí del dueño (`TRIO` en `juego/kata.py`); en `jugar hog` no opina.
   - **PC, por orden:** (1) una sola vez, bajar el `bot.ps1` nuevo a `C:\ClashAI` (el de `C:\Users\diego` pedía Discord: ya no sirve) y cerrar la ventana vieja; (2) `jugar hog`: que diga "Juega el especialista en Hog 2.6",
     mirar los ms de la prueba 5 de 5 y las miradas por segundo; (3) **preguntar al dueño si la cuenta lleva Cañón y Esqueletos evolucionados y Mosquetera héroe**: `ajustes.yaml` tenía solo el mazo inicial y las grabadas de git no
     llevan Hog 2.6, así que desde la nube no se puede saber. Si falta alguna, quitar su `_ev1` o `_hero` en `mazo_hog`; (4) `parar` desde otra ventana y ver que la pantalla del celular vuelve a su tamaño;
     (5) la Mosquetera héroe y las evoluciones, que se lean en la mano. Probado solo en Linux con un celular de mentira y `bot.ps1` con PowerShell 7; en Windows, nada aún.
 
-- **Visor: con las fotos del TCL, el nuestro gana y los otros NO se ponen (31-12-2026).** 73 fotos (rama `fotos-tcl-2026-12-31`, no juntarla), 112 tropas del rival marcadas. Encontradas / con el nombre bien:
-  el nuestro a 0,4, 52 / 34; a 0,3, 83 / 49; a 0,2, 110 / 62. `sacha9214` a 0,25, 55 / 27. JANOWN v8 a 0,25, 12 / 7; v10, 17 / 13. El clasificador de JANOWN sobre lo que encuentra el nuestro: 16 a 26 de 110, frente a 62.
-  Las marcas favorecen al nuestro en encontrar (salieron de él) y lo perjudican en nombres; aun así, mirado a ojo, JANOWN casi no ve nada en el campo de Navidad. Lo de los vídeos (abajo) no vale para el TCL.
-  Lo que hay que arreglar del nuestro: a la **Mosquetera héroe no la acierta nunca (0 de 24: mago, príncipe...)**, y con 0,4 se deja la mitad. Siguiente: enseñarle con estas fotos (`entrenamiento/nombres.py`, sin cambiarlo),
-  examinando siempre con una partida que no vio.
-- **Visor nuevo (31-12-2026, encargo del dueño: "necesito un buen visor"): candidato, `v8` de JANOWN más su clasificador de recortes.** Medido en 367 tropas de 10 vídeos que nuestra red de nombres
-  no vio, a la mitad de tamaño (parecido a la foto del bot). Vistas / con el nombre bien, del total: el nuestro con su umbral de 0,4, 40-49 % / 37-43 %; `sacha9214` a 0,25, 67 % / 47 % (62 % con el clasificador de
-  JANOWN); JANOWN v8 a 0,25, 74 % / 47 % (**70 % con su clasificador**). Inventadas en 171 fotos, sin contar torres ni elixir: el nuestro 123 de 357, sacha 182 de 526, JANOWN v8 unas 56 de 400.
-  Clasificador solo, en 2.341 recortes de 24 vídeos posteriores a él: 87 % sin mirar evolución o héroe (98 % cuando está seguro). En esta nube, ocupada: v8 a 800, 22-40 ms; clasificador con 10 tropas, 29-55 ms.
-  **Ojo, favorece a JANOWN:** las tropas del examen salieron de su propio detector, el clasificador aprendió con esos vídeos, y parte de las "inventadas" son tropas sin etiquetar. No está en el bot. **Falta, y decide:** medirlo
-  con fotos reales del TCL. Licencia "other": bajarlo de la página del autor, no subirlo. Los `.pt`, solo en modo seguro (sus clases son las normales de torch y ultralytics).
-  Fuera de lo medido: bajar nuestro umbral a 0,2 ve más (69-82 %), pero inventa la mitad de lo que ve (456 de 903).
+- **Visor nuevo puesto (31-12-2026, encargo del dueño: "junta lo más reciente con lo que tenemos").** El bot mira con dos redes y junta lo que ven: la de siempre y otra, `juego/visor.py`, salida de JANOWN v8 y reentrenada con vídeos reales y
+  las fotos del TCL. En partidas que no vio, de 164 tropas del rival: antes veía 100 y acertaba 78 nombres; ahora, **158 y 128**. Todo, con lo que no vale y cómo seguir, en `docs/VISOR.md`.
+  - **PC, por orden:** (1) al arrancar baja 10 MB una sola vez ("Bajando el visor nuevo") y debe salir "Visor: el nuevo y el de siempre, juntos"; (2) mirar los ms de la prueba y las miradas por segundo: en la nube suma unos 23 ms por mirada; con los tres
+    cerebros no se ha medido; (3) en la primera partida grabada, buscar tropas inventadas (torres con disfraz, regalos, plantas) y comparar las tropas del rival y los `fallos` con las de antes; (4) si va lento o inventa, `visor: false` en `ajustes.yaml`.
+  - **Nube, siguiente:** otra vuelta con las 766 fotos nuevas de la rama `fotos-tcl-2026-12-31` (no juntarla), sobre todo para que invente menos.
+  - **Prueba atascada, sin arreglar:** `test_kata.py::test_mide_solo_el_retraso_de_la_imagen[2]` se queda parada dentro de PyTorch (`_attention`, en CR-Kata). Pasa igual con el código de antes del visor. CR-Kata es el cerebro de reserva: no se sabe si
+    podría pasarle en el PC. Las otras 64 de ese archivo y las demás pruebas pasan.
+  - Las cartas nuevas se ven, pero los cerebros no las conocen: Gigante de esbirros cuenta como Globo y Ronin como Mini P.E.K.K.A. Sin comprobar en partidas.
 
 ### De antes (30-12-2026)
 

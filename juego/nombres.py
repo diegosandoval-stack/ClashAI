@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 from loguru import logger
 
+from juego import visor
+
 PESOS = Path(__file__).with_name("nombres.npz")
 CAPA = "/model/norm/LayerNormalization"
 DUDA = 0.04                                                # por debajo no hay tropa que nombrar
@@ -38,7 +40,7 @@ def logit(p):
 class Nombres:
     """Se pone en el lugar de la red del detector (``UnitDetector.model``)."""
 
-    def __init__(self, red, tropas: list[str], pesos: Path = PESOS):
+    def __init__(self, red, tropas: list[str], pesos: Path = PESOS, con_visor: bool = True):
         import openvino as ov
         from openvino import opset13 as op
         z = np.load(pesos)
@@ -63,6 +65,7 @@ class Nombres:
         self.dentro = ov.Core().compile_model(m, "CPU")
         self.salidas = {n: o for o in self.dentro.outputs[:-1] for n in o.get_names() if n in red.output_shapes}
         self.pedido = self.dentro.create_infer_request()
+        self.visor = visor.abrir(tropas) if con_visor else None
 
     def __getattr__(self, nombre):
         return getattr(self.red, nombre)
@@ -107,15 +110,25 @@ class Nombres:
         plano = p.reshape(c, h * w)
         j = np.flatnonzero(plano.max(0) > DUDA)
         if len(j):
-            nuevo = self.sin_crias_falsas(self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j]), time.monotonic())
+            plano[:, j] = self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j]).reshape(len(j), c).T
+        if self.visor is not None:
+            try:
+                self.visor.juntar(foto, p, r["foot_offsets"][0])
+            except Exception:                              # en plena partida, mejor seguir con el de siempre
+                logger.exception("El visor nuevo ha fallado: sigue el de siempre")
+                self.visor = None
+            j = np.flatnonzero(plano.max(0) > DUDA)
+        if len(j):
+            nuevo = self.sin_crias_falsas(plano[:, j].T.reshape(len(j), c // 2, 2).copy(), time.monotonic())
             plano[:, j] = self.asoman(nuevo, j // w >= h / 2).reshape(len(j), c).T      # la fila 0 es el fondo del rival
         return r
 
 
-def poner_nombres(lector) -> None:
+def poner_nombres(lector, con_visor: bool = True) -> None:
     """Lo conecta al ``StateReader`` del framework."""
     d = lector.unit_detector
     try:
-        d.model = Nombres(d.model, [u.name for u in d.units])
+        d.model = Nombres(d.model, [u.name for u in d.units], con_visor=con_visor)
+        logger.info("Visor: " + ("el nuevo y el de siempre, juntos" if d.model.visor else "solo el de siempre"))
     except Exception:                                      # mejor jugar viendo como antes que no jugar
         logger.exception("No se pudieron mejorar los nombres de las tropas")

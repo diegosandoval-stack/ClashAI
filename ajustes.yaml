@@ -37,3 +37,5 @@ emotes: true
 # Solo Android 13. Con true, el celular copia la pantalla una vez por cada foto que pide el bot, en vez de 90 veces por segundo: debería
 # trabajar y calentarse menos. Sin medir en el celular todavía.
 foto_por_pedido: false
+# El visor nuevo, que encuentra más tropas y las nombra mejor (docs/VISOR.md). Con false ve solo con el de siempre.
+visor: true
