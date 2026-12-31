@@ -9,7 +9,7 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   (o Ctrl+C). Se quitaron `/batalla` y todo lo demás de Discord; las partidas se graban igual, y `mazo.json` dice ahora qué `cerebro` jugó. `juego/especialista.py`, `bot/control.py`.
   - El especialista (riccont/crai v0.2, AGPL, commit `e8713a3`) corre con el programa de Mastermind, en modo seguro. Su mazo es fijo (`mazo_hog` en `ajustes.yaml`) y el lector no aprende otras cartas.
   - **Espera a que juegue el otro.** Con un rival quieto (6 partidas, simulador), su primera carta salía a los 273-282 s; con nuestra regla (elixir lleno 3 s = tirar), a los 15 s. El consejo, a los 10.
-  - Medida (Hog 2.6 contra Hog 2.6, `--parpadea 1`, semilla 700000, contra `hoy`): **provisional, 32-22** (59 % [46-71]), aún dentro del margen. Falta terminar las 120 y medirlo contra mazos variados.
+  - Medida (Hog 2.6 contra Hog 2.6, `--parpadea 1`, semilla 700000, contra `hoy`): **73-47** (61 % [52-69], 120 partidas): gana. `hoy` no lleva CRYPtonite. Midiéndose contra mazos variados. Sin probar en el juego real.
   - No pulsa la habilidad de la Mosquetera héroe (ningún cerebro lo hace). CRYPtonite, de tercer voto en `jugar`, encendido otra vez el 31-12-2026 con el sí del dueño (`TRIO` en `juego/kata.py`); en `jugar hog` no opina.
   - **PC, por orden:** (1) una sola vez, bajar el `bot.ps1` nuevo a `C:\ClashAI` (el de `C:\Users\diego` pedía Discord: ya no sirve) y cerrar la ventana vieja; (2) `jugar hog`: que diga "Juega el especialista en Hog 2.6",
     mirar los ms de la prueba 5 de 5 y las miradas por segundo; (3) **preguntar al dueño si la cuenta lleva Cañón y Esqueletos evolucionados y Mosquetera héroe**: `ajustes.yaml` tenía solo el mazo inicial y las grabadas de git no
