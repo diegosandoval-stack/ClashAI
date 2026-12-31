@@ -48,6 +48,9 @@ TEMPORADA = {k: json.dumps(v) for k, v in {
     "combat.LOST_TARGET_SHOT": "client172612006_kept_point", "combat.STRAIGHT_SHOT_RANGE_END": "client172612006_spark_aim_tested"}.items()}
 
 
+BOTON = 4                                                 # la "carta" de la orden que pulsa la habilidad del héroe
+
+
 class Motor:
     """Un motor por proceso: crearlo cuesta mucho más que empezar una partida."""
 
@@ -62,6 +65,7 @@ class Motor:
         self.caidas = [None, None]
         self.lentos = 0, 1                                # a qué lados les tarda el toque
         self.otra_carta = [0, 0]                          # toques que llegaron cuando en ese hueco ya había otra carta
+        self.habilidades = [0, 0]                         # habilidades de héroe pulsadas
         self.b = royalesim.Battle(card_names=None, slot_of_k=[[0, 1, 2], [0, 1, 2]], calibration_overrides=TEMPORADA)
         self.b.set_command_delay_ticks(RETRASO, RETRASO)
         self.nombres = [fila[0] for fila in json.loads(self.b.catalogue_json())]
@@ -229,6 +233,7 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None,
         cartas, formas = separa(mazo)
         jugadores.append(crear(cartas, reloj))
         jugadores[-1].formas = formas                     # cada uno sabe cuáles de las suyas evolucionan
+        jugadores[-1].heroes = [c for c, f in zip(cartas, formas) if f == 2]
     bien, mal = [0, 0], [0, 0]
     vistas = [deque(maxlen=motor.tarde + 1), deque(maxlen=motor.tarde + 1)]
     cola, pendiente = [], [None, None]                    # toques en camino, y la carta que cada bot espera ver salir
@@ -246,6 +251,10 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None,
                 if not q.landed(estado) and reloj() < q.deadline:
                     continue
                 pendiente[yo] = None
+            if (pulsa := getattr(p, "habilidad", None)) and (lista := s["players"][yo]["abilities"]) and lista[0][0]:
+                if pulsa(estado, lista[0][2]):
+                    ordenes.append((yo, BOTON, 0, 0))
+                    de.append(yo)
             jugada = p.choose(estado)
             if jugada is None:
                 continue
@@ -272,7 +281,9 @@ def jugar(motor: Motor, politicas, mazos, semilla: int, nivel=11, al_mirar=None,
         cola = [q for q in cola if q[0] > s["tick"]]
         manos = [p["hand"] for p in s["players"]]
         for yo, o, r in zip(de, ordenes, motor.b.step(ordenes, MIRADA)):
-            if r[1] == 0:
+            if o[1] == BOTON:
+                motor.habilidades[yo] += r[1] == 0
+            elif r[1] == 0:
                 if diario is not None and (c := motor.carta_de.get(manos[yo][o[1]])):
                     diario.append((s["tick"], yo, c.name, o[2] * 1000 // CASILLA, o[3] * 1000 // CASILLA))
                 bien[yo] += 1

@@ -32,6 +32,7 @@ from cerebro import tablero as T
 from juego.defensa import Defensa
 from juego.rastro import Rastro
 from juego.bola import Bola
+from juego import habilidad as H
 from juego.remate import Remate
 from juego.suelo_hechizos import Suelo
 from juego.politica import CON_COPIAS, CRIAS, FAMILIA, MEMORIA_OCULTA, MITAD, GRUPOS, LANZAS, PADRES, PANDILLA, TROPA_A_CARTA, PoliticaCerebro, carta_de_grupo
@@ -368,7 +369,8 @@ class PoliticaKata(PoliticaCerebro):
 
     def __init__(self, mazo, reloj=None, semilla: int = 0, paciencia: int = PACIENCIA, cada: int = 5, ganas: float = 0.0,
                  piensa: int = 0, adelanta: int = 35, salva: int = 1, limite: float = 0.0, futuro: int = 0, adivina: int = 0,
-                 rastrea: int = 0, firme: int = 2, bola: float = 0.0):
+                 rastrea: int = 0, firme: int = 2, bola: float = 0.0, habilidad: int = 0):
+        self.heroes: list[str] = []                         # las cartas de héroe de mi mazo, por su nombre
         """``ganas``: 0 es como fue entrenada; más alto tira cartas más seguido.
 
         ``piensa``: cuántas jugadas prueba en el espejo antes de tirar una carta (0: ninguna). ``adelanta``: cuántos ticks mira.
@@ -382,6 +384,7 @@ class PoliticaKata(PoliticaCerebro):
         """
         self.rastrea, self.firme = rastrea, firme
         self.umbral_bola = bola                             # ``juego/bola.py``; 0, apagada
+        self.minimo_habilidad, self.sin_habilidad = habilidad, 0.0       # ``juego/habilidad.py``; 0, apagada
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
         self.futuro, self.adivina, self.formas = futuro, adivina, None
@@ -424,6 +427,14 @@ class PoliticaKata(PoliticaCerebro):
         self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
         self.vivas = {}                                    # (tropa, mía) -> último tick en que el espejo la tenía viva
         self.metida = {}                                   # (carta, mía) -> tick en que se metió en el espejo
+
+    def habilidad(self, state, coste: float) -> bool:
+        """¿Pulso ahora la habilidad de mi héroe? Solo lo pregunta el simulador."""
+        t = self.reloj()
+        if t < self.sin_habilidad or not H.conviene(state, self.heroes, coste, self.minimo_habilidad):
+            return False
+        self.sin_habilidad = t + H.ESPERA
+        return True
 
     def choose(self, state) -> Play | None:
         """Un fallo suelto no puede dejar al bot quieto el resto de la partida: se apunta y se sigue mirando."""
