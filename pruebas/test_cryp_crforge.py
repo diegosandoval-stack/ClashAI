@@ -15,3 +15,9 @@ def test_nombres_de_cryp():
     assert cc.carta("mega-minion-hero")["nombre"] == "MegaMinion"
     assert cc.carta("the-log")["nombre"] == "Log"
     assert cc.carta("skeleton-barrel-ev1")["nombre"] == "SkeletonBalloon"
+
+
+def test_las_habilidades_van_en_su_hora():
+    ej = {"cmd": [{"ct": 153, "c": {"t": 10}}, {"ct": 153, "c": {"t": 90}}], "endTick": 100}
+    r = cc.con_habilidades(ej, [cc.orden_de_habilidad(50, 1, 5000006)])
+    assert [o["c"]["t"] for o in r["cmd"]] == [10, 50, 90] and r["cmd"][1]["c"]["t2"] == 70 and len(ej["cmd"]) == 2

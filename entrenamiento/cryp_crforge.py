@@ -153,9 +153,11 @@ def _montar(ej: dict):
     return J["batalla"].build(J["tablas"], plan)
 
 
-def _jugar(partida, fin: int, habilidades: list, ordenes: list) -> int:
-    """Avanza hasta el final, pulsando las habilidades a su hora. Devuelve cuántas no encontraron a su héroe."""
-    motor, pendientes, sin_heroe = partida.getBattle(), list(habilidades), 0
+def _jugar(partida, fin: int, habilidades: list, ordenes: list) -> tuple[int, list[dict]]:
+    """Avanza hasta el final, pulsando las habilidades a su hora.
+
+    Devuelve cuántas no encontraron a su héroe y las órdenes de las que sí, ya con el número de la unidad, para la repetición."""
+    motor, pendientes, sin_heroe, pulsadas = partida.getBattle(), list(habilidades), 0, []
     jugadas_de = collections.defaultdict(list)
     for n, o in enumerate(ordenes):
         jugadas_de[o["c"]["idLo"] - 1, o["c"]["sel"]["os"]].append((o["c"]["t"], f"cmd{n}"))
@@ -164,14 +166,23 @@ def _jugar(partida, fin: int, habilidades: list, ordenes: list) -> int:
             t, lado, posibles = pendientes.pop(0)
             hechas = {str(x.name()): x for x in partida.getPlays()}
             anteriores = sorted(((tt, n) for c in posibles for tt, n in jugadas_de[lado, carta(c)["id"]] if tt < t), reverse=True)
-            unidad = next((str(u.name()) for _, n in anteriores if n in hechas for u in hechas[n].units()
-                           if u.getData().ability() is not None), None)
+            unidad = next((u for _, n in anteriores if n in hechas for u in hechas[n].units() if u.getData().ability() is not None), None)
             if unidad:
-                partida.useAbility(int(paso + 21), lado, unidad, f"habilidad{paso}-{lado}-{len(pendientes)}")
+                partida.useAbility(int(paso + 21), lado, str(unidad.name()), f"habilidad{paso}-{lado}-{len(pendientes)}")
+                pulsadas.append(orden_de_habilidad(paso + 1, lado, int(unidad.getId())))
             else:
                 sin_heroe += 1
         motor.step()
-    return sin_heroe
+    return sin_heroe, pulsadas
+
+
+def orden_de_habilidad(t: int, lado: int, unidad: int) -> dict:
+    return {"ct": 189, "c": {"t": t, "t2": t + 20, "idHi": 1, "idLo": lado + 1, "cgid": unidad}}
+
+
+def con_habilidades(ej: dict, pulsadas: list[dict]) -> dict:
+    """La repetición entera: las cartas y las habilidades, por orden de hora."""
+    return {**ej, "cmd": sorted([*ej["cmd"], *pulsadas], key=lambda o: o["c"]["t"])}
 
 
 def _torres(partida) -> list[list[int]]:
@@ -183,7 +194,7 @@ def _torres(partida) -> list[list[int]]:
     return vidas
 
 
-def repetir(fila: dict) -> dict:
+def repetir(fila: dict, carpeta: str | None = None) -> dict:
     try:
         p = json.loads(fila["payload_json"])
         claves = [[c["card_key"] for c in p["battle"][s]["players"][0]["deck"]] for s in LADOS]
@@ -204,7 +215,9 @@ def repetir(fila: dict) -> dict:
             mazos.append(mazo)
         ej, habilidades = escenario(p, mazos)
         partida = _montar(ej)
-        sin_heroe = _jugar(partida, ej["endTick"], habilidades, ej["cmd"])
+        sin_heroe, pulsadas = _jugar(partida, ej["endTick"], habilidades, ej["cmd"])
+        if carpeta:
+            Path(carpeta, f"{fila['replay_tag']}.json").write_text(json.dumps(con_habilidades(ej, pulsadas)))
         m = partida.getMatch()
         real = [p["battle"][s]["players"][0]["source_final_tower_hp"] for s in LADOS]
         return {"error": None, "rechazadas": [int(x.matchCode()) for x in partida.getPlays() if x.matchCode() != 0],
@@ -230,12 +243,15 @@ def main() -> None:
     a.add_argument("--partidas", type=int, default=200)
     a.add_argument("--procesos", type=int, default=2)
     a.add_argument("--salida")
+    a.add_argument("--escenarios", help="carpeta donde dejar cada partida como repetición, para sacar de ella las decisiones")
     o = a.parse_args()
     filas = []
     for f in sorted(glob.glob(str(RAIZ / "datos/cryp/test-*.parquet"))):
         filas += [x for x in pq.read_table(f).to_pylist() if x["source"] == "top_1000"]
+    if o.escenarios:
+        Path(o.escenarios).mkdir(parents=True, exist_ok=True)
     with get_context("spawn").Pool(o.procesos, initializer=arrancar) as pool:
-        r = pool.map(repetir, filas[:o.partidas], chunksize=2)
+        r = pool.map(functools.partial(repetir, carpeta=o.escenarios), filas[:o.partidas], chunksize=2)
     if o.salida:
         Path(o.salida).write_text(json.dumps(r))
     v = [x for x in r if not x["error"]]
