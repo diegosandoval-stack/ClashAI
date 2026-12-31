@@ -1,0 +1,3 @@
+Fotos del TCL (368x652), 31-12-2026, con el nombre del rival y la mano tapados de negro. marcas.json: tropas del RIVAL puestas a mano; px = pies aproximados en la foto.
+NO estan marcadas todas las tropas de cada foto: una tropa sin marca no es un invento del visor. La partida 145446 va sin marcas.
+Los nombres con -hero salen de mirar las fotos; que la Mosquetera es heroe lo confirmo el dueno.
