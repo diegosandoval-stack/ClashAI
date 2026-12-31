@@ -1,10 +1,11 @@
 ﻿# Instala, actualiza y enciende el bot en Windows 11.
-#   bot.ps1 jugar         juega la partida que empieces, con el consejo de siempre y cualquier mazo (lo mismo que solo bot.ps1)
+#   bot.ps1               abre un menu para elegir con que bot jugar; al pararlo vuelve al menu, para cambiar
+#   bot.ps1 jugar         juega la partida que empieces, con el consejo de siempre y cualquier mazo
 #   bot.ps1 jugar hog     con el especialista en el mazo Hog 2.6 (la primera vez baja 77 MB mas)
 #   bot.ps1 parar         apaga el que este jugando (desde otra ventana; en la suya vale Ctrl+C)
 # La primera vez baja unos 580 MB. Si se corta el internet o cierras la ventana, vuelve a ejecutarlo: sigue donde iba.
-param([ValidateSet('jugar', 'parar')][string]$Orden = 'jugar', [ValidateSet('normal', 'hog')][string]$Cerebro = 'normal',
-    [string]$Carpeta = "$env:SystemDrive\ClashAI", [switch]$SinEncender)
+param([ValidateSet('jugar', 'parar')][string]$Orden, [ValidateSet('normal', 'hog')][string]$Cerebro = 'normal',
+    [string]$Carpeta = "$env:SystemDrive\ClashAI", [switch]$SinEncender, [switch]$SinActualizar)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $rama = 'https://codeload.github.com/diegosandoval-stack/ClashAI/zip/refs/heads/claude/clever-fermat-edytxr'
@@ -44,7 +45,60 @@ function Insistir($nombre, [scriptblock]$orden) {
     Parar 'No se pudo. Mandame una foto de esta ventana.'
 }
 
+# Un acceso directo en el escritorio, solo la primera vez: con doble clic, Windows abre los .ps1 en el Bloc de notas.
+function Acceso {
+    $marca = Join-Path $Carpeta 'acceso.txt'
+    if (-not $env:SystemRoot -or (Test-Path $marca) -or -not (Test-Path "$Carpeta/bot.ps1")) { return }
+    try {
+        $a = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'ClashAI.lnk'))
+        $a.TargetPath = Join-Path $PSHOME 'powershell.exe'
+        $a.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Carpeta\bot.ps1`""
+        $a.WorkingDirectory = $Carpeta
+        $a.Save()
+        Set-Content $marca 'hecho'
+        Write-Host 'Te deje un acceso directo en el escritorio: ClashAI.' -ForegroundColor Green
+    } catch { Write-Host 'No pude crear el acceso directo del escritorio. No pasa nada.' }
+}
+
+# Cada eleccion se hace en otro PowerShell, en esta misma ventana: si algo falla, se vuelve al menu.
+function Elegir {
+    $yo = (Get-Process -Id $PID).Path
+    $alDia = $false
+    while ($true) {
+        Write-Host "`n=== ClashAI ===" -ForegroundColor Cyan
+        Write-Host '  1  Jugar con cualquier mazo (el bot de siempre)'
+        Write-Host '  2  Jugar con Hog 2.6 (el especialista)'
+        Write-Host '  3  Preparar las fotos de la ultima partida para mandarlas'
+        Write-Host '  4  Apagar un bot que este jugando en otra ventana'
+        Write-Host '  0  Salir'
+        $que = Read-Host 'Escribe el numero y pulsa Enter'
+        if ($null -eq $que) { return }
+        $guion = if (Test-Path "$Carpeta/bot.ps1") { "$Carpeta/bot.ps1" } else { $PSCommandPath }
+        $con = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $guion)
+        $mas = @('-Carpeta', $Carpeta)
+        if ($alDia) { $mas += '-SinActualizar' }
+        switch ($que.Trim()) {
+            '1' { & $yo @con jugar normal @mas; $alDia = $true; Acceso }
+            '2' { & $yo @con jugar hog @mas; $alDia = $true; Acceso }
+            '3' {
+                if (-not (Test-Path $python)) { Write-Host 'Primero juega una partida.' -ForegroundColor Yellow; break }
+                Push-Location $Carpeta
+                $zip = & $python -m juego.grabar | Select-Object -Last 1
+                Pop-Location
+                if ($zip -and (Test-Path $zip)) {
+                    Write-Host "Listo: $zip`nSubelo al chat." -ForegroundColor Green
+                    if ($env:SystemRoot) { explorer.exe "/select,$zip" }
+                } else { Write-Host 'No pude preparar las fotos. Mandame una foto de esta ventana.' -ForegroundColor Yellow }
+            }
+            '4' { & $yo @con parar @mas }
+            '0' { return }
+            default { Write-Host 'Escribe 1, 2, 3, 4 o 0.' -ForegroundColor Yellow }
+        }
+    }
+}
+
 $env:PYTHONUTF8 = '1'
+if (-not $Orden -and -not $SinEncender) { Elegir; exit 0 }
 if ($Orden -eq 'parar') {
     if (-not (Test-Path $python)) { Write-Host 'El bot no esta instalado: no hay nada que apagar.'; exit 0 }
     Set-Location $Carpeta
@@ -55,12 +109,13 @@ if ($Orden -eq 'parar') {
 if ((Test-Path $python) -and (Test-Path "$Carpeta/bot/control.py")) {
     Set-Location $Carpeta
     & $python -m bot.control activo
-    if ($LASTEXITCODE -eq 0) { Parar 'Ya hay un bot jugando. Para apagarlo: bot.ps1 parar' }
+    if ($LASTEXITCODE -eq 0) { Parar 'Ya hay un bot jugando. Para apagarlo: opcion 4 del menu, o pulsa P en su ventana.' }
 }
 
 New-Item -ItemType Directory -Force $Carpeta, $bajadas | Out-Null
 
-# 1. El codigo del bot, siempre al dia. Si no hay internet, se usa el que ya esta.
+# 1. El codigo del bot, siempre al dia. Si no hay internet, se usa el que ya esta. Desde el menu, solo la primera vez que se elige.
+if (-not $SinActualizar -or -not (Test-Path "$Carpeta/requirements-pc.txt")) {
 Write-Host "`n1 de 5: codigo del bot (4 MB)" -ForegroundColor Cyan
 $zip = Join-Path $bajadas 'codigo.zip'
 curl.exe -L --fail --retry 5 --retry-all-errors --connect-timeout 20 -o $zip $rama
@@ -68,6 +123,7 @@ if ($LASTEXITCODE -eq 0) {
     tar.exe -xf $zip -C $Carpeta --strip-components 1
     if ($LASTEXITCODE -ne 0) { Parar 'No se pudo descomprimir. Vuelve a ejecutarlo.' }
 } elseif (-not (Test-Path "$Carpeta/requirements-pc.txt")) { Parar 'No hay internet. Vuelve a ejecutarlo cuando vuelva.' }
+}
 
 # 2. El cerebro de CR-Kata, de la pagina de su autor.
 Bajar '2 de 5: cerebro (75 MB)' 'https://github.com/chen-006/CR-Kata-v2/releases/download/v1.2.0/enhanced_actor.npz' `

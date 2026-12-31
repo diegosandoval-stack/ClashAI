@@ -8,6 +8,8 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 - **Sin Discord, y especialista en Hog 2.6 (31-12-2026, encargo del dueño).** Dos órdenes: `C:\ClashAI\bot.ps1 jugar` (consejo de siempre, cualquier mazo), `jugar hog` (especialista) y `bot.ps1 parar`
   (o Ctrl+C). Se quitaron `/batalla` y todo lo demás de Discord; las partidas se graban igual, y `mazo.json` dice ahora qué `cerebro` jugó. `juego/especialista.py`, `bot/control.py`.
   - El especialista (riccont/crai v0.2, AGPL, commit `e8713a3`) corre con el programa de Mastermind, en modo seguro. Su mazo es fijo (`mazo_hog` en `ajustes.yaml`) y el lector no aprende otras cartas.
+  - **Menú (lo pidió el dueño el 31-12-2026):** `bot.ps1` sin orden deja elegir bot, preparar el .zip de fotos y apagar; con la tecla P se para el bot y se vuelve al menú. Deja un acceso directo "ClashAI" en el escritorio.
+    Un cerebro nuevo se añade como otra línea en `Elegir` (`bot.ps1`). El menú y su acceso directo no se han probado en Windows.
   - **Espera a que juegue el otro.** Con un rival quieto (6 partidas, simulador), su primera carta salía a los 273-282 s; con nuestra regla (elixir lleno 3 s = tirar), a los 15 s. El consejo, a los 10.
   - Medida (Hog 2.6 contra Hog 2.6, `--parpadea 1`, semilla 700000, contra `hoy`): **73-47** (61 % [52-69], 120 partidas): gana. `hoy` no lleva CRYPtonite. Midiéndose contra mazos variados. Sin probar en el juego real.
   - No pulsa la habilidad de la Mosquetera héroe (ningún cerebro lo hace). CRYPtonite, de tercer voto en `jugar`, encendido otra vez el 31-12-2026 con el sí del dueño (`TRIO` en `juego/kata.py`); en `jugar hog` no opina.

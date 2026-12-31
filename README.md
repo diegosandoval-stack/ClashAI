@@ -7,7 +7,8 @@ Bot de Clash Royale para practicar en amistosas, controlado desde PowerShell. Us
 En Windows: `emulador.ps1` instala y abre el Android; `bot.ps1` instala, actualiza y enciende el bot:
 
 - `bot.ps1 jugar`: el bot de siempre, con cualquier mazo. `bot.ps1 jugar hog`: el especialista, solo con Hog 2.6.
-- `bot.ps1 parar`: lo apaga (o Ctrl+C en su ventana).
+- `bot.ps1`, sin nada más: un menú para elegir con qué bot jugar, preparar las fotos o apagar. La tecla P para el bot y vuelve al menú.
+- `bot.ps1 parar`: lo apaga.
 
 El especialista es [riccont/crai](https://github.com/riccont/crai) (AGPL-3.0), afinado de [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1).
 

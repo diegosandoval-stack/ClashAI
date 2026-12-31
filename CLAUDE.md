@@ -33,7 +33,7 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 
 ## Reglas que no se rompen
 
-- **Solo dos órdenes: jugar y parar** (31-12-2026, el dueño: "no necesitamos más"). `/batalla` se quitó por decisión suya: el bot nunca busca rivales.
+- **Solo dos órdenes: jugar y parar** (31-12-2026, el dueño: "no necesitamos más"). `/batalla` se quitó por decisión suya: el bot nunca busca rivales. `bot.ps1` sin orden abre un menú para elegir el bot (lo pidió después).
 - **Preguntar antes de decidir algo por el dueño.** Lo técnico se decide con partidas, no hace falta preguntarlo.
 - **Mazo:** la cuenta empieza con las cartas iniciales y pasa a Hog 2.6 cuando las desbloquee. El bot debe servir para ambos.
 - **Entrenamiento largo autorizado**: el que haga falta, aunque sean días.

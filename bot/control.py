@@ -1,6 +1,6 @@
 """Las dos órdenes del dueño, desde PowerShell (las llama ``bot.ps1``):
 
-    python -m bot.control jugar [hog]    juega la partida que él empiece; no busca rivales. Sigue hasta la orden de parar o Ctrl+C
+    python -m bot.control jugar [hog]    juega la partida que él empiece; no busca rivales. Sigue hasta la orden de parar o la tecla P
     python -m bot.control parar          apaga el bot que esté jugando, desde otra ventana
 
 ``jugar``: el consejo de siempre, con cualquier mazo. ``jugar hog``: el especialista, con el mazo Hog 2.6 (``mazo_hog`` en ajustes.yaml).
@@ -130,6 +130,18 @@ def crear_motor(cerebro: str, ajustes: dict) -> Motor:
                  emotes=bool(ajustes.get("emotes", True)), foto_por_pedido=bool(ajustes.get("foto_por_pedido", False)), fijo=hog)
 
 
+def pulsada(tecla: str = "p") -> bool:
+    """Si se ha pulsado esa tecla en la ventana. Solo en Windows; no espera."""
+    try:
+        import msvcrt
+    except ImportError:
+        return False
+    si = False
+    while msvcrt.kbhit():
+        si |= msvcrt.getwch().lower() == tecla
+    return si
+
+
 def jugar(cerebro: str = "", puerto: int = PUERTA) -> int:
     try:
         puerta = Puerta(puerto)
@@ -149,8 +161,8 @@ def jugar(cerebro: str = "", puerto: int = PUERTA) -> int:
         if cerebro == "hog" and type(motor.politica).__name__ != "PoliticaEspecialista":
             print(f"OJO: el especialista no abre; juega {elegido}. Manda una foto de esta ventana.")
         print(f"\nEncendido: juega {elegido}. Empieza la amistosa desde tu celular.\n"
-              "Para apagarlo: Ctrl+C en esta ventana, o 'bot.ps1 parar' en otra. No la cierres con la X.\n", flush=True)
-        while motor.encendido and not puerta.pedido.wait(0.5):
+              "Para apagarlo o cambiar de bot: pulsa P en esta ventana. No la cierres con la X.\n", flush=True)
+        while motor.encendido and not puerta.pedido.wait(0.5) and not pulsada():
             pass
     except KeyboardInterrupt:
         pass

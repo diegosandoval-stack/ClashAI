@@ -201,3 +201,15 @@ def test_nada_pide_discord():
     for f in ("bot.ps1", "requirements-pc.txt", "bot/control.py", "juego/motor.py"):
         texto = (raiz / f).read_text(encoding="utf-8-sig").lower()
         assert "discord_token" not in texto and "import discord" not in texto and "discord.py" not in texto
+
+
+def test_la_tecla_p_para(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from bot.control import pulsada
+    teclas = list("xP")
+    monkeypatch.setitem(sys.modules, "msvcrt", SimpleNamespace(kbhit=lambda: bool(teclas), getwch=lambda: teclas.pop(0)))
+    assert pulsada() and not teclas                        # la última también se gasta: no le llega al menú
+    assert not pulsada()
+    teclas[:] = "ab"
+    assert not pulsada()
