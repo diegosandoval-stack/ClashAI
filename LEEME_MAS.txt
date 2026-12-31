@@ -1,0 +1,3 @@
+Mas fotos del TCL (368x652), 30 y 31-12-2026, elegidas porque el bot leia alguna tropa del rival. Nombre del rival y mano, tapados.
+lecturas.json: lo que leyo el bot en la mirada mas cercana [nombre, x, y, seguridad]. SON LECTURAS DEL VISOR VIEJO, CON ERRORES: no usarlas como respuestas.
+marcas_mas.json: tropas del RIVAL puestas a mano (mismo formato y limites que marcas.json).
