@@ -331,7 +331,7 @@ kata = functools.cache(Kata)
 # con las que se ha medido todo. ``rastrea``: ``juego/rastro.py``; apagado desde el 30-12-2026 por decisión del dueño (jugaba peor en sus partidas).
 EN_EL_PC = {"rastrea": 0, "firme": 1, "paciencia": 7}
 PIENSA_CONSEJO = False                                     # probar jugadas en el espejo antes de tirar: al consejo no le ha hecho ganar más
-TRIO = False                                               # CRYPtonite de tercer voto: apagado desde el 30-12-2026 por decisión del dueño
+TRIO = True                                                # CRYPtonite de tercer voto: el dueño lo apagó el 30-12-2026 para comparar y lo volvió a encender el 31
 
 
 def abrir(cerebro, mazo, piensa=0, **ajustes):

@@ -94,7 +94,11 @@ class Puerta:
 def _llama(mensaje: bytes, puerto: int, espera: float):
     """La respuesta del bot que está jugando, o ``None`` si no hay ninguno."""
     try:
-        with socket.create_connection(("127.0.0.1", puerto), timeout=2) as c:
+        c = socket.create_connection(("127.0.0.1", puerto), timeout=2)
+    except OSError:                                        # también si tarda: Windows insiste 2 s en una puerta cerrada, y parecía que había un bot
+        return None
+    try:
+        with c:
             c.settimeout(espera)
             c.sendall(mensaje)
             trozos = []
