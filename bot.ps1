@@ -60,39 +60,113 @@ function Acceso {
     } catch { Write-Host 'No pude crear el acceso directo del escritorio. No pasa nada.' }
 }
 
+# Como esta el celular, para verlo en el menu. $null si aun no hay con que mirarlo.
+function Celular {
+    if (-not $script:adb) {
+        $script:adb = @("$Carpeta/framework", "$Carpeta/.venv/Lib/site-packages/clashroyalebuildabot") | Where-Object { Test-Path $_ } |
+            ForEach-Object { Get-ChildItem $_ -Recurse -Filter 'adb.exe' -ErrorAction SilentlyContinue } | Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (-not $script:adb) { return $null }
+    $ErrorActionPreference = 'Continue'
+    try { $r = (& $script:adb devices 2>$null) -join "`n" } catch { return $null }
+    if ($r -match '\tdevice') { return 'conectado' }
+    if ($r -match '\tunauthorized') { return 'permiso' }
+    return 'no'
+}
+
+# El menu: flechas y Enter, o el numero. Devuelve la opcion elegida.
+function Menu($opciones, $marcada, $celular) {
+    $teclas = -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected
+    $ancho = 62
+    if ($teclas) { Clear-Host; [Console]::CursorVisible = $false }
+    try {
+        while ($true) {
+            if ($teclas) { [Console]::SetCursorPosition(0, 0) }
+            Write-Host ''
+            Write-Host ('  ╔' + '═' * $ancho + '╗') -ForegroundColor DarkCyan
+            Write-Host '  ║' -ForegroundColor DarkCyan -NoNewline
+            Write-Host '   C L A S H   A I' -ForegroundColor Yellow -NoNewline
+            Write-Host ('tu rival para practicar  '.PadLeft($ancho - 18)) -ForegroundColor DarkGray -NoNewline
+            Write-Host '║' -ForegroundColor DarkCyan
+            Write-Host ('  ╚' + '═' * $ancho + '╝') -ForegroundColor DarkCyan
+            Write-Host '   Celular: ' -ForegroundColor Gray -NoNewline
+            switch ($celular) {
+                'conectado' { Write-Host ('● conectado'.PadRight(52)) -ForegroundColor Green }
+                'permiso' { Write-Host ('● desbloquealo y acepta la depuracion por USB'.PadRight(52)) -ForegroundColor Yellow }
+                'no' { Write-Host ('● no lo veo, revisa el cable'.PadRight(52)) -ForegroundColor Red }
+                default { Write-Host ('○ se revisa al jugar'.PadRight(52)) -ForegroundColor DarkGray }
+            }
+            Write-Host ''
+            for ($i = 0; $i -lt $opciones.Count; $i++) {
+                $o = $opciones[$i]
+                if ($teclas -and $i -eq $marcada) {
+                    Write-Host (" ► $($o.Tecla)  $($o.Titulo)".PadRight($ancho + 4)) -ForegroundColor Black -BackgroundColor Cyan
+                    Write-Host ("      $($o.Nota)".PadRight($ancho + 4)) -ForegroundColor Cyan
+                } else {
+                    Write-Host "   $($o.Tecla)" -ForegroundColor Yellow -NoNewline
+                    Write-Host ("  $($o.Titulo)".PadRight($ancho)) -ForegroundColor White
+                    Write-Host ("      $($o.Nota)".PadRight($ancho + 4)) -ForegroundColor DarkGray
+                }
+            }
+            Write-Host ''
+            if (-not $teclas) {
+                $n = Read-Host '  Escribe el numero y pulsa Enter'
+                if ($null -eq $n) { return '0' }
+                if ($opciones.Tecla -contains $n.Trim()) { return $n.Trim() }
+                Write-Host '  Ese numero no esta en la lista.' -ForegroundColor Yellow
+                continue
+            }
+            Write-Host '   ↑ ↓ para moverte    Enter para elegir    o pulsa el numero' -ForegroundColor DarkGray
+            $k = [Console]::ReadKey($true)
+            if ($k.Key -eq 'UpArrow') { $marcada = ($marcada + $opciones.Count - 1) % $opciones.Count }
+            elseif ($k.Key -eq 'DownArrow') { $marcada = ($marcada + 1) % $opciones.Count }
+            elseif ($k.Key -eq 'Enter') { return $opciones[$marcada].Tecla }
+            elseif ($k.Key -eq 'Escape') { return '0' }
+            elseif ($opciones.Tecla -contains [string]$k.KeyChar) { return [string]$k.KeyChar }
+        }
+    } finally { if ($teclas) { [Console]::CursorVisible = $true } }
+}
+
+function Volver { if (-not [Console]::IsInputRedirected) { Write-Host "`n  Pulsa una tecla para volver al menu." -ForegroundColor DarkGray; [Console]::ReadKey($true) | Out-Null } }
+
 # Cada eleccion se hace en otro PowerShell, en esta misma ventana: si algo falla, se vuelve al menu.
 function Elegir {
     $yo = (Get-Process -Id $PID).Path
     $alDia = $false
+    $marcada = 0
+    try { $Host.UI.RawUI.WindowTitle = 'ClashAI' } catch { }
     while ($true) {
-        Write-Host "`n=== ClashAI ===" -ForegroundColor Cyan
-        Write-Host '  1  Jugar con cualquier mazo (el bot de siempre)'
-        Write-Host '  2  Jugar con Hog 2.6 (el especialista)'
-        Write-Host '  3  Preparar las fotos de la ultima partida para mandarlas'
-        Write-Host '  4  Apagar un bot que este jugando en otra ventana'
-        Write-Host '  0  Salir'
-        $que = Read-Host 'Escribe el numero y pulsa Enter'
-        if ($null -eq $que) { return }
+        $falta = if (Test-Path "$Carpeta/especialista/hog26-specialist-v0.2.pt") { '' } else { ' (la primera vez baja 77 MB)' }
+        $opciones = @(
+            @{ Tecla = '1'; Titulo = 'Jugar con cualquier mazo'; Nota = 'El bot de siempre: varios cerebros votan cada jugada' },
+            @{ Tecla = '2'; Titulo = 'Jugar con Hog 2.6'; Nota = "El especialista, solo con ese mazo$falta" },
+            @{ Tecla = '3'; Titulo = 'Preparar las fotos de la ultima partida'; Nota = 'Deja un .zip listo para subirlo al chat' },
+            @{ Tecla = '4'; Titulo = 'Apagar un bot que quedo encendido'; Nota = 'Por si esta jugando en otra ventana' },
+            @{ Tecla = '0'; Titulo = 'Salir'; Nota = '' })
+        $que = Menu $opciones $marcada (Celular)
         $guion = if (Test-Path "$Carpeta/bot.ps1") { "$Carpeta/bot.ps1" } else { $PSCommandPath }
         $con = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $guion)
         $mas = @('-Carpeta', $Carpeta)
         if ($alDia) { $mas += '-SinActualizar' }
-        switch ($que.Trim()) {
-            '1' { & $yo @con jugar normal @mas; $alDia = $true; Acceso }
-            '2' { & $yo @con jugar hog @mas; $alDia = $true; Acceso }
+        if ($que -ne '0' -and -not [Console]::IsOutputRedirected) { Clear-Host }
+        switch ($que) {
+            '1' { $marcada = 0; & $yo @con jugar normal @mas; $bien = $LASTEXITCODE -eq 0; $alDia = $true; Acceso; if ($bien) { Volver } }
+            '2' { $marcada = 1; & $yo @con jugar hog @mas; $bien = $LASTEXITCODE -eq 0; $alDia = $true; Acceso; if ($bien) { Volver } }
             '3' {
-                if (-not (Test-Path $python)) { Write-Host 'Primero juega una partida.' -ForegroundColor Yellow; break }
+                $marcada = 2
+                if (-not (Test-Path $python)) { Write-Host '  Primero juega una partida.' -ForegroundColor Yellow; Volver; break }
+                Write-Host '  Preparando las fotos...' -ForegroundColor Cyan
                 Push-Location $Carpeta
                 $zip = & $python -m juego.grabar | Select-Object -Last 1
                 Pop-Location
                 if ($zip -and (Test-Path $zip)) {
-                    Write-Host "Listo: $zip`nSubelo al chat." -ForegroundColor Green
+                    Write-Host "`n  Listo: $zip`n  Subelo al chat." -ForegroundColor Green
                     if ($env:SystemRoot) { explorer.exe "/select,$zip" }
-                } else { Write-Host 'No pude preparar las fotos. Mandame una foto de esta ventana.' -ForegroundColor Yellow }
+                } else { Write-Host '  No pude preparar las fotos. Mandame una foto de esta ventana.' -ForegroundColor Yellow }
+                Volver
             }
-            '4' { & $yo @con parar @mas }
+            '4' { $marcada = 3; & $yo @con parar @mas; Volver }
             '0' { return }
-            default { Write-Host 'Escribe 1, 2, 3, 4 o 0.' -ForegroundColor Yellow }
         }
     }
 }

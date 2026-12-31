@@ -73,7 +73,7 @@ def dibuja(d: dict) -> str:
     alto = max(len(filas), len(lado))
     filas += [" " * 3 * ANCHO] * (alto - len(filas))
     lado += [""] * (alto - len(lado))
-    return "\n".join(f"{a}  {b}" for a, b in zip(filas, lado)) + f"\n{AZUL}azul: el bot{NADA}   {ROJO}rojo: tú{NADA}   {AMARILLO}(X): última carta{NADA}"
+    return "\n".join(f"{a}  {b}" for a, b in zip(filas, lado)) + f"\n{AZUL}azul: el bot{NADA}   {ROJO}rojo: tú{NADA}   {AMARILLO}(X): última carta{NADA}   {GRIS}P: parar o cambiar de bot{NADA}"
 
 
 class Vista:
