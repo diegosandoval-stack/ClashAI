@@ -18,6 +18,11 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
     llevan Hog 2.6, así que desde la nube no se puede saber. Si falta alguna, quitar su `_ev1` o `_hero` en `mazo_hog`; (4) `parar` desde otra ventana y ver que la pantalla del celular vuelve a su tamaño;
     (5) la Mosquetera héroe y las evoluciones, que se lean en la mano. Probado solo en Linux con un celular de mentira y `bot.ps1` con PowerShell 7; en Windows, nada aún.
 
+- **Visor: con las fotos del TCL, el nuestro gana y los otros NO se ponen (31-12-2026).** 73 fotos (rama `fotos-tcl-2026-12-31`, no juntarla), 112 tropas del rival marcadas. Encontradas / con el nombre bien:
+  el nuestro a 0,4, 52 / 34; a 0,3, 83 / 49; a 0,2, 110 / 62. `sacha9214` a 0,25, 55 / 27. JANOWN v8 a 0,25, 12 / 7; v10, 17 / 13. El clasificador de JANOWN sobre lo que encuentra el nuestro: 16 a 26 de 110, frente a 62.
+  Las marcas favorecen al nuestro en encontrar (salieron de él) y lo perjudican en nombres; aun así, mirado a ojo, JANOWN casi no ve nada en el campo de Navidad. Lo de los vídeos (abajo) no vale para el TCL.
+  Lo que hay que arreglar del nuestro: a la **Mosquetera héroe no la acierta nunca (0 de 24: mago, príncipe...)**, y con 0,4 se deja la mitad. Siguiente: enseñarle con estas fotos (`entrenamiento/nombres.py`, sin cambiarlo),
+  examinando siempre con una partida que no vio.
 - **Visor nuevo (31-12-2026, encargo del dueño: "necesito un buen visor"): candidato, `v8` de JANOWN más su clasificador de recortes.** Medido en 367 tropas de 10 vídeos que nuestra red de nombres
   no vio, a la mitad de tamaño (parecido a la foto del bot). Vistas / con el nombre bien, del total: el nuestro con su umbral de 0,4, 40-49 % / 37-43 %; `sacha9214` a 0,25, 67 % / 47 % (62 % con el clasificador de
   JANOWN); JANOWN v8 a 0,25, 74 % / 47 % (**70 % con su clasificador**). Inventadas en 171 fotos, sin contar torres ni elixir: el nuestro 123 de 357, sacha 182 de 526, JANOWN v8 unas 56 de 400.
