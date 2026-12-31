@@ -66,6 +66,7 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 - **30-12-2026: el dueño ya quiere usar Kaggle** (antes dijo que no), lo más que se pueda; quiere que juegue muy bien con cualquier mazo. Falta que cree la cuenta y verifique el teléfono. Visto en la ayuda oficial: GPU P100 gratis, 30 h por semana (a veces más), sesiones de 12 h. Se le dijo que imitar partidas no lo hace invencible; primero, la vista.
 
+- **Ensayo del cuaderno 3 (31-12-2026): el examen está bien montado.** La orden del cuaderno en la nube (precisión completa) con el Mastermind sin entrenar contra `hoy`: **100-100 (50 % [43-57])**, 200 partidas, semilla 680000 (650000 y 660000 siguen sin usar). Falta ver el cuaderno entero en Kaggle con la salida del 2.
 - **Regla "Bola de fuego a un grupo" (30-12-2026): medida y RECHAZADA.** `bola=6` contra el bot sin ella, mazo del dueño, con fallos de vista, 200 partidas (semilla 671000): **gana 57 (28,5 % [23-35])**. Queda apagada (`juego/bola.py`). Que la Bola se quede en la mano no se arregla tirándola antes.
 - **Tanda de 10 del 30-12-2026** (`resultados/grabadas`, 13:47 a 14:17; todas con tres cerebros y rastro): 3 ganadas, 3 perdidas, 4 sin saber. Se repite: gasta en cartas baratas y las caras se quedan en la mano (Bola de fuego 220 s en la última).
 
