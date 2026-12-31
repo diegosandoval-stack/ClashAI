@@ -201,6 +201,47 @@ def aprende(red, x, y, scaler, device, azar=None, maximo=384):
         torch.cuda.empty_cache()
 
 
+ESCALA = 1024.0          # con la de fábrica (65536) los primeros pasos en float16 se desbordan
+MALOS_SEGUIDOS = 20      # pasos seguidos sin un error que sea un número, y se para; al principio, a la primera
+
+
+def junta_gradientes(red, mundo: int) -> None:
+    """La media de los gradientes de todas las GPU, para que todas apliquen lo mismo. Va **antes** de ``scaler.unscale_``: así, si a una se le
+    desbordan, todas lo ven y todas se saltan el paso. Al revés, las otras aplicaban el infinito y la red quedaba en ``nan`` (31-12-2026)."""
+    planos = torch.cat([(p.grad if p.grad is not None else torch.zeros_like(p)).flatten() for p in red.parameters()])
+    torch.distributed.all_reduce(planos)
+    planos /= mundo
+    ini = 0
+    for p in red.parameters():
+        p.grad = planos[ini:ini + p.numel()].view_as(p).clone()
+        ini += p.numel()
+
+
+def aplica(red, opt, scaler, mundo: int) -> None:
+    """Con los gradientes ya calculados: juntarlos, quitarles la escala, recortarlos y mover la red (o saltarse el paso si se desbordaron)."""
+    if mundo > 1:
+        junta_gradientes(red, mundo)
+    scaler.unscale_(opt)
+    torch.nn.utils.clip_grad_norm_(red.parameters(), 1.0)
+    scaler.step(opt)
+    scaler.update()
+    opt.zero_grad(set_to_none=True)
+
+
+def vigila(partes, paso: int, seguidos: int) -> int:
+    """Para el entrenamiento si el error deja de ser un número: seguir solo gastaría GPU. Devuelve cuántos van seguidos."""
+    if np.isfinite(partes).all():
+        return 0
+    seguidos += 1
+    if paso <= 5 or seguidos >= MALOS_SEGUIDOS:
+        raise SystemExit(f"PARADO para no gastar GPU: en el paso {paso} el error no es un número (puerta, cartas, casillas: {list(partes)}).")
+    return seguidos
+
+
+def _sana(red) -> bool:
+    return all(bool(torch.isfinite(p).all()) for p in red.parameters())
+
+
 def _guarda_punto(archivo, estado):
     parte = Path(f"{archivo}.parte")
     torch.save(estado, parte)
@@ -246,13 +287,15 @@ def main(argv=None):
     red, guardado = secuencia.abrir()
     red.to(device).train()                                # no tiene capas que cambien entre entrenar y jugar
     opt = torch.optim.AdamW(red.parameters(), lr=o.lr, weight_decay=0.01)
-    scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
+    scaler = torch.amp.GradScaler(init_scale=ESCALA, enabled=device.type == "cuda")
     azar = torch.Generator().manual_seed(yo)
     o.salida.mkdir(parents=True, exist_ok=True)
     punto, paso = o.salida / "punto.pt", 0
     if punto.exists():
         antes = torch.load(punto, map_location="cpu", weights_only=True)
         red.load_state_dict(antes["red"])
+        if not _sana(red):
+            raise SystemExit(f"PARADO: {punto} es de un entrenamiento estropeado (valores que no son números). Lanzar sin esa entrada.")
         opt.load_state_dict(antes["opt"])
         scaler.load_state_dict(antes["scaler"])
         paso = antes["paso"]
@@ -277,9 +320,11 @@ def main(argv=None):
 
     cargador = torch.utils.data.DataLoader(Lotes(), batch_size=None, num_workers=o.hilos, prefetch_factor=2 if o.hilos else None)
     empezado = guardado_en = time.time()
-    suma, veces, modelo = np.zeros(3), 0, red
+    suma, veces, modelo, seguidos = np.zeros(3), 0, red, 0
 
     def guarda_todo():
+        if not _sana(red):                                 # no pisar lo último bueno
+            raise SystemExit(f"PARADO: en el paso {paso} la red tiene valores que no son números; no se guarda.")
         estados = [azar.get_state()]
         if mundo > 1:
             estados = [None] * mundo
@@ -293,20 +338,9 @@ def main(argv=None):
         for g in opt.param_groups:
             g["lr"] = o.lr * calienta * (0.1 + 0.45 * (1 + math.cos(math.pi * paso / total)))
         partes = aprende(modelo, x, y, scaler, device, azar=azar)
-        scaler.unscale_(opt)
-        if mundo > 1:                                      # se juntan los gradientes de las GPU a mano: así la red es la misma clase siempre
-            planos = torch.cat([(p.grad if p.grad is not None else torch.zeros_like(p)).flatten() for p in red.parameters()])
-            torch.distributed.all_reduce(planos)
-            planos /= mundo
-            ini = 0
-            for p in red.parameters():
-                p.grad = planos[ini:ini + p.numel()].view_as(p).clone()
-                ini += p.numel()
-        torch.nn.utils.clip_grad_norm_(red.parameters(), 1.0)
-        scaler.step(opt)
-        scaler.update()
-        opt.zero_grad(set_to_none=True)
+        aplica(red, opt, scaler, mundo)
         paso += 1
+        seguidos = vigila(partes, paso, seguidos)
         suma, veces = suma + partes, veces + 1
         # Que las GPU decidan lo mismo: manda la primera.
         ahora = time.time()

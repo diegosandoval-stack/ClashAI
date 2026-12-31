@@ -84,3 +84,35 @@ def test_si_no_cabe_achica_la_tanda_y_repite_el_lote(monkeypatch):
     assert secuencia.TANDA == 16                                        # 64 -> 32 -> 16
     assert visto[-2:] == [(16, 192, 1), (16, 192, 2)]                   # cada trozo con sus casillas
     assert torch.allclose(red.weight.grad, torch.full((1, 2), 2.0))     # la media de los dos, sin restos de los intentos
+
+
+def test_si_a_una_gpu_se_le_desborda_no_se_mueve_ninguna(monkeypatch):
+    torch = pytest.importorskip("torch")
+    from entrenamiento import destilar
+
+    red = torch.nn.Linear(2, 1, bias=False)
+    antes = red.weight.detach().clone()
+    opt = torch.optim.AdamW(red.parameters(), lr=0.1)
+    scaler = torch.amp.GradScaler("cpu", init_scale=8.0)
+    # la otra tarjeta trae un infinito; en la mía todo bien
+    monkeypatch.setattr(torch.distributed, "all_reduce", lambda t: t.add_(torch.tensor([float("inf"), 0.0])))
+    scaler.scale(red(torch.ones(1, 2)).sum()).backward()
+    destilar.aplica(red, opt, scaler, 2)
+    assert torch.equal(red.weight, antes) and scaler.get_scale() == 4.0
+
+    monkeypatch.setattr(torch.distributed, "all_reduce", lambda t: t.mul_(2))
+    scaler.scale(red(torch.ones(1, 2)).sum()).backward()
+    destilar.aplica(red, opt, scaler, 2)
+    assert torch.isfinite(red.weight).all() and not torch.equal(red.weight, antes)
+
+
+def test_se_para_si_el_error_no_es_un_numero():
+    pytest.importorskip("torch")
+    from entrenamiento import destilar
+
+    nan = [float("nan")] * 3
+    with pytest.raises(SystemExit):
+        destilar.vigila(nan, 1, 0)
+    assert destilar.vigila(nan, 100, 0) == 1 and destilar.vigila([1.0, 1.0, 1.0], 101, 5) == 0
+    with pytest.raises(SystemExit):
+        destilar.vigila(nan, 100, destilar.MALOS_SEGUIDOS - 1)

@@ -61,6 +61,30 @@ def igual(datos, device, largo=192) -> bool:
     return bien
 
 
+def media_precision(datos, device, pasos=12, largo=192) -> bool:
+    """Unos pasos de entrenamiento de verdad, como los hará la tarjeta (float16): el error y la red tienen que seguir siendo números."""
+    if device.type != "cuda":
+        print("float16: sin tarjeta gráfica, no se mira.", flush=True)
+        return True
+    torch.manual_seed(0)
+    red, _ = secuencia.abrir()
+    red.to(device).train()
+    x, y = primer_trozo(datos, largo)
+    opt = torch.optim.AdamW(red.parameters(), lr=3e-5)
+    scaler = torch.amp.GradScaler(init_scale=destilar.ESCALA, enabled=True)
+    azar = torch.Generator().manual_seed(0)
+    antes = [p.detach().clone() for p in red.parameters()]
+    errores = []
+    for _ in range(pasos):
+        errores.append(float(destilar.aprende(red, x, y, scaler, device, azar=azar).sum()))
+        destilar.aplica(red, opt, scaler, 1)
+    movida = any(bool((p != q).any()) for p, q in zip(red.parameters(), antes))
+    bien = bool(np.isfinite(errores).all()) and destilar._sana(red) and movida
+    print(f"float16: {pasos} pasos en la tarjeta, error de {errores[0]:.3f} a {errores[-1]:.3f}, escala {scaler.get_scale():.0f}, "
+          f"red {'movida' if movida else 'SIN MOVER'}: {'BIEN' if bien else 'MAL'}", flush=True)
+    return bien
+
+
 def memoriza(datos, device, ejemplos=500, vueltas=60, largo=64) -> bool:
     """Los primeros 500 pasos, a repetir. Cada trozo es de 64 (en procesador, más no cabe en un rato razonable)."""
     lista = []
@@ -149,7 +173,8 @@ def main():
     ap.add_argument("--solo", choices=["igual", "memoriza", "reanuda"])
     o = ap.parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    pruebas = {"igual": lambda: igual(o.datos, device), "memoriza": lambda: memoriza(o.datos, device), "reanuda": lambda: reanuda(o.datos)}
+    # ``igual`` mira también la media precisión: así el cuaderno 2 la comprueba sin cambiarlo
+    pruebas = {"igual": lambda: igual(o.datos, device) and media_precision(o.datos, device), "memoriza": lambda: memoriza(o.datos, device), "reanuda": lambda: reanuda(o.datos)}
     bien = [pruebas[n]() for n in ([o.solo] if o.solo else pruebas)]
     sys.exit(0 if all(bien) else 1)
 
