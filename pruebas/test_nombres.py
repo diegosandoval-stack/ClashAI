@@ -48,6 +48,24 @@ def test_cuenta_los_duendes_que_apenas_asoman_junto_a_mi_torre(detector, nombres
     assert np.array_equal(r[1:], p[1:])                    # en su mitad, mío, otra tropa, casi nada, o más bien uno mío: como estaba
 
 
+def test_crias_de_lava_solo_si_hubo_sabueso(detector, nombres):
+    """31-12-2026: las sombras de los Murciélagos salían como crías de lava, y el rival no llevaba Sabueso."""
+    tropas = [u.name for u in detector.units]
+    sabueso, cria, murcielago = (tropas.index(n) for n in ("lava_hound", "lava_pup", "bat"))
+    nombres.ultimo_sabueso = [-np.inf, -np.inf]
+    p = np.zeros((3, 110, 2), np.float32)
+    p[0, cria, 1], p[1, murcielago, 1], p[2, cria, 0] = 0.7, 0.6, 0.7
+    r = nombres.sin_crias_falsas(p.copy(), 100.0)
+    assert r[0].max() == r[2].max() == 0 and np.array_equal(r[1], p[1])
+    visto = np.zeros((1, 110, 2), np.float32)
+    visto[0, sabueso, 1] = 0.8
+    nombres.sin_crias_falsas(visto, 110.0)
+    r = nombres.sin_crias_falsas(p.copy(), 130.0)
+    assert np.array_equal(r[0], p[0]) and r[2].max() == 0  # las del rival ya valen; las mías, no
+    assert nombres.sin_crias_falsas(p.copy(), 300.0)[0].max() == 0
+    nombres.ultimo_sabueso = [-np.inf, -np.inf]
+
+
 def test_si_cambia_la_lista_de_tropas_avisa(detector):
     from juego.nombres import Nombres
     with pytest.raises(ValueError):

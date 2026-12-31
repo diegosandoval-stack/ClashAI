@@ -6,6 +6,7 @@ red pequeña entrenada con partidas etiquetadas a mano (``entrenamiento/nombres.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,9 @@ CREE_ANTES = {"boss_bandit": 0.4, "goblinstein_doctor": 0.4}
 # Los duendes del Barril, pegados a mi torre, los ve con 0,32 a 0,38, y por debajo de 0,4 el framework no los cuenta: tres pegándole y nada anotado
 # (29-12-2026). Solo a los del rival y solo en mi mitad.
 PEQUENAS, ASOMA, CUENTA = ("goblin", "spear_goblin"), 0.32, 0.405
+# Las crías solo salen de un Sabueso de lava. Sin haberlo visto son la sombra de un Murciélago o suelo vacío: en la partida del 31-12-2026 en que perdió
+# la torre, salían en 202 miradas y el rival no llevaba Sabueso.
+SABUESO, CRIA, VISTO, DURAN = "lava_hound", "lava_pup", 0.3, 60.0      # con cuánta seguridad cuenta verlo y los segundos que se recuerda
 
 
 def logit(p):
@@ -44,6 +48,8 @@ class Nombres:
         self.pequenas = np.flatnonzero(np.isin(tropas, PEQUENAS))
         self.cree = np.array([CREE_ANTES.get(n, CREE) for n in tropas])
         self.k = float(z["k"])
+        self.sabueso, self.cria = tropas.index(SABUESO), tropas.index(CRIA)
+        self.ultimo_sabueso = [-np.inf, -np.inf]           # mío y del rival
         # También con OpenVINO: las cuentas de numpy se pelean con él por el procesador y tardaban cuatro veces más que la red.
         w1, b1, w2, b2 = (z[n].astype(np.float32) for n in ("w1", "b1", "w2", "b2"))
         x = op.parameter([-1, w1.shape[1]], np.float32)
@@ -82,6 +88,16 @@ class Nombres:
         p[c[si], mejor[si], 1] = CUENTA
         return p
 
+    def sin_crias_falsas(self, p, ahora):
+        """Borra las crías de lava del bando al que no se le ha visto antes un Sabueso."""
+        for lado in (0, 1):
+            suyas = p[:, :, lado]
+            if len(p) and suyas[:, self.sabueso].max() > VISTO:
+                self.ultimo_sabueso[lado] = ahora
+            if ahora - self.ultimo_sabueso[lado] > DURAN:
+                p[suyas.argmax(1) == self.cria, :, lado] = 0
+        return p
+
     def run_all(self, foto):
         self.pedido.infer({0: foto})
         r = {n: self.pedido.get_tensor(o).data.copy() for n, o in self.salidas.items()}
@@ -91,7 +107,7 @@ class Nombres:
         plano = p.reshape(c, h * w)
         j = np.flatnonzero(plano.max(0) > DUDA)
         if len(j):
-            nuevo = self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j])
+            nuevo = self.sin_crias_falsas(self.nombrar(plano[:, j].T.reshape(len(j), c // 2, 2), x[j]), time.monotonic())
             plano[:, j] = self.asoman(nuevo, j // w >= h / 2).reshape(len(j), c).T      # la fila 0 es el fondo del rival
         return r
 
