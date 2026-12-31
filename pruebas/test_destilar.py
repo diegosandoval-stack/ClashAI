@@ -60,3 +60,27 @@ def test_el_maestro_se_coloca_por_la_carta():
     cartas, de, falta = al_hueco_del_alumno(maestro, alumno)
     assert de.tolist() == [3, 2, -1, 0] and cartas[[0, 1, 3]].tolist() == [4, 3, 1] and cartas[2] < -1e8
     assert falta == pytest.approx(np.exp(2) / np.exp([1, 2, 3, 4]).sum())
+
+
+def test_si_no_cabe_achica_la_tanda_y_repite_el_lote(monkeypatch):
+    torch = pytest.importorskip("torch")
+    from entrenamiento import destilar, secuencia
+
+    red = torch.nn.Linear(2, 1, bias=False)
+    visto = []
+
+    def perdida(red, x, y, maximo, azar):
+        visto.append((secuencia.TANDA, maximo, len(y["donde"])))
+        if secuencia.TANDA > 16 and len(visto) % 2 == 0:          # el segundo trozo no cabe
+            raise torch.cuda.OutOfMemoryError("no cabe")
+        error = red(torch.ones(1, 2)).sum() * x["role"].float().mean()
+        return error, (error.detach(), error.detach(), error.detach())
+
+    monkeypatch.setattr(destilar, "perdida", perdida)
+    monkeypatch.setattr(secuencia, "TANDA", 64)
+    x = {"role": torch.tensor([[1.0] * 3, [3.0] * 3])}                  # dos trozos de 3 pasos
+    y = {"donde": torch.tensor([[0, 1], [4, 2], [5, 0]]), "casillas": torch.zeros(3, 576), "alumno_casillas": torch.zeros(3, 576)}
+    destilar.aprende(red, x, y, torch.amp.GradScaler(enabled=False), torch.device("cpu"), maximo=384)
+    assert secuencia.TANDA == 16                                        # 64 -> 32 -> 16
+    assert visto[-2:] == [(16, 192, 1), (16, 192, 2)]                   # cada trozo con sus casillas
+    assert torch.allclose(red.weight.grad, torch.full((1, 2), 2.0))     # la media de los dos, sin restos de los intentos

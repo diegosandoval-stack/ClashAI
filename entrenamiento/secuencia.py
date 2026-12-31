@@ -10,10 +10,27 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
 
 CARPETA = Path(os.environ.get("MASTERMIND", Path(__file__).parents[1] / "mastermind-v1"))
 NADA = -1e4
 APARTE = 7        # partidas con semilla % 20 == 7: no se entrenan, con ellas se mira si mejora (fabricar.py les guarda todas las casillas)
+
+
+# Al entrenar, el tablero y las casillas se calculan en tandas de ``TANDA`` y sin guardar lo intermedio (se recalcula al aprender): la memoria de
+# la tarjeta gráfica ya no crece con los datos. Sale lo mismo, un tercio más despacio. ``destilar.py`` la achica sola si aún no cabe.
+TANDA = 64
+
+
+def por_tandas(funcion, *tensores):
+    """``funcion(*tensores)`` por filas, en tandas de ``TANDA`` cuando hay que aprender; las salidas, pegadas."""
+    n = tensores[0].shape[0]
+    if not torch.is_grad_enabled() or not n:
+        return funcion(*tensores)
+    partes = [checkpoint(funcion, *(t[i:i + TANDA] for t in tensores), use_reentrant=False) for i in range(0, n, TANDA)]
+    if isinstance(partes[0], tuple):
+        return tuple(None if p[0] is None else torch.cat(p) for p in zip(*partes))
+    return torch.cat(partes)
 
 
 def mastermind():
@@ -60,7 +77,7 @@ def pasos(red, x, tablero=None):
     plano = {k: v.flatten(0, 1) for k, v in x.items()}
     mod = sys.modules[red.__module__]
     role, identidad = plano["role"], plano["identity"]
-    board, key_mask, sp_xy, sp_radius = red.encode_board(role, identidad, plano["buff_ids"], plano["nums"])
+    board, key_mask, sp_xy, sp_radius = por_tandas(red.encode_board, role, identidad, plano["buff_ids"], plano["nums"])
     cond = red.conditioning_embed(B * T, board.dtype)
     scene = red.extract_scene_tokens(board, key_mask)
     h = red.make_long_token(board[:, 0], red.short_pool_proj(scene), plano["prev"], cond).view(B, T, -1)
@@ -84,5 +101,5 @@ def pasos(red, x, tablero=None):
 
 def casillas(red, s, filas, huecos):
     """Las 576 casillas de la carta del hueco ``huecos[i]`` en el paso ``filas[i]``."""
-    return red.tile_head(s["d"][filas], s["cands"][filas, huecos], s["board"][filas], s["h_short"][filas], s["sp_xy"][filas],
-                         s["sp_radius"][filas], s["key_mask"][filas])
+    return por_tandas(red.tile_head, s["d"][filas], s["cands"][filas, huecos], s["board"][filas], s["h_short"][filas], s["sp_xy"][filas],
+                      s["sp_radius"][filas], s["key_mask"][filas])

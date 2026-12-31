@@ -168,6 +168,39 @@ def acuerdo(red, lista, device, largo=LARGO, lote=2):
     return {k: 100 * a / max(1, b) for k, (a, b) in cuenta.items()}
 
 
+def aprende(red, x, y, scaler, device, azar=None, maximo=384):
+    """Calcula los gradientes de un lote, un trozo cada vez (como si fueran todos juntos, casi). Si no cabe en la tarjeta, achica la tanda y
+    repite el lote entero. Devuelve las tres partes del error."""
+    n = x["role"].shape[0]
+    while True:
+        try:
+            azar_antes = azar.get_state() if azar is not None else None
+            partes = []
+            for b in range(n):
+                xb = {k: v[b:b + 1].to(device, non_blocking=True) for k, v in x.items()}
+                yb = {k: v[b:b + 1].to(device, non_blocking=True) for k, v in y.items() if k not in ("donde", "casillas", "alumno_casillas")}
+                largo = x["role"].shape[1]
+                suyos = (y["donde"][:, 0] >= b * largo) & (y["donde"][:, 0] < (b + 1) * largo)
+                yb["donde"] = (y["donde"][suyos] - torch.tensor([b * largo, 0])).to(device)
+                yb["casillas"] = y["casillas"][suyos].to(device)
+                with torch.autocast(device.type, dtype=torch.float16, enabled=device.type == "cuda"):
+                    error, tres = perdida(red, xb, yb, maximo=max(1, maximo // n), azar=azar)
+                scaler.scale(error / n).backward()
+                partes.append([float(p) for p in tres])
+            return np.mean(partes, axis=0)
+        except torch.cuda.OutOfMemoryError:
+            if secuencia.TANDA <= 4:
+                raise
+        # fuera del ``except``, que si no la memoria del intento sigue ocupada
+        secuencia.TANDA //= 2
+        print(f"No cabe en la tarjeta: sigo con tandas de {secuencia.TANDA}.", flush=True)
+        for p in red.parameters():
+            p.grad = None
+        if azar is not None:
+            azar.set_state(azar_antes)
+        torch.cuda.empty_cache()
+
+
 def _guarda_punto(archivo, estado):
     parte = Path(f"{archivo}.parte")
     torch.save(estado, parte)
@@ -206,7 +239,8 @@ def main(argv=None):
     por_paso = o.lote * mundo
     por_vuelta = len(lista) // por_paso or 1
     total = max(1, round(o.vueltas * por_vuelta))
-    di(f"{len(archivos)} archivos, {len(lista)} trozos, {total} pasos de {por_paso} trozos, en {mundo} x {device}", flush=True)
+    donde = f"{mundo} GPU, cada proceso en la suya" if device.type == "cuda" else f"{mundo} x {device}"
+    di(f"{len(archivos)} archivos, {len(lista)} trozos, {total} pasos de {por_paso} trozos, en {donde}", flush=True)
 
     torch.manual_seed(0)
     red, guardado = secuencia.abrir()
@@ -258,10 +292,7 @@ def main(argv=None):
         calienta = min(1.0, (paso + 1) / min(200, max(1, total // 10)))
         for g in opt.param_groups:
             g["lr"] = o.lr * calienta * (0.1 + 0.45 * (1 + math.cos(math.pi * paso / total)))
-        x, y = ({k: v.to(device, non_blocking=True) for k, v in d.items()} for d in (x, y))
-        with torch.autocast(device.type, dtype=torch.float16, enabled=device.type == "cuda"):
-            error, partes = perdida(modelo, x, y, azar=azar)
-        scaler.scale(error).backward()
+        partes = aprende(modelo, x, y, scaler, device, azar=azar)
         scaler.unscale_(opt)
         if mundo > 1:                                      # se juntan los gradientes de las GPU a mano: así la red es la misma clase siempre
             planos = torch.cat([(p.grad if p.grad is not None else torch.zeros_like(p)).flatten() for p in red.parameters()])
@@ -276,7 +307,7 @@ def main(argv=None):
         scaler.update()
         opt.zero_grad(set_to_none=True)
         paso += 1
-        suma, veces = suma + np.array([float(p) for p in partes]), veces + 1
+        suma, veces = suma + partes, veces + 1
         # Que las GPU decidan lo mismo: manda la primera.
         ahora = time.time()
         avisa = [ahora - guardado_en >= o.cada, bool(o.horas) and ahora - empezado >= o.horas * 3600]
