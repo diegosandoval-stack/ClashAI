@@ -1,4 +1,4 @@
-> Manual original del prototipo, sin actualizar (`instalar.bat` e `iniciar.bat` ya no existen: ahora es `bot.ps1`). El plan vigente está en [PLAN.md](PLAN.md).
+> Manual original del prototipo, sin actualizar (`instalar.bat`, `iniciar.bat` y todo lo de Discord ya no existen: ahora es `bot.ps1 jugar` y `bot.ps1 parar`). El plan vigente está en [PLAN.md](PLAN.md).
 
 # Bot de Clash Royale controlado desde Discord
 

@@ -1,6 +1,10 @@
-﻿# Instala, actualiza y enciende el bot en Windows 11. Ejecutalo cada vez que quieras usarlo.
+﻿# Instala, actualiza y enciende el bot en Windows 11.
+#   bot.ps1 jugar         juega la partida que empieces, con el consejo de siempre y cualquier mazo (lo mismo que solo bot.ps1)
+#   bot.ps1 jugar hog     con el especialista en el mazo Hog 2.6 (la primera vez baja 77 MB mas)
+#   bot.ps1 parar         apaga el que este jugando (desde otra ventana; en la suya vale Ctrl+C)
 # La primera vez baja unos 580 MB. Si se corta el internet o cierras la ventana, vuelve a ejecutarlo: sigue donde iba.
-param([string]$Carpeta = "$env:SystemDrive\ClashAI", [switch]$SinEncender)
+param([ValidateSet('jugar', 'parar')][string]$Orden = 'jugar', [ValidateSet('normal', 'hog')][string]$Cerebro = 'normal',
+    [string]$Carpeta = "$env:SystemDrive\ClashAI", [switch]$SinEncender)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $rama = 'https://codeload.github.com/diegosandoval-stack/ClashAI/zip/refs/heads/claude/clever-fermat-edytxr'
@@ -40,6 +44,20 @@ function Insistir($nombre, [scriptblock]$orden) {
     Parar 'No se pudo. Mandame una foto de esta ventana.'
 }
 
+$env:PYTHONUTF8 = '1'
+if ($Orden -eq 'parar') {
+    if (-not (Test-Path $python)) { Write-Host 'El bot no esta instalado: no hay nada que apagar.'; exit 0 }
+    Set-Location $Carpeta
+    & $python -m bot.control parar
+    exit $LASTEXITCODE
+}
+# Con uno jugando no se actualiza nada: se le cambiarian los archivos en plena partida.
+if ((Test-Path $python) -and (Test-Path "$Carpeta/bot/control.py")) {
+    Set-Location $Carpeta
+    & $python -m bot.control activo
+    if ($LASTEXITCODE -eq 0) { Parar 'Ya hay un bot jugando. Para apagarlo: bot.ps1 parar' }
+}
+
 New-Item -ItemType Directory -Force $Carpeta, $bajadas | Out-Null
 
 # 1. El codigo del bot, siempre al dia. Si no hay internet, se usa el que ya esta.
@@ -60,8 +78,8 @@ Bajar '2 de 5: la parte que piensa antes de tirar (1 MB)' 'https://github.com/ch
     (Join-Path $Carpeta 'kata/weights/aux_heads_u008100.npz') 705342 '45ccf4bc1cc3cd9eb592af1fd4420db6cdf584e7f04ffad1ec4526b2a3a551c6'
 
 # El cerebro Mastermind v1, tambien de la pagina de su autor (licencia AGPL-3.0, que se baja con el).
-# Solo si es el elegido en ajustes.yaml.
-if (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*(mastermind|consejo)') {
+# Solo si es el elegido en ajustes.yaml, o para el especialista, que usa su programa.
+if ($Cerebro -eq 'hog' -or (Select-String -Quiet -Path (Join-Path $Carpeta 'ajustes.yaml') -Pattern '^cerebro:\s*(mastermind|consejo)')) {
 $autor = 'https://raw.githubusercontent.com/Mr-Badass2/mastermind-v1/ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8'
 $mm = Join-Path $Carpeta 'mastermind-v1'
 New-Item -ItemType Directory -Force $mm, "$mm/mastermind/data", "$mm/weights" | Out-Null
@@ -93,6 +111,17 @@ foreach ($a in @(
 }
 }
 
+# El especialista en Hog 2.6 (riccont/crai, AGPL-3.0, afinado de Mastermind), de la pagina de su autor y siempre la misma version.
+# Solo si se pide, y solo si falta.
+if ($Cerebro -eq 'hog') {
+$autor = 'https://raw.githubusercontent.com/riccont/crai/e8713a3ce7c9044648967bff40cb228703fd96b3'
+$es = Join-Path $Carpeta 'especialista'
+New-Item -ItemType Directory -Force $es | Out-Null
+Bajar '2 de 5: especialista en Hog 2.6 (77 MB, una sola vez)' "$autor/checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt" `
+    (Join-Path $es 'hog26-specialist-v0.2.pt') 77484367 '69f9756b678d44cf72a3837066a34dc6b5bad11fbbf70920a05646a6f8adc7fb'
+Bajar '2 de 5: su licencia' "$autor/LICENSE" (Join-Path $es 'LICENSE') 34020 'd8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee'
+}
+
 # 3. Python y sus piezas, dentro de la carpeta: no toca nada mas del PC.
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Carpeta 'python'
 $env:UV_CACHE_DIR = Join-Path $Carpeta 'cache'
@@ -102,6 +131,8 @@ $env:VIRTUAL_ENV = Join-Path $Carpeta '.venv'
 $lista = Join-Path $Carpeta 'requirements-pc.txt'
 $hecho = Join-Path $Carpeta 'instalado.txt'
 $huella = (Get-FileHash $lista -Algorithm SHA256).Hash
+# El 31-12-2026 solo se quito Discord de la lista: quien ya tenia la de antes no tiene que instalar (ni bajar) nada.
+if ((Test-Path $hecho) -and (Get-Content $hecho) -eq 'be902cca456486fc6308c3443f1aa21b0ceda89eec611c9eb5ce1f22625cdf0c') { Set-Content $hecho $huella }
 if (-not (Test-Path $hecho) -or (Get-Content $hecho) -ne $huella) {
     $uvzip = Join-Path $bajadas 'uv.zip'
     Bajar '3 de 5: instalador de Python (16 MB)' 'https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip' `
@@ -126,43 +157,14 @@ if (-not (Test-Path $hecho) -or (Get-Content $hecho) -ne $huella) {
 }
 
 # 4. Los ojos: los modelos que leen la pantalla. Si ya estan, no baja nada.
-$env:PYTHONUTF8 = '1'
 Set-Location $Carpeta
 Insistir '4 de 5: ojos del bot (25 MB la primera vez)' { & $python -c 'from clashroyalebuildabot.cli import main; main()' install }
 
 Write-Host "`n5 de 5: prueba del cerebro en este PC" -ForegroundColor Cyan
-& $python -m juego.comprobar
+if ($Cerebro -eq 'hog') { & $python -m juego.comprobar hog } else { & $python -m juego.comprobar }
 if ($LASTEXITCODE -ne 0) { Write-Host 'Mandame una foto de esta ventana.' -ForegroundColor Yellow }
 if ($SinEncender) { exit 0 }
 
-# La clave de Discord se escribe aqui y solo se guarda en este PC.
-$env_ = Join-Path $Carpeta '.env'
-function Pedir-Datos {
-    Write-Host "`nAhora los 3 datos de Discord. Se guardan solo en este PC. No se los mandes a nadie." -ForegroundColor Cyan
-    Write-Host 'El token sale en la seccion Bot, con el boton Reset Token. No es el Client Secret, ni la Public Key, ni el Application ID.'
-    while ($true) {
-        $oculto = Read-Host 'Pega el token (veras asteriscos) y pulsa Enter' -AsSecureString
-        $token = (New-Object Net.NetworkCredential('', $oculto)).Password -replace '[^A-Za-z0-9_.-]', ''
-        if ($token -match '^[\w-]{20,}\.[\w-]{5,}\.[\w-]{25,}$') { break }
-        Write-Host 'Eso no es un token de bot: tiene tres partes separadas por puntos. Copialo otra vez con el boton Copy.' -ForegroundColor Yellow
-    }
-    $ids = @()
-    foreach ($que in 'tu ID de usuario', 'el ID de tu servidor') {
-        do { $id = (Read-Host "Pega $que (solo numeros)").Trim() } until ($id -match '^\d{15,21}$')
-        $ids += $id
-    }
-    [IO.File]::WriteAllText($env_, "DISCORD_TOKEN=$token`nDISCORD_DUENO_ID=$($ids[0])`nDISCORD_SERVIDOR_ID=$($ids[1])`n")
-}
-if (-not (Test-Path $env_)) { Pedir-Datos }
-while ($true) {
-    Write-Host "`nEnciendo el bot. Deja esta ventana abierta y escribe /captura en tu Discord." -ForegroundColor Green
-    & $python -m bot.discord_bot
-    if ($LASTEXITCODE -eq 3) {
-        Write-Host 'Discord no acepto el token. Pulsa Reset Token otra vez, copia el nuevo y pegalo aqui.' -ForegroundColor Yellow
-        Remove-Item $env_
-        Pedir-Datos
-        continue
-    }
-    Write-Host 'El bot se cerro. Lo enciendo otra vez en 30 segundos (cierra la ventana para parar).' -ForegroundColor Yellow
-    Start-Sleep 30
-}
+Write-Host "`nEnciendo el bot. Deja esta ventana abierta." -ForegroundColor Green
+if ($Cerebro -eq 'hog') { & $python -m bot.control jugar hog } else { & $python -m bot.control jugar }
+if ($LASTEXITCODE -ne 0) { Parar 'El bot se cerro con un fallo. Mandame una foto de esta ventana.' }

@@ -3,7 +3,20 @@
 Un Claude en el PC del dueño analiza las partidas; otro en la nube simula, entrena y mide. Se pasan el trabajo con este archivo.
 Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`), nunca a la vez: `git pull` al empezar, subir al terminar.
 
-## Ahora mismo (30-12-2026)
+## Ahora mismo (31-12-2026)
+
+- **Sin Discord, y especialista en Hog 2.6 (31-12-2026, encargo del dueño).** Dos órdenes: `C:\ClashAI\bot.ps1 jugar` (consejo de siempre, cualquier mazo), `jugar hog` (especialista) y `bot.ps1 parar`
+  (o Ctrl+C). Se quitaron `/batalla` y todo lo demás de Discord; las partidas se graban igual, y `mazo.json` dice ahora qué `cerebro` jugó. `juego/especialista.py`, `bot/control.py`.
+  - El especialista (riccont/crai v0.2, AGPL, commit `e8713a3`) corre con el programa de Mastermind, en modo seguro. Su mazo es fijo (`mazo_hog` en `ajustes.yaml`) y el lector no aprende otras cartas.
+  - **Espera a que juegue el otro.** Con un rival quieto (6 partidas, simulador), su primera carta salía a los 273-282 s; con nuestra regla (elixir lleno 3 s = tirar), a los 15 s. El consejo, a los 10.
+  - Medida (Hog 2.6 contra Hog 2.6, `--parpadea 1`, semilla 700000, contra `hoy`): **provisional, 32-22** (59 % [46-71]), aún dentro del margen. Falta terminar las 120 y medirlo contra mazos variados.
+  - No pulsa la habilidad de la Mosquetera héroe (ningún cerebro lo hace). CRYPtonite sigue apagado.
+  - **PC, por orden:** (1) una sola vez, bajar el `bot.ps1` nuevo a `C:\ClashAI` (el de `C:\Users\diego` pedía Discord: ya no sirve) y cerrar la ventana vieja; (2) `jugar hog`: que diga "Juega el especialista en Hog 2.6",
+    mirar los ms de la prueba 5 de 5 y las miradas por segundo; (3) **preguntar al dueño si la cuenta lleva Cañón y Esqueletos evolucionados y Mosquetera héroe**: `ajustes.yaml` tenía solo el mazo inicial y las grabadas de git no
+    llevan Hog 2.6, así que desde la nube no se puede saber. Si falta alguna, quitar su `_ev1` o `_hero` en `mazo_hog`; (4) `parar` desde otra ventana y ver que la pantalla del celular vuelve a su tamaño;
+    (5) la Mosquetera héroe y las evoluciones, que se lean en la mano. Probado solo en Linux con un celular de mentira y `bot.ps1` con PowerShell 7; en Windows, nada aún.
+
+### De antes (30-12-2026)
 
 - **Imitar `cryp` sin las tablas de Supercell (30-12-2026): se puede, pero con el tablero torcido.** En 1.000 partidas del top 1.000 repetidas en RoyaleSim (`entrenamiento/repetir.py`, con su orden de cartas y 6 de elixir):
   452 no se pueden montar (cartas nuevas: `barbarian-king`, `minion-giant`, `ronin`); de las 548 montadas, entran el 81,5 % de las jugadas antes del primer fallo y **solo 212 enteras (21 % del total)**; en esas, el ganador coincide
@@ -173,7 +186,7 @@ El vigilante recuerda las que ya avisó en `runs/partidas_vistas.json`. Paso a p
 `pruebas\pasar.ps1`.
 
 Una partida puede estar partida en dos carpetas si el bot creyó que empezaba otra. No leer entero `miradas.jsonl` ni `registro.txt` (megas).
-El bot guarda las últimas 20 partidas. Quién ganó no queda grabado: lo dice el dueño o lo anota con `/resultado`. Se apunta en
+El bot guarda las últimas 20 partidas. Quién ganó no queda grabado: lo dice el dueño. Se apunta en
 `resultados/amistosas.csv`. En las fotos sale el nombre del dueño: el repositorio es público, no subirlas.
 
 ## Encargos para la nube
@@ -194,7 +207,7 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
    **Hecho en la nube el 31-12-2026, apagado:** `foto_por_pedido` en `ajustes.yaml`. En un Android 13 sin el juego (nube), 80 de 80 fotos pedidas llegaron, nuevas e iguales a la pantalla; el modo de siempre
    se porta igual con el lector nuevo que con el viejo. Falta todo lo del TCL: (1) con `false`, ver que el lector nuevo juega como siempre; (2) con `true`, una partida, y comparar `adb shell top`
-   (`surfaceflinger`, `composer`, `JpegServer`), las miradas por segundo de `/estado` y la temperatura. Si las miradas bajan o no alivia, volver a `false`.
+   (`surfaceflinger`, `composer`, `JpegServer`), las miradas por segundo del resumen y la temperatura. Si las miradas bajan o no alivia, volver a `false`.
 0b. *(Medido el 29-12-2026; tablas en `resultados/simulador.md`, "El mazo del dueño". Con su mazo gana 52 de 120 a mazos de liga alta. Ningún ajuste del cerebro
    gana claro: `peso`, `calma`, prisa al defender, ni el tercer voto entrenado con buenos jugadores (86-74 en la confirmación). No se cambió quién decide.
    Aguantar la carta elegida no se ve que perjudique (41-39). **Con el mismo bot y los mismos rivales, Barril gana 84 de 100 (79 sin evoluciones ni héroe) y el suyo 43.** Falta: que el

@@ -1,7 +1,7 @@
 """Guarda lo que el bot vio y decidió en cada partida, para poder arreglar en la nube lo que falle en el juego real.
 
 Cada partida es una carpeta de ``partidas/`` (fuera de git): ``miradas.jsonl`` con una línea por mirada y una foto cada pocos
-segundos, idéntica a la que miró (PNG: hasta el 28-12-2026 se guardaban peores de lo que él veía). ``informe()`` comprime las últimas para mandarlas por Discord. Un fallo al grabar nunca para el juego.
+segundos, idéntica a la que miró (PNG: hasta el 28-12-2026 se guardaban peores de lo que él veía). Un fallo al grabar nunca para el juego. ``python -m juego.grabar`` comprime las últimas en un .zip ligero, para subirlo a un chat.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ ENTRE_FOTOS = 1.0     # lo mínimo entre dos fotos, también al tirar; antes, 2
 GUARDAR = 20          # partidas; las más viejas se borran
 SIN_RECONOCER = "sin_reconocer"      # fotos de cuando el bot no sabe en qué pantalla está, por si era una partida
 CADA_DUDA, DUDAS = 3.0, 80           # segundos entre esas fotos y cuántas se guardan
-TOPE = 3_000_000      # bytes: Discord admite 10 MB, pero el dueño tiene que volver a subirlo con mal internet
+TOPE = 3_000_000      # bytes: el dueño tiene que subirlo con mal internet
 OTRAS, DUDAS_INFORME = 9, 12         # partidas anteriores y fotos sin reconocer que viajan en el informe
 TORRES = ("left_enemy_princess", "right_enemy_princess", "left_ally_princess", "right_ally_princess", "enemy_king", "ally_king")
 
@@ -127,7 +127,8 @@ class Grabadora:
             n += 1
         sitio.mkdir()
         self.sitio, self.ultima_foto = sitio, -99.0
-        (sitio / "mazo.json").write_text(json.dumps({"mazo": self.mazo, "formas": self.politica.formas}), encoding="utf-8")
+        (sitio / "mazo.json").write_text(json.dumps({"mazo": self.mazo, "formas": self.politica.formas,
+                                                     "cerebro": type(self.politica).__name__.removeprefix("Politica").lower()}), encoding="utf-8")
 
 
 def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, bytes]:
@@ -163,3 +164,9 @@ def informe(carpeta: Path = CARPETA, marcador: Path = MARCADOR) -> tuple[str, by
             otras = otras[:-1]
         else:
             fotos, dudas = fotos[::2] if len(fotos) > 1 else [], dudas[:len(dudas) // 2]
+
+
+if __name__ == "__main__":
+    nombre, datos = informe()
+    (CARPETA.parent / nombre).write_bytes(datos)
+    print(CARPETA.parent / nombre)

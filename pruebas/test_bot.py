@@ -1,5 +1,4 @@
-"""Pruebas sin celular y sin Discord: el framework real con un dispositivo falso."""
-import asyncio
+"""Pruebas sin celular: el framework real con un dispositivo falso."""
 import dataclasses
 
 import numpy as np
@@ -161,22 +160,6 @@ def test_con_el_bot_real_toca_la_carta_y_luego_la_casilla():
     assert 0 < xt < 720 and 150 < yt < 1000              # la casilla está en el tablero
 
 
-def test_discord_registra_los_comandos():
-    from bot.discord_bot import crear
-
-    class Falso:
-        pass
-
-    async def correr():
-        cliente = crear(1, 2, Falso(), Falso())
-        arbol = cliente._connection._command_tree
-        import discord
-        return {c.name for c in arbol.get_commands(guild=discord.Object(id=2))}
-
-    nombres = asyncio.run(correr())
-    assert nombres == {"estado", "jugar", "batalla", "parar", "captura", "tocar", "agresividad", "informe", "resultado"}
-
-
 def test_la_captura_se_puede_dibujar_y_tocar_valida(monkeypatch):
     import io
 
@@ -201,7 +184,7 @@ def test_la_captura_se_puede_dibujar_y_tocar_valida(monkeypatch):
         a.tocar(101, 0)
 
 
-def test_sin_batalla_no_vuelve_a_jugar_solo():
+def test_nunca_busca_rivales_solo():
     from juego.motor import clase_bot
 
     toques = []
@@ -226,10 +209,9 @@ def test_sin_batalla_no_vuelve_a_jugar_solo():
                       state_reader=Nada(), visualizer=Nada())
     bot._click_screen(ScreenName.END_OF_GAME)
     bot._click_screen(ScreenName.BYPASS_END_OF_GAME)       # el botón OK, que también sale en los menús
-    assert toques == []
-    bot.auto_start = True
+    bot.auto_start = True                                  # ni aunque el framework lo creyera encendido
     bot._click_screen(ScreenName.END_OF_GAME)
-    assert len(toques) == 1
+    assert toques == []
 
 
 def test_una_tropa_que_parpadea_no_cuenta_dos_veces():
@@ -251,37 +233,6 @@ def test_con_tropas_en_mi_lado_defienden_las_reglas():
     jugada = p.choose(s)
     check(s, jugada)
     assert jugada.tile_y <= 14 and p.pendiente is not None
-
-
-def test_un_token_malo_avisa_con_su_codigo(monkeypatch):
-    import discord
-
-    from bot import discord_bot as D
-
-    class Cliente:
-        def run(self, token):
-            raise discord.LoginFailure("no")
-
-    class Apagado:
-        def __init__(self, *a, **k):
-            pass
-
-        def apagar(self):
-            pass
-
-    for k, v in (("DISCORD_TOKEN", "x"), ("DISCORD_DUENO_ID", "1"), ("DISCORD_SERVIDOR_ID", "2")):
-        monkeypatch.setenv(k, v)
-    monkeypatch.setattr(D, "crear", lambda *a: Cliente())
-    monkeypatch.setattr(D, "Motor", Apagado)
-    monkeypatch.setattr(D, "Adb", Apagado)
-    with pytest.raises(SystemExit) as e:
-        D.main()
-    assert e.value.code == D.TOKEN_MALO == 3
-
-
-def test_el_token_se_limpia_de_caracteres_invisibles():
-    from bot.discord_bot import limpio
-    assert limpio("\x16abc.DE-f.g_1\u200b\ufeff ") == "abc.DE-f.g_1"
 
 
 def test_lee_las_torres_de_nivel_16():

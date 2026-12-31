@@ -166,18 +166,17 @@ def bot(monkeypatch):
 def test_el_bot_manda_el_emote_solo_en_amistosas(bot):
     bot._handle_game_step(estado())
     assert bot.emulator.mandados == [E.PULGAR] and bot.duda_panel == 0
-    for cambia in ({"auto_start": True}, {"emotes": None}, {"emotes": N(amistosa=lambda s: False, saluda=lambda s: None, mantener=lambda *a: None)}):
+    for cambia in ({"emotes": None}, {"emotes": N(amistosa=lambda s: False, saluda=lambda s: None, mantener=lambda *a: None)}):
         bot.toques.clear()
-        bot.auto_start, bot.emotes = False, bot.emotes
         for k, v in cambia.items():
             setattr(bot, k, v)
         bot._handle_game_step(estado())
         assert bot.toques == []
 
 
-def test_con_batalla_saluda_pero_sin_gestos(bot):
+def test_con_desconocidos_saluda_pero_sin_gestos(bot):
     from clashroyalebuildabot.bot.plays import Play
-    bot.auto_start, bot.emotes.saluda = True, lambda s: E.SUERTE
+    bot.emotes.amistosa, bot.emotes.saluda = lambda s: False, lambda s: E.SUERTE
     bot._handle_game_step(estado())
     assert bot.emulator.mandados == [E.SUERTE]
     bot.toques.clear()
@@ -231,7 +230,6 @@ def test_mantener_funciona_en_toda_partida_y_si_falla_sigue_jugando(bot):
     bot.emotes = E.Emotes(random.Random(1))
     bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: False
     bot.policy = N(politica=N(proxima=lambda s: 3))
-    bot.auto_start = True                                  # también con /batalla: el rival no ve la carta elegida
     bot._handle_game_step(estado())
     assert bot.toques == [[bot._get_card_centre(3)]]
     bot.toques.clear()
@@ -246,12 +244,11 @@ def test_espera_con_la_carta_en_toda_partida(bot):
     bot.emotes = E.Emotes(random.Random(1))
     bot.emotes.saludo, bot.emotes.emote, bot.emotes.amistosa = True, lambda s: None, lambda s: False
     p = N(proxima=lambda s: 2, sujetar=dichas.append, paciente=None)
-    bot.policy, bot.auto_start = N(politica=p), True
+    bot.policy = N(politica=p)
     s = estado()
     s.cards = [None, *(N(name=n) for n in "abcd")]
     bot._handle_game_step(s)
-    assert p.paciente is True and dichas == ["c"]           # también con /batalla
-    bot.auto_start = False
+    assert p.paciente is True and dichas == ["c"]           # también con desconocidos
     bot.toques.clear()
     bot.state_reader.card_detector.elegida = None
     bot._handle_game_step(s)

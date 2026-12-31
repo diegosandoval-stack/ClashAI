@@ -16,9 +16,9 @@ Tú solo repartes: no analices tú las partidas. Así la conversación no crece 
    c. Lanza **un** agente en segundo plano (herramienta Agent, `model: "sonnet"`) con el encargo de abajo. De uno en uno: si el anterior no ha acabado,
       espera, que tocarían los mismos archivos. Si todo sale "bien" y el dueño no se queja de nada, no hace falta agente: dilo y ya.
    d. Al acabar el agente, cuéntale al dueño en dos líneas qué pasó y qué se arregló.
-5. Un arreglo entra en el bot cuando está subido a la rama y el dueño cierra y abre `bot.ps1`. No le hagas reiniciar tras cada partida: cada 3 o 4, o si el
+5. Un arreglo entra en el bot cuando está subido a la rama y el dueño lo para y vuelve a mandar `C:\ClashAI\bot.ps1 jugar`. No le hagas reiniciar tras cada partida: cada 3 o 4, o si el
    fallo es grave. Nunca en plena partida.
-6. Al llegar al número pedido o cuando diga "ya": una tabla corta con las partidas, quién ganó (lo dice él o `/resultado`), los fallos que se repiten y lo
+6. Al llegar al número pedido o cuando diga "ya": una tabla corta con las partidas, quién ganó (lo dice él), los fallos que se repiten y lo
    arreglado. Después, la skill `cerrar-sesion`.
 
 ## Encargo para cada agente

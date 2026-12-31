@@ -48,8 +48,9 @@ SUBE = 10             # píxeles que se levanta en la foto la carta elegida: sin
 
 
 class ManoLibre(CardDetector):
-    def __init__(self, al_saber=lambda cartas: None, reloj=time.monotonic):
-        """``al_saber(cartas)``: se llama cada vez que se conoce una carta más de la partida, y con [] al empezar otra."""
+    def __init__(self, al_saber=lambda cartas: None, reloj=time.monotonic, fijo=()):
+        """``al_saber(cartas)``: se llama cada vez que se conoce una carta más de la partida, y con [] al empezar otra.
+        ``fijo``: las 8 cartas (nombres sin ``_ev1`` ni ``_hero``), si se sabe el mazo de antemano: nunca se aprende otra."""
         nombres = {n.removesuffix("_ev1") for n in art_embeddings()}
         super().__init__([getattr(Cards, n.upper()) for n in sorted(nombres) if F.carta_id(n) and hasattr(Cards, n.upper())])
         with np.load(EXTRA) as d:
@@ -58,7 +59,9 @@ class ManoLibre(CardDetector):
             self.extra = d["vectors"][valen]
             self.duenos = [sitio[d["names"][i].rsplit("_", 1)[0]] for i in valen]
         self.al_saber, self.reloj = al_saber, reloj
-        self.conocidas: list = []
+        self.fijo = [getattr(Cards, n.upper()) for n in fijo]
+        self.ajenas: set[str] = set()                      # con ``fijo``: cartas que se han visto y no son de ese mazo
+        self.conocidas: list = list(self.fijo)
         self.foto = None
         self.elegida = None                                # el hueco que se dejó elegido sin tirar la carta
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
@@ -68,7 +71,7 @@ class ManoLibre(CardDetector):
         super().reset()
         self.elegida, self.estaba = None, {}
         self.seguidas = [(None, 0, 0.0)] * self.HAND_SIZE
-        self._saber([])
+        self._saber(list(self.fijo))
 
     def _saber(self, cartas):
         if cartas != self.conocidas:
@@ -164,6 +167,8 @@ class ManoLibre(CardDetector):
         self.foto = image if self.elegida is None else self._bajada(image)
         cartas, listas = super().run(self.foto)
         nuevas, ahora = [], self.reloj()
+        if self.fijo:
+            return self._solo_las_mias(cartas, listas, ahora)
         espera = SEGUNDOS if len(self.conocidas) >= self.HAND_SIZE - 1 else 0      # las cuatro primeras están quietas
         for i, c in enumerate(cartas):
             antes, veces, desde = self.seguidas[i]
@@ -186,7 +191,21 @@ class ManoLibre(CardDetector):
         return cartas, [i for i in listas if cartas[i + 1] is not None]
 
 
-def leer_mano_libre(lector, al_saber=lambda cartas: None) -> ManoLibre:
+    def _solo_las_mias(self, cartas, listas, ahora):
+        """Mazo sabido: lo que no es suyo no se juega. Si una carta ajena sigue ahí ``FIRME`` segundos, se avisa: el mazo es otro."""
+        for i, c in enumerate(cartas):
+            antes, veces, desde = self.seguidas[i]
+            self.seguidas[i] = _, veces, desde = (c, veces + 1, desde) if c is antes else (c, 1, ahora)
+            if c is None or c in self.conocidas:
+                continue
+            cartas[i] = None
+            if i and veces > 1 and ahora - desde >= FIRME and c.name not in self.ajenas:
+                self.ajenas.add(c.name)
+                logger.warning(f"En la mano hay una carta que no es del mazo Hog 2.6: {c.name}. Con otro mazo, para y usa 'jugar' sin 'hog'.")
+        return cartas, [i for i in listas if cartas[i + 1] is not None]
+
+
+def leer_mano_libre(lector, al_saber=lambda cartas: None, fijo=()) -> ManoLibre:
     """Cambia el lector de cartas del ``StateReader``. Mis tropas solo pueden salir de las cartas que ya he tenido en la mano."""
     tropas, seguidor = lector.unit_detector, lector.unit_tracker
 
@@ -198,10 +217,10 @@ def leer_mano_libre(lector, al_saber=lambda cartas: None) -> ManoLibre:
             logger.info(f"Mazo de esta partida: {', '.join(c.name for c in cartas)}")
         al_saber(cartas)
 
-    mano = ManoLibre(saber)
+    mano = ManoLibre(saber, fijo=fijo)
     lector._battle_memory[lector._battle_memory.index(lector.card_detector)] = mano
     lector.card_detector = mano
-    saber([])
+    saber(list(mano.fijo))
     return mano
 
 

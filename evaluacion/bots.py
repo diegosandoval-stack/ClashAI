@@ -56,6 +56,18 @@ def consejo(mazo, reloj, **ajustes):
     return PoliticaConsejo(mazo, reloj=reloj, **_numeros(ajustes))
 
 
+def especialista(mazo, reloj, **ajustes):
+    """El especialista en Hog 2.6, como en el PC. ``atasco=0``: sin obligarle a jugar con el elixir lleno. ``nivel=16``: contarle la
+    partida con cartas de nivel 16, con las que se entrenó, en vez de 11."""
+    from juego.especialista import PoliticaEspecialista
+    from juego.kata import EN_EL_PC
+    nivel = int(ajustes.pop("nivel", 11))
+    p = PoliticaEspecialista(mazo, reloj=reloj, **{**EN_EL_PC, "futuro": -1, **{k: v if k == "calma" else int(v) for k, v in ajustes.items()}})
+    if nivel == 16:
+        p.nivel, p.escala = 16, 1.6
+    return p
+
+
 def cryptonite(mazo, reloj, v=6, **ajustes):
     """``v``: 5 o 6 (versiones 0.5 y 0.6)."""
     from juego.cryptonite import PoliticaCryptonite
@@ -189,4 +201,4 @@ def crear(nombre: str):
     return (lambda mazo, reloj: _apaga(nuevo(mazo, reloj), quitadas)) if quitadas else nuevo
 
 
-BOTS = {"prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar, "hoy": hoy, "alumno": alumno}
+BOTS = {"especialista": especialista, "prototipo": prototipo, "fase2": fase2, "vidente": vidente, "kata": kata, "babaaini": babaaini, "mastermind": mastermind, "consejo": consejo, "cryptonite": cryptonite, "golem": golem, "pareja": pareja, "antes": antes, "azar": azar, "hoy": hoy, "alumno": alumno}

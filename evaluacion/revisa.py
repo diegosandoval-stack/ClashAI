@@ -1,6 +1,6 @@
 """Busca sola los fallos ya conocidos en una partida grabada: unas 10 líneas, sin cargar ningún modelo ni gastar en leer la partida.
 
-    python -m evaluacion.revisa C:\\ClashAI\\partidas\\FECHA            # o el .zip de /informe
+    python -m evaluacion.revisa C:\\ClashAI\\partidas\\FECHA            # o el .zip de juego/grabar.py
     python -m evaluacion.revisa C:\\ClashAI\\partidas\\FECHA --guarda   # y la deja en resultados/grabadas, sin fotos, para la nube
 
 Cada línea empieza por "bien" o por "MIRAR", con el momento del reloj donde pasa.
@@ -8,6 +8,7 @@ Cada línea empieza por "bien" o por "MIRAR", con el momento del reloj donde pas
 from __future__ import annotations
 
 import argparse
+import json
 import statistics
 import zipfile
 from collections import Counter
@@ -50,7 +51,7 @@ def cuando(lista) -> str:
     return ", ".join(f"{reloj(m)} ({s:.0f} s)" for m, s in lista[:6])
 
 
-def revisa(miradas) -> list[tuple[bool, str]]:
+def revisa(miradas, cerebro: str = "") -> list[tuple[bool, str]]:
     """[(está bien, qué)], de lo más grave a lo menos."""
     fin, dura, sale = miradas[-1], miradas[-1]["t"] - miradas[0]["t"], []
     def di(bien, si, no):
@@ -59,8 +60,8 @@ def revisa(miradas) -> list[tuple[bool, str]]:
     error = next((m["error"] for m in miradas if m.get("error")), None)
     di(not error and fallos.get("ciego", 0) < 4, "sin errores al decidir", f"errores al decidir: {error}; a ciegas {fallos.get('ciego', 0)} veces")
     di(fallos.get("mazo", 0) < 5, "la mano no se bloquea", f"mano bloqueada: mazo {fallos.get('mazo')} en fallos (juego/mazo.py)")
-    if "cerebros" in fin:
-        di(fin["cerebros"] == 3, "deciden tres cerebros", f"solo deciden {fin['cerebros']} cerebros: falta CRYPtonite o iba lento (registro.txt)")
+    if "cerebros" in fin and cerebro != "especialista":   # el consejo son dos; con CRYPtonite encendido, tres
+        di(fin["cerebros"] >= 2, f"deciden {fin['cerebros']} cerebros", "solo decide un cerebro: el consejo no abrió (registro.txt)")
     pasos = [b["t"] - a["t"] for a, b in zip(miradas, miradas[1:])]
     ritmo = 1 / max(0.01, statistics.median(pasos)) if pasos else 0
     di(ritmo >= 6, f"{ritmo:.1f} miradas por segundo", f"va lento: {ritmo:.1f} miradas por segundo (lo normal, 8 o 9)")
@@ -90,6 +91,17 @@ def revisa(miradas) -> list[tuple[bool, str]]:
     return sale
 
 
+def quien(ruta: Path) -> str:
+    """Qué cerebro jugó esa partida ("" si se grabó antes de apuntarlo)."""
+    try:
+        if ruta.is_dir():
+            return json.loads((ruta / "mazo.json").read_text(encoding="utf-8")).get("cerebro", "")
+        with zipfile.ZipFile(ruta) as z:
+            return json.loads(z.read("mazo.json")).get("cerebro", "")
+    except (OSError, KeyError, ValueError):
+        return ""
+
+
 def guarda(carpeta: Path) -> Path:
     """Solo el mazo y las miradas: ni fotos ni nombres de nadie."""
     destino = GRABADAS / f"{carpeta.name}.zip"
@@ -105,7 +117,7 @@ def main():
     p.add_argument("carpeta", type=Path)
     p.add_argument("--guarda", action="store_true")
     a = p.parse_args()
-    puntos = revisa(abre(a.carpeta))
+    puntos = revisa(abre(a.carpeta), quien(a.carpeta))
     for bien, texto in sorted(puntos):
         print("bien  " if bien else "MIRAR ", texto)
     if a.guarda:

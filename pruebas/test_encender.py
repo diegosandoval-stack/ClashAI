@@ -119,3 +119,85 @@ def test_si_no_vuelve_se_apaga_y_dice_por_que(motor, monkeypatch):
     celular = motor.bot.emulator
     assert espera(lambda: not motor.encendido)
     assert celular.cerrado.is_set() and "Lost the connection" in motor.error
+
+
+def _politica_de_mentira(monkeypatch, nombre):
+    """El cerebro pedido, sin su red (77 MB): basta con que el motor lo encienda y diga quién juega."""
+    from juego import kata as K
+    pedido = {}
+
+    def abrir(cerebro, mazo, **ajustes):
+        pedido.update(cerebro=cerebro, mazo=list(mazo))
+        p = K.PoliticaKata(mazo)
+        p.__class__ = type(nombre, (K.PoliticaKata,), {})
+        return p
+    import juego.motor as M
+    monkeypatch.setattr(M, "abrir", abrir)
+    return pedido
+
+
+@pytest.fixture
+def mandos(motor, monkeypatch):
+    """``bot/control.py`` con el celular de mentira y en otra puerta. Devuelve (jugar en un hilo, módulo, puerta)."""
+    import socket
+
+    from bot import control as C
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        puerta = s.getsockname()[1]
+    monkeypatch.setattr(C, "Adb", lambda serial: type("A", (), {"comprobar": lambda self: "x"})())
+    monkeypatch.setattr(C, "guardado", lambda ajustes: MAZO)
+    motores, crea = [], C.crear_motor
+    monkeypatch.setattr(C, "crear_motor", lambda *a: motores.append(crea(*a)) or motores[-1])
+    salidas = []
+
+    def juega(cerebro=""):
+        hilo = threading.Thread(target=lambda: salidas.append(C.jugar(cerebro, puerta)), daemon=True)
+        hilo.start()
+        assert espera(lambda: motores and motores[-1].bot is not None and motores[-1].bot.emulator.miradas >= 3, 60)
+        return hilo, motores[-1], salidas
+    yield juega, C, puerta
+    C.parar(puerta)
+
+
+def test_jugar_y_parar_desde_otra_ventana(mandos, monkeypatch, capsys):
+    juega, C, puerta = mandos
+    pedido = _politica_de_mentira(monkeypatch, "PoliticaConsejo")
+    assert not C.activo(puerta)
+    assert C.parar(puerta) == 0 and "No hay ningún bot" in capsys.readouterr().out
+    hilo, motor, salidas = juega()
+    assert pedido["cerebro"] == "consejo" and pedido["mazo"] == MAZO and not motor.fijo
+    assert C.activo(puerta) and motor.encendido            # preguntar si hay uno no lo apaga
+    assert C.jugar("", puerta) == 1                        # dos a la vez, no
+    assert C.parar(puerta) == 0
+    hilo.join(30)
+    assert salidas == [0] and not motor.encendido and not C.activo(puerta)
+    dicho = capsys.readouterr().out
+    assert "Ya hay un bot jugando" in dicho and "Apagado." in dicho
+
+
+def test_jugar_hog_sabe_su_mazo_desde_el_principio(mandos, monkeypatch):
+    juega, C, puerta = mandos
+    from juego.especialista import MAZO as HOG
+    pedido = _politica_de_mentira(monkeypatch, "PoliticaEspecialista")
+    hilo, motor, _ = juega("hog")
+    assert pedido["cerebro"] == "especialista" and motor.mazo_puesto == HOG and motor.politica.formas == [1, 1, 2, 0, 0, 0, 0, 0]
+    assert {c.name for c in motor.mano.conocidas} == set(pedido["mazo"]) == set(motor.mazo)
+    assert "el especialista en Hog 2.6" in motor.resumen()
+
+
+def test_sin_celular_lo_dice_y_no_se_queda_abierto(mandos, monkeypatch, capsys):
+    _, C, puerta = mandos
+
+    def sin_celular(serial):
+        raise RuntimeError("No veo ningún celular.")
+    monkeypatch.setattr(C, "Adb", sin_celular)
+    assert C.jugar("", puerta) == 1
+    assert "Falló: No veo ningún celular." in capsys.readouterr().out and not C.activo(puerta)
+
+
+def test_nada_pide_discord():
+    raiz = Path(__file__).parents[1]
+    for f in ("bot.ps1", "requirements-pc.txt", "bot/control.py", "juego/motor.py"):
+        texto = (raiz / f).read_text(encoding="utf-8-sig").lower()
+        assert "discord_token" not in texto and "import discord" not in texto and "discord.py" not in texto

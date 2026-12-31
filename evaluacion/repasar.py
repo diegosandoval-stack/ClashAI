@@ -1,4 +1,4 @@
-"""Repite aquí una partida grabada en el PC (el .zip de /informe) y dice qué leyó mal el bot.
+"""Repite aquí una partida grabada en el PC (el .zip de juego/grabar.py) y dice qué leyó mal el bot.
 
     python -m evaluacion.repasar partida.zip
 """
@@ -53,7 +53,8 @@ def repasa(mazo, miradas, crear=None):
     cartas, formas = separa(mazo["mazo"])
     if crear is None:
         ajustes = yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8"))
-        crear = functools.partial(abrir, ajustes.get("cerebro", "kata"))
+        quien = "especialista" if mazo.get("cerebro") == "especialista" else ajustes.get("cerebro", "kata")
+        crear = functools.partial(abrir, quien)
     p = crear(cartas, reloj=lambda: ahora[0])
     p.formas = formas
     jugadas = []

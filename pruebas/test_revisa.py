@@ -38,7 +38,9 @@ def test_ve_las_tropas_que_no_existen_y_el_paron():
 
 
 def test_dice_si_falta_un_cerebro_o_va_lento():
-    assert "2 cerebros" in mal(miradas(cerebros=lambda t: 2))[0]
+    assert "solo decide un cerebro" in mal(miradas(cerebros=lambda t: 1))[0]
+    assert not mal(miradas(cerebros=lambda t: 2))
+    assert not [t for bien, t in V.revisa(miradas(cerebros=lambda t: 1), "especialista") if not bien]
     assert "va lento" in mal(miradas()[::3])[0]
 
 

@@ -1,7 +1,7 @@
 # ClashAI
 
-Bot de Clash Royale que juega amistosas contra su dueño, desde una cuenta de prueba, controlado por un Discord
-privado. El objetivo es que el dueño mejore. Responder siempre en español y sin jerga: no es programador.
+Bot de Clash Royale que juega amistosas contra su dueño, desde una cuenta de prueba. Se maneja desde PowerShell con dos órdenes, jugar y
+parar (sin Discord desde el 31-12-2026). El objetivo es que el dueño mejore. Responder siempre en español y sin jerga: no es programador.
 
 ## Empezar una conversación
 
@@ -12,7 +12,7 @@ leer `docs/RELEVO.md` ("Ahora mismo" y "Encargos") y seguir por el primero. Nada
 
 Fase actual: **fase 1** (fases 2 y 3 superadas en el simulador el 28-12-2026; faltan las amistosas). Actualizar al cambiar de fase.
 El emulador ya está instalado en el PC del dueño y arranca con su Iris Xe (28-12-2026). El 28-12-2026 el bot quedó
-instalado en el PC ("Todo bien"), con Discord y el TCL por USB: `/captura` funciona. Ya juega amistosas reales con el dueño: la noche del 28-12-2026, con mazos clásicos, el dueño ganó dos y el bot las dos siguientes.
+instalado en el PC ("Todo bien"), con el TCL por USB. Ya juega amistosas reales con el dueño: la noche del 28-12-2026, con mazos clásicos, el dueño ganó dos y el bot las dos siguientes.
 **Bloqueo:** Clash Royale (17.456.261206) se cierra al abrirlo en el emulador de Google. Informe del PC del 28-12-2026: a los 0,2 s, antes
 de dibujar nada, el código de protección del juego (`gfsqezd`, en `CoreComponentFactory`) mira datos del sistema y lanza el error `02`. No es
 memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en wesmar/wsa-next, 266), aunque `02` no está documentado.
@@ -20,9 +20,10 @@ memoria ni gráficos. Lo más probable es que rechace el emulador (igual que en 
 emulador donde el juego abra sin trucos. Candidatos sin probar: LDPlayer 14 (Android 14) y MuMu 6 (Android 15 en Windows). GeeLark dice que
 el juego abrió en los dos, pero no con qué versiones. Lo prueba el Claude del PC del dueño, que trae el informe por el portapapeles.
 **Rumbo nuevo, aprobado por el dueño (28-12-2026): aprovechar todo lo que funcione de otros repositorios.** Nuestro trabajo es
-el puente desde la pantalla (`espejo/`, `juego/kata.py`), Discord y la instalación. **Quién decide (`cerebro:` en `ajustes.yaml`):** desde
+el puente desde la pantalla (`espejo/`, `juego/kata.py`) y la instalación. **Quién decide (`cerebro:` en `ajustes.yaml`):** desde
 el 28-12-2026, `consejo` (`juego/consejo.py`): Mastermind v1 (AGPL) y Ss-babaaini (CC BY-NC: sin uso comercial) promedian cada jugada,
 mirando adelante lo que la imagen llega tarde (`futuro=-1`). Desde el 30-12-2026 opina también CRYPtonite v0.6 (CC BY-NC), opcional: lo baja `juego/comprobar.py`. CR-Kata (MIT) queda de reserva: si el elegido no abre, juega él. `bot.ps1` solo baja el elegido, de la página de su autor.
+**Con `jugar hog` decide el especialista en Hog 2.6** (`juego/especialista.py`, riccont/crai v0.2, AGPL): solo ese mazo (`mazo_hog` en `ajustes.yaml`), sabido desde el principio. Lo pidió el dueño el 31-12-2026.
 Nuestra red `Vidente` queda como plan B.
 Resultados: `resultados/simulador.md`. Fallos conocidos del prototipo: `docs/REVISION.md`.
 Plan y medidas: `docs/PLAN.md`. Leer ambos antes de programar.
@@ -32,12 +33,11 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 
 ## Reglas que no se rompen
 
-- **`/batalla` se queda**, con la confirmación de "SI". Lo decidió el dueño. No hacer que el bot busque rivales por su cuenta.
+- **Solo dos órdenes: jugar y parar** (31-12-2026, el dueño: "no necesitamos más"). `/batalla` se quitó por decisión suya: el bot nunca busca rivales.
 - **Preguntar antes de decidir algo por el dueño.** Lo técnico se decide con partidas, no hace falta preguntarlo.
 - **Mazo:** la cuenta empieza con las cartas iniciales y pasa a Hog 2.6 cuando las desbloquee. El bot debe servir para ambos.
 - **Entrenamiento largo autorizado**: el que haga falta, aunque sean días.
-- **Nunca pedir contraseñas.** El token de Discord va solo en `.env`, en el PC del dueño, fuera de git. No pedir que lo
-  pegue en el chat.
+- **Nunca pedir contraseñas** ni claves: el bot no usa ninguna.
 - **Todo gratis.** Sin APIs de pago.
 - **No copiar código de vegetableleaf/clashai**: no tiene licencia. ClashRoyaleBuildABot y RoyaleSim sí se pueden usar.
 - **No subir IL_Replay** ni trozos suyos: no indica licencia.
@@ -60,7 +60,7 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 
 | Carpeta | Qué hay |
 | --- | --- |
-| `bot/` | Comandos de Discord |
+| `bot/` | `control.py`: las órdenes jugar y parar |
 | `juego/` | Ver y tocar la pantalla; puente entre la visión y la red |
 | `espejo/` | C++: partida paralela en el simulador de CR-Kata, corregida con lo que se ve. Su red mira ese tablero |
 | `cerebro/` | La red propia (plan B) y lo que recibe. El mismo código al entrenar y al jugar |
@@ -70,7 +70,7 @@ gastar menos. Leer `docs/RELEVO.md` antes de empezar: dice quién hace qué, los
 | `simulador/` | Jugar en RoyaleSim con el mismo código del PC (nube). `mazos.json`: mazos propios y rivales |
 | `evaluacion/` | Comparar versiones con margen de error (nube) |
 | `resultados/` | Historial de amistosas y comparaciones. Sí va en git |
-| `pruebas/` | Pruebas sin juego ni Discord |
+| `pruebas/` | Pruebas sin juego |
 | `docs/` | Plan, revisión y manual del prototipo |
 
 `datos/`, `runs/` y `capturas/` quedan fuera de git.
@@ -109,8 +109,8 @@ bajan y se preparan de nuevo.
 .venv/bin/python -m entrenamiento.autojuego --desde modelo/vidente.pt --salida modelo/autojuego.pt --humanos 000,001
 ```
 
-Cada partida real se graba en el PC (`juego/grabar.py`, carpeta `partidas/`). El dueño escribe `/informe` en Discord, descarga el .zip y lo
-sube al chat; aquí se mira con `python -m evaluacion.repasar partida.zip`, que la repite con el bot de ahora. Es la primera cosa que hay
+Cada partida real se graba en el PC (`juego/grabar.py`, carpeta `partidas/`). El Claude del PC las deja en `resultados/grabadas` (`evaluacion.revisa --guarda`) o,
+con fotos, hace un .zip con `python -m juego.grabar` que el dueño sube al chat; aquí se mira con `python -m evaluacion.repasar partida.zip`, que la repite con el bot de ahora. Es la primera cosa que hay
 que pedirle cuando algo falle en el juego real.
 
 El bot juega con cualquier mazo sin que se lo digan (`juego/mazo.py`, `ManoLibre`): compara cada hueco de la mano con las 121 cartas, no solo con
@@ -119,13 +119,13 @@ los "mazos clásicos", confundía todas y tiraba hechizos creyendo que eran trop
 `ajustes.yaml` solo sirven de relleno y para saber qué cartas son evolución o héroe (`cannon_ev1`, `musketeer_hero`).
 El framework no trae el dibujo de ningún héroe (292 de 400 mazos de liga llevan alguno): `juego/cartas_extra.npz` guarda sus vectores, sacados
 del dibujo oficial (`iconUrls.heroMedium` de la API de Supercell). Si sale una carta nueva, se añade ahí. Falta verlo en una mano real.
-El dueño anota quién ganó cada amistosa con `/resultado` (`juego/marcador.py`); viaja dentro
-del .zip de `/informe`, y aquí se pasa a `resultados/amistosas.csv`. `/estado` dice las cartas que ha visto en la partida.
+Quién ganó cada amistosa lo dice el dueño en el chat y se apunta en `resultados/amistosas.csv` (en el PC, también `python -m juego.marcador bot|dueño|empate`).
+Al parar, la ventana dice las cartas vistas, los fallos y lo que tarda el toque (antes, `/estado`); queda en `partidas/registro.txt`.
 
 Ajustar con semillas 5000 y medir el resultado final con semillas que no se hayan usado (100000 en adelante).
 
 Bot en el PC del dueño: `bot.ps1` (raíz), en `C:\ClashAI`. Cada vez que se ejecuta baja el código de esta rama, así que para cambiarle
-algo (el mazo de `ajustes.yaml`, por ejemplo) basta con subirlo aquí. `.env` y la red no se tocan. `kata/` trae lo mínimo de CR-Kata;
+algo (el mazo de `ajustes.yaml`, por ejemplo) basta con subirlo aquí. Las redes no se tocan. `kata/` trae lo mínimo de CR-Kata;
 `espejo/espejo.dll` se compila aquí con `espejo/construir_windows.sh`, y hay que rehacerla si cambia `espejo.cpp`. Probada con Wine: da
 exactamente lo mismo que la de Linux. Wine solo arranca con el entorno vacío (`env -i`), y PyTorch no funciona en él.
 
@@ -155,14 +155,13 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
   42 % de las del rival tenía un nombre imposible). `juego/nombres.py` lo vuelve a decidir con lo que la red calcula por dentro; se entrena con
   `entrenamiento/nombres.py`: 75 vídeos de SudhishNeel (Hugging Face) y las fotos del dueño. Bien nombradas en la partida que no vio al aprender: de 28 a 48
   de 59; en vídeos que no vio, de 78 % a 88 %. Solo con imágenes sintéticas empeoraba: examinar siempre con fotos reales. Nombres puestos a mano a
-  partir de `/informe` = mejor forma de seguir. Héroes y evoluciones salen con el nombre de la carta normal.
+  partir de partidas con fotos = mejor forma de seguir. Héroes y evoluciones salen con el nombre de la carta normal.
 - El detector JANOWN (18 hechizos, evoluciones) ve el Tronco en las fotos reales, pero se deja muchas tropas y como segunda opinión apenas ayuda
   (26 a 29 de 44). No está en el bot.
-- Los enlaces de `cdn.discordapp.com` de los `/informe` se pueden bajar desde aquí: es la vía cuando su wifi no deja subirlos al chat. Caducan en un día.
 - TowerBench (ofthevalley.cc/towerbench, 28-12-2026): en mazos variados, Mastermind v1 y Ss-babaaini son el 1 y el 2. Son los del `consejo`.
-- **Encender el bot entero antes de subir** (`pruebas/test_encender.py`): el 28-12-2026 subí `motor.py` sin una línea y `/jugar` fallaba siempre.
+- **Encender el bot entero antes de subir** (`pruebas/test_encender.py`): el 28-12-2026 subí `motor.py` sin una línea y jugar fallaba siempre.
 - Si se corta la imagen del celular, `BotSinRepetir._reconectar` reabre solo el lector (cambiar `wm size` recargaría el juego) hasta 2 minutos.
-  El motivo sale en `/estado` y en `registro.txt`, que viaja en `/informe`. El framework se apagaba al primer corte ("Emulator closed").
+  El motivo sale al parar y en `registro.txt`. El framework se apagaba al primer corte ("Emulator closed").
 - **Prórroga:** el reloj rojo no siempre se lee con seguridad y el framework creía acabada la partida (hasta el 41 % del tiempo a ciegas, 29-12-2026). `SIGUE` en `juego/pantalla.py`.
 - `juego/torres.py`: el lector del framework daba por caída la torre que la Furia tapa 2 s (3 de 3 amistosas del 28-12-2026) y leía 1538 como 538.
   Ahora se compara con su foto del principio y el número se lee ampliado, con votos. En el espejo una torre caída no revive.
@@ -172,8 +171,8 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - Una carta que entra en la mano parece otra mientras se mueve (hasta 0,7 s). Basta creérsela una vez para bloquear un hueco toda la partida:
   `SEGUNDOS` en `juego/mazo.py`. Señal: `mazo` alto en `fallos`.
 - `juego/remate.py`: tira el hechizo que acaba con una torre; los cerebros se lo guardaban (rey rival a 76 con la Bola de fuego en la mano).
-- `juego/emotes.py`: buena suerte al empezar cualquier partida y "Good game!" al acabar; los demás emotes y los gestos, solo con `/jugar` y las seis torres a nivel 11. El panel de emotes tapa la mano: nunca tirar una carta con él abierto.
-- **Niveles:** en `/batalla` cada lado tiene el suyo (28-12-2026: torres 2 contra 5) y el espejo supone 11 y 11. Es el primer encargo de `RELEVO.md`.
+- `juego/emotes.py`: buena suerte al empezar cualquier partida y "Good game!" al acabar; los demás emotes y los gestos, solo con las seis torres a nivel 11. El panel de emotes tapa la mano: nunca tirar una carta con él abierto.
+- **Niveles:** fuera de las amistosas cada lado tiene el suyo (28-12-2026: torres 2 contra 5) y el espejo supone 11 y 11. Es el primer encargo de `RELEVO.md`.
 - La vida del rey rival sale a distinta altura según el castillo: `Votante.rey` la busca. Con poca vida, el framework no acepta el número.
 - `juego/vista.py`: la partida en 2D en PowerShell (`vista: true`). Va en un hilo aparte: una ventana con texto seleccionado se congela.
 - `juego/adornos.py` quita lo que lleva 20 s clavado en una casilla: en el campo de Navidad un regalo del río era un Megaesbirro mío el 62 % del
@@ -212,7 +211,7 @@ el juego, en la nube: imagen igual a la captura directa y los toques caen donde 
 - CR-Kata se entrenó jugando contra sí mismo en una máquina de Google (unas 20 h, 13.000 decisiones/s). Aquí, unas 200/s: no se puede
   seguir en esta nube. Se le ofreció Kaggle al dueño y prefirió seguir sin eso.
 - `input tap` abre un programa por toque: 2,5 s cada uno en el Android 13 lento de la nube. `juego/toques.py` deja uno abierto
-  (`juego/lector/Toques.java`) y manda la jugada entera en 0,1-0,6 s. `/estado` dice lo que tarda. Falta verlo en el TCL.
+  (`juego/lector/Toques.java`) y manda la jugada entera en 0,1-0,6 s. Al parar dice lo que tarda. Falta verlo en el TCL.
 - `espejo_v4` recuerda dónde estaba cada tropa la última vez que se le preguntó: pedirle otra mirada, o una del futuro, cambia las jugadas siguientes.
 - El detector no ve los hechizos del rival: la copia de la partida cree que conserva ese elixir y esa carta.
 - El bot no vuelve a tocar una carta hasta 2,5 s después si no la ve salir (`ESPERA_TOQUE`): con 1 s, si el celular iba lento, el segundo toque

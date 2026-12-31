@@ -10,18 +10,29 @@ mazo:
   - minipekka
   - fireball
   - arrows
+# El mazo de "jugar hog" (Hog 2.6 con el especialista). Es con el que se entrenó: si la cuenta del bot no tiene alguna evolución o la
+# Mosquetera héroe, se le quita aquí el _ev1 o _hero (jugará un poco peor).
+mazo_hog:
+  - cannon_ev1
+  - skeletons_ev1
+  - musketeer_hero
+  - fireball
+  - hog_rider
+  - ice_golem
+  - ice_spirit
+  - the_log
 # Serial del celular o emulador: lo que muestra "adb devices".
 dispositivo: emulator-5554
 # Cuántas jugadas prueba por dentro antes de tirar cada carta (0: ninguna). Solo lo usa kata: al consejo no le hace ganar más
 # (resultados/simulador.md). Si el PC va lento, él solo prueba menos.
 piensa: 8
-# Quién decide: consejo (Mastermind v1 y Ss-babaaini juntos, 114 MB), uno solo (mastermind o babaaini) o kata (CR-Kata).
+# Quién decide con "jugar" (con "jugar hog" decide el especialista): consejo (Mastermind v1 y Ss-babaaini juntos, 114 MB), uno solo (mastermind o babaaini) o kata (CR-Kata).
 # Si Ss-babaaini no está en el PC, el instalador baja en su lugar GolemSmash v2, la red de la que salió.
 cerebro: consejo
 # Dibujar la partida en la ventana de PowerShell: el campo, lo que ve el bot y lo que piensa. Con false no dibuja nada.
 vista: true
 # Desear buena suerte al empezar cada partida. Los demás emotes y tocar a veces otra carta como si la pensara, solo en amistosas contra ti
-# (/jugar y todas las torres a nivel 11).
+# (todas las torres a nivel 11).
 emotes: true
 # Solo Android 13. Con true, el celular copia la pantalla una vez por cada foto que pide el bot, en vez de 90 veces por segundo: debería
 # trabajar y calentarse menos. Sin medir en el celular todavía.

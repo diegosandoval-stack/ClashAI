@@ -9,6 +9,8 @@ description: Analiza una partida grabada del bot de Clash Royale en pocas línea
 
 0. `& $py -m evaluacion.revisa C:\ClashAI\partidas\FECHA`: busca sola los fallos conocidos (10 líneas, "bien" o "MIRAR" con el momento). Con `--guarda` la deja
    en `resultados/grabadas`, sin fotos, para la nube.
+   `cerebro` en `mazo.json` dice quién jugó: `consejo` o `especialista` (Hog 2.6). Para mandarla a la nube con fotos: `& $py -m juego.grabar`, en
+   `C:\ClashAI`, deja un .zip de menos de 3 MB que el dueño sube al chat (nunca a git: sale su nombre).
 1. `& $py -m evaluacion.resumen C:\ClashAI\partidas\FECHA`: unas 40 líneas.
 2. **Primero, si el fallo es de ver y no de decidir.** Casi todo lo grave ha sido eso:
    - `fallos` con `mazo` alto: una carta mal leída bloquea un hueco de la mano.
@@ -21,7 +23,7 @@ description: Analiza una partida grabada del bot de Clash Royale en pocas línea
    `KATA`, `MASTERMIND` y `BABAAINI` apuntando a `C:\ClashAI`. Tarda 1 minuto y le
    quita procesador al bot: **solo cuando no esté jugando**. No es la misma partida, solo un indicio: dilo así.
 5. **¿Amistosa?** Torres de nivel 11 en los dos lados y el nombre del dueño arriba. Solo esas van en `resultados/amistosas.csv`, y quién ganó lo
-   dice el dueño. Las demás son de `/batalla`.
+   dice el dueño. Las demás son contra desconocidos.
 6. Al dueño: qué hizo bien, qué falló y en qué momento, en pocas líneas. Lo nuevo, a "Hallazgos del PC" de `docs/RELEVO.md`. Nombres de otros
    jugadores y fotos, nunca al repositorio.
 

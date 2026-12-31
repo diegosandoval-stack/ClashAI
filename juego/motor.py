@@ -1,4 +1,4 @@
-"""Enciende y apaga el bot que juega, en un hilo aparte para que Discord siga respondiendo."""
+"""Enciende y apaga el bot que juega, en un hilo aparte para que la ventana siga atendiendo a la orden de parar."""
 from __future__ import annotations
 
 import subprocess
@@ -47,7 +47,7 @@ def es_del_celular(error: Exception) -> bool:
 
 
 def clase_bot():
-    """El ``Bot`` del framework pulsa "jugar otra vez" y "OK" aunque no deba buscar rivales. Aquí, fuera de una partida no toca nada."""
+    """El ``Bot`` del framework pulsa "Batalla", "jugar otra vez" y "OK" él solo. Aquí, fuera de una partida no toca nada: no busca rivales."""
     from clashroyalebuildabot.bot.bot import Bot
 
     Tirada = clase_tirada()
@@ -92,9 +92,7 @@ def clase_bot():
             return False
 
         def _click_screen(self, name, state=None):
-            if not self.auto_start:
-                return
-            super()._click_screen(name, state)
+            return
 
         def _handle_game_step(self, state):
             if self.emotes is None:
@@ -104,7 +102,7 @@ def clase_bot():
                     E.cerrar(self)
                     return
                 self.duda_panel = min(self.duda_panel, time.monotonic() + 5)
-            self.amistosa = self.emotes.amistosa(state) and not self.auto_start      # con /batalla los rivales son desconocidos
+            self.amistosa = self.emotes.amistosa(state)
             politica = getattr(self.policy, "politica", None)
             if hasattr(politica, "sujetar"):               # deja la carta elegida más o menos tiempo según la prisa, en toda partida
                 politica.paciente = not self.sin_proxima
@@ -148,6 +146,11 @@ def clase_bot():
     return BotSinRepetir
 
 
+def quien_decide(politica) -> str:
+    return {"PoliticaEspecialista": "el especialista en Hog 2.6", "PoliticaConsejo": "el consejo de siempre",
+            "PoliticaMastermind": "Mastermind solo", "PoliticaKata": "CR-Kata"}.get(type(politica).__name__, type(politica).__name__)
+
+
 def torres_16():
     """La tabla del framework acaba en el nivel 15: una torre de nivel 16 intacta no se leía hasta dañarla."""
     from clashroyalebuildabot.game.game_data import TOWER_HITPOINTS as VIDA
@@ -158,7 +161,9 @@ def torres_16():
 
 class Motor:
     def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0, cerebro: str = "kata", vista: bool = False,
-                 emotes: bool = False, foto_por_pedido: bool = False):
+                 emotes: bool = False, foto_por_pedido: bool = False, fijo: bool = False):
+        """``fijo``: el mazo es ese seguro (``jugar hog``): se sabe desde el principio y no se aprende de la mano."""
+        self.fijo, self.mano = fijo, None
         self.poner(mazo)
         self.foto_por_pedido = foto_por_pedido             # que el celular copie la pantalla solo cuando se pide (calienta menos)
         self.vistas: list[str] = []                        # las cartas ya conocidas de esta partida
@@ -178,17 +183,17 @@ class Motor:
     def encendido(self) -> bool:
         return self.hilo is not None and self.hilo.is_alive()
 
-    def encender(self, buscar_partidas: bool = False) -> None:
-        """``buscar_partidas``: toca el botón Batalla solo (juega contra personas reales)."""
+    def encender(self) -> None:
+        """Juega la partida que empiece el dueño. No busca rivales."""
         if self.encendido:
             raise RuntimeError("ya está encendido")
         self.error = None
-        self._armar(buscar_partidas)
+        self._armar()
 
         def correr():
             try:
                 self.bot.run()
-            except Exception as e:  # que Discord pueda contar qué pasó
+            except Exception as e:  # para contar qué pasó al parar
                 self.error = f"{type(e).__name__}: {e}"
 
         self.hilo = threading.Thread(target=correr, daemon=True)
@@ -196,12 +201,12 @@ class Motor:
 
     def _sabe(self, cartas):
         self.vistas = [c.name for c in cartas]
-        if len(cartas) == 8 and set(self.vistas) != set(self.mazo):
+        if not self.fijo and len(cartas) == 8 and set(self.vistas) != set(self.mazo):
             formas = {c.removesuffix("_ev1").removesuffix("_hero"): c for c in self.mazo_puesto}
             self.poner([formas.get(c, c) for c in self.vistas])
             M.guardar(self.mazo_puesto)
 
-    def _armar(self, buscar_partidas):
+    def _armar(self):
         from clashroyalebuildabot.actions import actions_for_deck
         from clashroyalebuildabot.config import load_config
 
@@ -210,7 +215,7 @@ class Motor:
         usar_toques_propios()
         config = load_config()
         config.adb.device_serial = self.serial
-        config.bot.auto_start_game = buscar_partidas
+        config.bot.auto_start_game = False
         config.bot.load_deck = False
         config.ingame.play_action = ESPERA_TOQUE
         config.bot.log_level = "INFO"
@@ -223,7 +228,7 @@ class Motor:
         adaptar_medidas(self.bot.state_reader)
         poner_nombres(self.bot.state_reader)
         torres_firmes(self.bot.state_reader)
-        M.leer_mano_libre(self.bot.state_reader, self._sabe)
+        self.mano = M.leer_mano_libre(self.bot.state_reader, self._sabe, self.mazo if self.fijo else ())
         quitar_rojo(self.bot.state_reader)
         preparar(self.bot.emulator)
 
@@ -251,6 +256,8 @@ class Motor:
         extra = f", elixir {obs.state.elixir}" if obs and obs.state.cards else ""
         return f"Encendido. Pantalla: {pantalla}{extra}. Cartas jugadas: {self.politica.jugadas}." + (
             " Deciden tres cerebros." if getattr(self.politica, "mas", ()) else "") + (
+            f" Juega {quien_decide(self.politica)}.") + (
+            f" OJO: en la mano se vieron cartas que no son de este mazo: {', '.join(sorted(self.mano.ajenas))}." if getattr(self.mano, "ajenas", None) else "") + (
             f" Fallos al decidir: {self.politica.fallos['error']} ({self.politica.ultimo_error})."
             if self.politica.fallos.get("error") else "") + (
             f" Retraso de la pantalla: {np.median(self.politica.retrasos) / 20:.1f} s." if len(self.politica.retrasos) >= 3 else "") + (

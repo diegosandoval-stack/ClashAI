@@ -11,5 +11,5 @@ description: Deja ClashAI listo para que otra conversación siga sin perder nada
    - "Hallazgos del PC": lo nuevo, arriba, con fecha y hora. Lo corregido se resume en una línea.
    - "Encargos para la nube": por orden de importancia, cada uno con su dato y cómo se sabrá si mejoró.
 3. Una regla o un dato que costó descubrir va a `CLAUDE.md`, en una línea o dos. Si algo de allí ya no es verdad, se corrige.
-4. `git diff --stat`: sin fotos, sin `.env`, sin nombres de otros jugadores.
+4. `git diff --stat`: sin fotos, sin nombres de otros jugadores.
 5. **Pregunta antes de subir.** Con su sí: `git pull --ff-only`, commit en español y push a `claude/clever-fermat-edytxr`. Recuérdale reiniciar el bot.

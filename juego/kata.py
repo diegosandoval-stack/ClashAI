@@ -335,9 +335,10 @@ TRIO = False                                               # CRYPtonite de terce
 
 
 def abrir(cerebro, mazo, piensa=0, **ajustes):
-    """El bot con el cerebro de ``ajustes.yaml``. Si no está bien instalado: Mastermind solo, y si tampoco, CR-Kata. Es el que juega en el PC."""
+    """El bot con el cerebro de ``ajustes.yaml`` (o el especialista, si se pide ``jugar hog``). Si no está bien instalado: el siguiente de la
+    lista, y al final CR-Kata. Es el que juega en el PC."""
     ajustes = {**EN_EL_PC, **ajustes}
-    for c in {"consejo": ("consejo", "mastermind"), "mastermind": ("mastermind",), "babaaini": ("babaaini",)}.get(cerebro, ()):
+    for c in {"especialista": ("especialista", "consejo", "mastermind"), "consejo": ("consejo", "mastermind"), "mastermind": ("mastermind",), "babaaini": ("babaaini",)}.get(cerebro, ()):
         try:
             clase = getattr(importlib.import_module(f"juego.{c}"), f"Politica{c.capitalize()}")
             propios = {"trio": TRIO} if c == "consejo" else {}

@@ -1,6 +1,8 @@
-"""Quién va ganando la serie de amistosas. Lo dice el dueño con /resultado: leer el final en la pantalla no es de fiar.
+"""Quién va ganando la serie de amistosas. Lo dice el dueño: leer el final en la pantalla no es de fiar. Lo anota el Claude del PC:
 
-Se guarda en el PC (``marcador.jsonl``, fuera de git) y viaja dentro del archivo de /informe.
+    python -m juego.marcador bot|dueño|empate|borrar        (sin nada: cómo va)
+
+Se guarda en el PC (``marcador.jsonl``, fuera de git) y viaja dentro del .zip de ``juego/grabar.py``.
 """
 from __future__ import annotations
 
@@ -8,6 +10,8 @@ import hashlib
 import json
 import time
 from pathlib import Path
+
+import yaml
 
 ARCHIVO = Path(__file__).resolve().parents[1] / "marcador.jsonl"
 META = 40             # la primera meta: que el bot gane al menos la mitad de 40 amistosas
@@ -57,3 +61,18 @@ def texto(archivo: Path = ARCHIVO) -> str:
         ultimas = cuenta(partidas[-META:])[0]
         linea += f" En las últimas {META} el bot ganó {ultimas}: " + ("meta cumplida." if ultimas * 2 >= META else f"le faltan {META // 2 - ultimas}.")
     return linea
+
+
+def main(args):
+    if not args:
+        return print(texto())
+    if args[0] == "borrar":
+        return print(borrar_ultimo())
+    from juego.mazo import guardado
+    ajustes = yaml.safe_load((ARCHIVO.parent / "ajustes.yaml").read_text(encoding="utf-8"))
+    print(anotar(args[0], guardado(ajustes["mazo"])))
+
+
+if __name__ == "__main__":
+    import sys
+    main(sys.argv[1:])

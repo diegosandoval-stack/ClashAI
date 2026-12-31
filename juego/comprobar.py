@@ -1,6 +1,7 @@
-"""¿Funciona el cerebro en este PC, y va rápido? No necesita el juego ni Discord.
+"""¿Funciona el cerebro en este PC, y va rápido? No necesita el juego.
 
-    python -m juego.comprobar
+    python -m juego.comprobar          # el cerebro de ajustes.yaml
+    python -m juego.comprobar hog      # el especialista en Hog 2.6
 """
 from __future__ import annotations
 
@@ -58,13 +59,16 @@ def baja_tercero(url=TERCERO[0], suma=TERCERO[1], minutos=MINUTOS) -> bool:
     return False
 
 
-def main() -> int:
+def main(args=()) -> int:
     import yaml
 
     from juego.kata import abrir
     ahora = [0.0]
-    pide = yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro", "kata")
+    hog = "hog" in args
+    pide = "especialista" if hog else yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro", "kata")
     p = abrir(pide, MAZO, reloj=lambda: ahora[0], piensa=PIENSA, futuro=-1)
+    if hog:
+        p.formas = [1 if n in ("cannon", "skeletons") else 2 if n == "musketeer" else 0 for n in MAZO]
     if type(p).__name__.lower() != f"politica{pide}":
         print("OJO: el cerebro nuevo no abre; jugará con el de antes. Mándame estas líneas.")
     cartas = [getattr(Cards, n.upper()) for n in (MAZO[4], *MAZO[:4])]
@@ -72,7 +76,8 @@ def main() -> int:
     for i in range(80):
         ahora[0] = 10 + i / 4
         rival = [UnitDetection(Units.KNIGHT, Position(0.9, 4, max(9, 24 - i // 4)))]
-        s = State(allies=[], enemies=rival, elixir=8, towers=Towers(), timer=Timer(time_left=180 - int(ahora[0])),
+        # El especialista espera a que juegue el otro: con el elixir lleno se comprueba también que entonces tira.
+        s = State(allies=[], enemies=rival, elixir=10 if hog else 8, towers=Towers(), timer=Timer(time_left=180 - int(ahora[0])),
                   cards=cartas, ready=[0, 1, 2, 3], screen=ScreenName.IN_GAME)
         t = time.perf_counter()
         antes = p.pensadas
@@ -90,6 +95,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     import yaml
-    if yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro") == "consejo":
+    import sys
+    if "hog" not in sys.argv and yaml.safe_load((Path(__file__).parents[1] / "ajustes.yaml").read_text(encoding="utf-8")).get("cerebro") == "consejo":
         baja_tercero()
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
