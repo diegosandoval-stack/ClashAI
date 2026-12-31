@@ -11,12 +11,16 @@ DICE = deque(maxlen=5)                                        # lo último que d
 ANDROID_MINIMO = 33                                           # Android 13
 
 
-def usar_lector_propio() -> None:
-    """En Android 14 o más, ``lector.jar`` hace lo mismo que el del framework; en Android 13 copia la pantalla de otra forma."""
+def usar_lector_propio(por_pedido: bool = False) -> None:
+    """En Android 14 o más, ``lector.jar`` hace lo mismo que el del framework; en Android 13 copia la pantalla de otra forma.
+
+    ``por_pedido`` (``foto_por_pedido`` en ``ajustes.yaml``, solo Android 13): el celular copia la pantalla una vez por cada foto pedida, en
+    vez de 90 veces por segundo."""
     from clashroyalebuildabot import emulator, jpeg_screen
 
     emulator.MIN_SDK = ANDROID_MINIMO
     jpeg_screen.JPEG_SERVER_PATH = str(LECTOR)
+    jpeg_screen.QUALITY = "80 pedido" if por_pedido else 80        # el framework lo pone al final de la orden que abre el lector
 
     def apunta(process) -> None:
         for linea in process.stdout or ():

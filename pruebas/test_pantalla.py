@@ -82,3 +82,19 @@ def test_un_reloj_que_no_se_lee_no_acaba_la_partida_si_sigue_la_barra_de_elixir(
         assert not r.screen_detector.in_battle(tapada)
     finally:
         medidas.poner("normal")
+
+
+def test_foto_por_pedido_va_al_final_de_la_orden():
+    from clashroyalebuildabot import emulator, jpeg_screen
+
+    from juego.pantalla import usar_lector_propio
+
+    antes = emulator.MIN_SDK, jpeg_screen.JPEG_SERVER_PATH, jpeg_screen.JpegScreen._log_output, jpeg_screen.QUALITY
+    try:
+        usar_lector_propio(True)
+        assert jpeg_screen.QUALITY == "80 pedido"
+        usar_lector_propio()
+        assert jpeg_screen.QUALITY == 80
+    finally:
+        emulator.MIN_SDK, jpeg_screen.JPEG_SERVER_PATH, jpeg_screen.QUALITY = antes[0], antes[1], antes[3]
+        jpeg_screen.JpegScreen._log_output = staticmethod(antes[2])

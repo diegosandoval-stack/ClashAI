@@ -158,8 +158,9 @@ def torres_16():
 
 class Motor:
     def __init__(self, mazo: list[str], serial: str, ganas: float = 0.0, piensa: int = 0, cerebro: str = "kata", vista: bool = False,
-                 emotes: bool = False):
+                 emotes: bool = False, foto_por_pedido: bool = False):
         self.poner(mazo)
+        self.foto_por_pedido = foto_por_pedido             # que el celular copie la pantalla solo cuando se pide (calienta menos)
         self.vistas: list[str] = []                        # las cartas ya conocidas de esta partida
         self.serial, self.ganas, self.piensa, self.cerebro = serial, ganas, piensa, cerebro
         self.vista = vista                                 # dibujar la partida en la ventana
@@ -205,7 +206,7 @@ class Motor:
         from clashroyalebuildabot.config import load_config
 
         torres_16()
-        usar_lector_propio()
+        usar_lector_propio(self.foto_por_pedido)
         usar_toques_propios()
         config = load_config()
         config.adb.device_serial = self.serial

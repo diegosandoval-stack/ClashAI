@@ -185,6 +185,9 @@ Por orden. Cada uno se da por bueno solo con partidas y su margen de error.
    dejar la copia sin superficie (`setDisplaySurface(copia, null)`), ponerla al recibir `f`, esperar la primera imagen y volver a quitarla. Ojo: no puede
    llegar la imagen vieja, y si nada cambia en pantalla no hay redibujado (plazo y `NO_NEW_IMAGE`). Probar en el Android 13 de la nube que cada foto es
    nueva y cuánto más tarda; en el PC se mide la carga antes y después con `adb shell top`. Hace falta recompilar `lector.jar`.
+   **Hecho en la nube el 31-12-2026, apagado:** `foto_por_pedido` en `ajustes.yaml`. En un Android 13 sin el juego (nube), 80 de 80 fotos pedidas llegaron, nuevas e iguales a la pantalla; el modo de siempre
+   se porta igual con el lector nuevo que con el viejo. Falta todo lo del TCL: (1) con `false`, ver que el lector nuevo juega como siempre; (2) con `true`, una partida, y comparar `adb shell top`
+   (`surfaceflinger`, `composer`, `JpegServer`), las miradas por segundo de `/estado` y la temperatura. Si las miradas bajan o no alivia, volver a `false`.
 0b. *(Medido el 29-12-2026; tablas en `resultados/simulador.md`, "El mazo del dueño". Con su mazo gana 52 de 120 a mazos de liga alta. Ningún ajuste del cerebro
    gana claro: `peso`, `calma`, prisa al defender, ni el tercer voto entrenado con buenos jugadores (86-74 en la confirmación). No se cambió quién decide.
    Aguantar la carta elegida no se ve que perjudique (41-39). **Con el mismo bot y los mismos rivales, Barril gana 84 de 100 (79 sin evoluciones ni héroe) y el suyo 43.** Falta: que el

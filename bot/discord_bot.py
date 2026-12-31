@@ -175,7 +175,7 @@ def main():
     serial = ajustes["dispositivo"]
     motor = Motor(guardado(ajustes["mazo"]), serial, piensa=int(ajustes.get("piensa", 0)),
                   cerebro=ajustes.get("cerebro", "kata"), vista=bool(ajustes.get("vista", True)),
-                  emotes=bool(ajustes.get("emotes", True)))
+                  emotes=bool(ajustes.get("emotes", True)), foto_por_pedido=bool(ajustes.get("foto_por_pedido", False)))
     cliente = crear(int(os.environ["DISCORD_DUENO_ID"]), int(os.environ["DISCORD_SERVIDOR_ID"]), motor, Adb(serial))
     try:
         cliente.run(limpio(os.environ["DISCORD_TOKEN"]))

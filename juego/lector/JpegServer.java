@@ -30,7 +30,7 @@ import java.nio.ByteBuffer;
  * On-device JPEG frame server run over adb via {@code app_process}:
  *
  * <pre>
- * CLASSPATH=/data/local/tmp/crbab-jpeg-server.jar app_process / JpegServer WIDTH HEIGHT QUALITY
+ * CLASSPATH=/data/local/tmp/crbab-jpeg-server.jar app_process / JpegServer WIDTH HEIGHT QUALITY [pedido]
  * </pre>
  *
  * <p>Mirrors the default display at {@code WIDTH x HEIGHT} into an {@link ImageReader}
@@ -39,6 +39,9 @@ import java.nio.ByteBuffer;
  *
  * <p>Copia de ClashRoyaleBuildABot (MIT) cambiada para ClashAI: en Android 14 o más hace lo mismo que el original; en Android 13,
  * que no tiene esa llamada, copia la pantalla con {@code SurfaceControl}.
+ *
+ * <p>Con {@code pedido} (solo Android 13), el celular no dibuja la copia todo el rato (90 veces por segundo) sino una vez por cada foto que
+ * se le pide: trabaja menos y se calienta menos.
  *
  * <p>See {@code clashroyalebuildabot/jpeg_screen.py} for the wire protocol.
  */
@@ -60,6 +63,10 @@ public final class JpegServer {
     private static IBinder copia;
     private static String medidas = "";
     private static Rect destino;
+    /** Con ``pedido``, lo que se espera a que el celular dibuje la copia. */
+    private static final long ESPERA_MS = 250;
+    private static boolean porPedido;
+    private static Surface superficie;
 
     private JpegServer(int width, int height, int quality) {
         this.width = width;
@@ -69,8 +76,9 @@ public final class JpegServer {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 3) {
-            System.err.println("usage: JpegServer WIDTH HEIGHT QUALITY");
+        porPedido = args.length == 4 && args[3].equals("pedido");
+        if (args.length != 3 && !porPedido) {
+            System.err.println("usage: JpegServer WIDTH HEIGHT QUALITY [pedido]");
             System.exit(1);
         }
         int width = Integer.parseInt(args[0]);
@@ -105,6 +113,7 @@ public final class JpegServer {
                     holder[0].close();
                 }
                 holder[0] = next;
+                holder.notifyAll();
             }
         }, handler);
 
@@ -187,6 +196,10 @@ public final class JpegServer {
             out.writeInt(DISPLAY_OFF);
             out.flush();
             return;
+        }
+
+        if (porPedido && copia != null) {
+            dibujarUna(holder);
         }
 
         Image image;
@@ -310,11 +323,47 @@ public final class JpegServer {
         }
         method(sc, "openTransaction").invoke(null);
         try {
-            method(sc, "setDisplaySurface", IBinder.class, Surface.class).invoke(null, copia, surface);
+            superficie = surface;
+            method(sc, "setDisplaySurface", IBinder.class, Surface.class).invoke(null, copia, porPedido ? null : surface);
         } finally {
             method(sc, "closeTransaction").invoke(null);
         }
         ajustar(displayInfo());
+    }
+
+    /** Le da a la copia dónde dibujarse, espera una imagen y se lo quita. Si no llega ninguna, se dirá que no hay nueva. */
+    private static void dibujarUna(Image[] holder) {
+        try {
+            synchronized (holder) {
+                if (holder[0] != null) {
+                    holder[0].close();          // una que llegó tarde de la vez anterior: ya es vieja
+                    holder[0] = null;
+                }
+            }
+            poner(superficie);
+            try {
+                long hasta = System.currentTimeMillis() + ESPERA_MS;
+                synchronized (holder) {
+                    for (long falta = ESPERA_MS; holder[0] == null && falta > 0; falta = hasta - System.currentTimeMillis()) {
+                        holder.wait(falta);
+                    }
+                }
+            } finally {
+                poner(null);
+            }
+        } catch (Exception e) {
+            System.err.println("no se pudo pedir una foto: " + e);
+        }
+    }
+
+    private static void poner(Surface surface) throws Exception {
+        Class<?> sc = Class.forName("android.view.SurfaceControl");
+        method(sc, "openTransaction").invoke(null);
+        try {
+            method(sc, "setDisplaySurface", IBinder.class, Surface.class).invoke(null, copia, surface);
+        } finally {
+            method(sc, "closeTransaction").invoke(null);
+        }
     }
 
     /** El tamaño de la pantalla cambia al empezar el bot (wm size) y al girarla: la copia tiene que seguirlo. */

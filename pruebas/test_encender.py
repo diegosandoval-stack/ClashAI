@@ -38,7 +38,7 @@ def motor(monkeypatch, tmp_path):
     import juego.grabar as G
     import juego.motor as M
     monkeypatch.setattr(B, "Emulator", Celular)
-    monkeypatch.setattr(M, "usar_lector_propio", lambda: None)
+    monkeypatch.setattr(M, "usar_lector_propio", lambda *a: None)
     monkeypatch.setattr(M, "usar_toques_propios", lambda: None)
     monkeypatch.setattr(M.M, "guardar", lambda mazo: None)
     monkeypatch.setattr(G.Grabadora.__init__, "__defaults__", (tmp_path, *G.Grabadora.__init__.__defaults__[1:]))

@@ -23,3 +23,6 @@ vista: true
 # Desear buena suerte al empezar cada partida. Los demás emotes y tocar a veces otra carta como si la pensara, solo en amistosas contra ti
 # (/jugar y todas las torres a nivel 11).
 emotes: true
+# Solo Android 13. Con true, el celular copia la pantalla una vez por cada foto que pide el bot, en vez de 90 veces por segundo: debería
+# trabajar y calentarse menos. Sin medir en el celular todavía.
+foto_por_pedido: false
