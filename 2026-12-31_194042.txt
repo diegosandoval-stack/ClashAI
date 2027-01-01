@@ -1,0 +1,28 @@
+Partida 2026-12-31 19:40
+
+Quién ganó: perdió el bot, 1 a 2 en coronas, en la prórroga (leído en las fotos del final; el dueño aún no lo ha confirmado).
+Rival: desconocido, de unas 10.100 copas (no es amistosa).
+Opción con la que se jugó: 1 (mismo encendido de las 19:31; registro: "Juega el consejo de siempre").
+Mazo: Megacaballero, Puercos reales, Mini P.E.K.K.A, Bruja madre, Electrocutadores, Bola de fuego, Barril de bárbaro, Esqueletos.
+  Ojo: mazo.json sigue trayendo el mazo de Hog 2.6; el de arriba es el del registro y las fotos.
+
+"Consejo de tres": ese mensaje solo sale en la ventana, no queda en el registro. En las 1106 miradas grabadas, cerebros = 3.
+"Visor: el nuevo y el de siempre, juntos": sí (19:32:01, al encender).
+
+Milisegundos por mirada:
+  pensar la jugada: mediana 47 ms, 9 de cada 10 por debajo de 141 ms, máximo 219 ms.
+  de una mirada a la siguiente: mediana 219 ms (4,6 por segundo en la mediana; 4,1 contando las pausas).
+  En la de las 19:32 fueron 187 ms; en las anteriores de hoy, de 125 a 172 ms.
+  En el PC había sesiones de Claude abiertas; no sé cuánto pesan.
+Pausas de más de 1 s (reloj que quedaba): 2:47 (1,1), 2:41 (1,0), 1:18 (1,0), 0:19 (1,2), prórroga 1:47 (1,8) y 0:41 (1,7).
+
+Errores en partidas\registro.txt durante la partida: ninguno (ni avisos). En las miradas: sin errores; fallos {'recuperada': 201}.
+
+Algo raro en el registro: a las 19:43:19, en plena partida, la pantalla se leyó como menú ("lobby") durante 0,7 s, y a las 19:43:48 volvió a anunciar el mazo de la partida. La causa no la sé.
+
+Lo que contó el dueño: nada todavía.
+
+Del .zip:
+- Nombre del rival tapado en las fotos.
+- De las pantallas sin reconocer solo van las 2 del final de esta partida.
+- En registro.txt se borraron el usuario de Windows y el número de serie del celular.
