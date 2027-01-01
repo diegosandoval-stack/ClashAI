@@ -24,8 +24,10 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   - **PC, por orden:** (1) al arrancar baja 10 MB una sola vez ("Bajando el visor nuevo") y debe salir "Visor: el nuevo y el de siempre, juntos"; (2) mirar los ms de la prueba y las miradas por segundo: en la nube suma unos 23 ms por mirada; con los tres
     cerebros no se ha medido; (3) en la primera partida grabada, buscar tropas inventadas (torres con disfraz, regalos, plantas) y comparar las tropas del rival y los `fallos` con las de antes; (4) si va lento o inventa, `visor: false` en `ajustes.yaml`.
   - **Nube, siguiente:** otra vuelta con las 766 fotos nuevas de la rama `fotos-tcl-2026-12-31` (no juntarla), sobre todo para que invente menos.
-  - **Prueba atascada, sin arreglar:** `test_kata.py::test_mide_solo_el_retraso_de_la_imagen[2]` se queda parada dentro de PyTorch (`_attention`, en CR-Kata). Pasa igual con el código de antes del visor. CR-Kata es el cerebro de reserva: no se sabe si
-    podría pasarle en el PC. Las otras 64 de ese archivo y las demás pruebas pasan.
+  - **El bot podía quedarse parado al arrancar (arreglado en la nube, falta verlo en el PC).** Con CRYPtonite encendido, Ss-babaaini y él pensaban a la vez y a veces se quedaban los dos esperando para siempre: 4 de unos 23 arranques. De uno en uno
+    (`_voces` en `juego/consejo.py`), 0 de 40; cuesta unos 10 ms. La causa exacta, dentro de OpenVINO, no se sabe. En el PC, si alguna partida se quedó quieta sin decir nada, pudo ser esto.
+  - **Sin arreglar:** `test_kata.py::test_mide_solo_el_retraso_de_la_imagen[2]` se queda parada dentro de PyTorch (`_attention`, en CR-Kata), también con el código de antes. CR-Kata es el cerebro de reserva: no se sabe si le pasaría en el PC.
+    Las otras 64 de ese archivo y las demás pruebas pasan.
   - Las cartas nuevas se ven, pero los cerebros no las conocen: Gigante de esbirros cuenta como Globo y Ronin como Mini P.E.K.K.A. Sin comprobar en partidas.
 
 ### De antes (30-12-2026)

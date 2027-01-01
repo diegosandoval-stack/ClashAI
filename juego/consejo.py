@@ -84,7 +84,7 @@ class PoliticaConsejo(PoliticaMastermind):
             self.piensa = dataclasses.replace(self.piensa, card_prior=self.piensa.card_prior * fe, tile_prior=self.piensa.tile_prior * fe)
         self.peso, self.pulso, self.prisa, self.otra = peso, pulso, prisa, self._segundo()
         self.mas = self._otras() if trio else ()
-        self.hilo = concurrent.futures.ThreadPoolExecutor(len(self.mas)) if self.mas else None      # a la vez que ``otra``: así casi no tarda más
+        self.hilo = concurrent.futures.ThreadPoolExecutor(len(self.mas)) if self.mas else None      # aparte, para dejar de esperarla si se atasca
         self.humano, self.tercero = humano, None
         if humano:
             from .humano import Humano
@@ -107,23 +107,21 @@ class PoliticaConsejo(PoliticaMastermind):
             return ()
 
     def _voces(self, o, m):
-        """Lo que opina cada red, salvo Mastermind."""
+        """Lo que opina cada red, salvo Mastermind. De una en una: a la vez, algunas veces se quedaban las dos paradas al empezar (4 de unas 23, en la
+        nube, el 31-12-2026; de una en una, ninguna de 20), y el bot con ellas. Cuesta unos 10 ms."""
         if not self.mas:
             return [self.otra(o, m)]
-        t0 = time.perf_counter()
-        pedidas = [self.hilo.submit(v, o, m) for v in self.mas]
-        voces = [self.otra(o, m)]
+        t0, otras = time.perf_counter(), []
         try:
-            voces += [p.result(timeout=ATASCADA) for p in pedidas]
+            otras = [self.hilo.submit(v, o, m).result(timeout=ATASCADA) for v in self.mas]
             self.lentas = self.lentas + 1 if time.perf_counter() - t0 > LENTO else max(0, self.lentas - 1)
             if self.vigila and self.lentas >= LENTAS:
                 logger.warning("CRYPtonite va lento en este PC: siguen los otros dos")
                 self.mas = ()
-            return voces
         except Exception as error:
             logger.exception("CRYPtonite falló: siguen los otros dos")
             self.mas, self.ultimo_error = (), f"{type(error).__name__}: {error}"
-            return voces[:1]
+        return [self.otra(o, m), *otras]
 
     @staticmethod
     def _media(voces):

@@ -389,6 +389,28 @@ def test_si_el_tercero_falla_o_va_lento_siguen_los_otros(monkeypatch):
     assert p._voces(0, 0) == ["dos"] and not p.mas
 
 
+def test_las_redes_del_consejo_no_piensan_a_la_vez():
+    """El 31-12-2026, a la vez, a veces se quedaban las dos paradas y el bot con ellas."""
+    import concurrent.futures
+    import time
+
+    from juego import consejo
+    dentro, juntas = [], []
+
+    def red(nombre):
+        def voz(o, m):
+            dentro.append(nombre)
+            time.sleep(0.01)
+            juntas.append(len(dentro))
+            dentro.remove(nombre)
+            return nombre
+        return voz
+
+    p = consejo.PoliticaConsejo.__new__(consejo.PoliticaConsejo)
+    p.otra, p.hilo, p.vigila, p.mas = red("dos"), concurrent.futures.ThreadPoolExecutor(1), True, (red("tres"),)
+    assert p._voces(0, 0) == ["dos", "tres"] and juntas == [1, 1]
+
+
 def test_bajar_el_tercero_no_para_al_bot(monkeypatch, tmp_path):
     from juego import comprobar, cryptonite
     monkeypatch.setattr(cryptonite, "CARPETA", tmp_path / "cryptonite")
