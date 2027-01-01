@@ -43,6 +43,7 @@ KATA = Path(os.environ.get("KATA") or (_NUBE if _NUBE.exists() else RAIZ / "kata
 BIBLIOTECA = RAIZ / "espejo" / ("espejo.dll" if sys.platform == "win32" else "libespejo.so")
 VALORADOR = KATA / "weights" / "actor_u008100.npz"
 TICKS_S = 20
+MIA_VIVE = 45 * TICKS_S                                    # una tropa mía vista más tarde que esto desde que se tiró su carta no es ella
 HECHIZOS, TOPE = 0.0, 10.0   # elixir por segundo que el rival gasta en hechizos, que no se ven, y lo más que se le supone
 SEGURA = 1.6          # segundos con un nombre para no darlo ya por error: aquella murió y esta es otra que pasaba por allí
 FIADO = 1.0           # elixir de más que se le consiente al rival: el reloj va por segundos
@@ -389,6 +390,7 @@ class PoliticaKata(PoliticaCerebro):
         self.k, self.semilla, self.paciencia, self.cada = kata(), semilla, paciencia, cada
         self.ajustar(ganas)
         self.futuro, self.adivina, self.formas = futuro, adivina, None
+        self.solo_tiradas = True                           # no creerse tropas mías cuya carta no he tirado (False: el bot congelado, como era)
         self.retrasos = deque(maxlen=9)                    # últimos retrasos medidos; siguen de una partida a otra
         self.salva = salva                                 # 0: como antes, para comparar
         self.piensa, self.limite = None, limite
@@ -428,6 +430,8 @@ class PoliticaKata(PoliticaCerebro):
         self.huerfanas = {}                                # (tropa, mía) que el espejo no tiene -> miradas seguidas
         self.vivas = {}                                    # (tropa, mía) -> último tick en que el espejo la tenía viva
         self.metida = {}                                   # (carta, mía) -> tick en que se metió en el espejo
+        self.tiradas = {}                                  # carta -> tick en que la tiró el bot
+        self.en_mano = {}                                  # carta -> último tick en que se vio en la mano
 
     def habilidad(self, state, coste: float) -> bool:
         """¿Pulso ahora la habilidad de mi héroe? Solo lo pregunta el simulador."""
@@ -500,6 +504,7 @@ class PoliticaKata(PoliticaCerebro):
         self.vivas.update(((int(self.k.tablas.clases[u]), m), tick) for u, m, *_ in e.lista().tolist())
         dudosas = (self.rastro.dudosas[True], self.rastro.dudosas[False]) if self.rastrea else ((), ())
         self.recobrada = False
+        self.en_mano.update((FAMILIA.get(c, c), tick) for c in cartas[1:] if c)
         self._recupera(*e.alinear(state.allies, state.enemies, self.paciencia, dudosas), tick)
         if self.recobrada and not vieja:                   # al meter una tropa mía la copia gasta su carta y su elixir: ya estaban gastados
             e.avanza_hasta(tick + 1)
@@ -577,6 +582,7 @@ class PoliticaKata(PoliticaCerebro):
         if self.espejo.mia(hueco, casilla):                # al decidir mirando adelante puede faltarle un instante de elixir
             self.repite = tick + 6, hueco, casilla
         self.metida[FAMILIA.get(cid, cid), 1] = tick + 21       # sale dentro de ~1 s
+        self.tiradas[FAMILIA.get(cid, cid)] = tick
         self.jugadas += 1
         self.tirada = tick, int(state.elixir)
         if F.COSTO[cid] >= 2:                              # con 1 de elixir la bajada puede no llegar a verse
@@ -691,6 +697,13 @@ class PoliticaKata(PoliticaCerebro):
         if r := self.espejo.sale(cid, x, y, mia, herida, forma):
             self.fallos[r] = self.fallos.get(r, 0) + 1
 
+    def _pude_tirarla(self, familia, tick):
+        """Una tropa mía solo existe si tiré su carta o si su carta ha salido de mi mano (a veces sale otra que la que quise). El 31-12-2026 una
+        planta fue un Megacaballero mío, con su carta aún en la mano, y el bot creyó que defendía. Si no he tirado nada, pudo encenderse tarde."""
+        if not self.tiradas or tick - self.tiradas.get(familia, -9999) <= MIA_VIVE:
+            return True
+        return TICKS_S <= tick - self.en_mano.get(familia, -9999) <= MIA_VIVE
+
     def _recupera(self, vistas, pareja, tick):
         """Una tropa que se ve y el espejo no tiene es una jugada que se escapó: se mete ahora."""
         solas, con = {}, set()
@@ -708,6 +721,9 @@ class PoliticaKata(PoliticaCerebro):
             if nombre in GRUPOS:
                 cid = self.de_mi_mazo(nombre) if mia else carta_de_grupo(nombre, len(solas[clase, mia]), solas[clase, mia])
             if not cid or tick - self.metida.get((FAMILIA.get(cid, cid), mia), -999) < self.espera(nombre):
+                continue
+            if mia and self.solo_tiradas and not self._pude_tirarla(FAMILIA.get(cid, cid), tick):
+                self.fallos["inventada"] = self.fallos.get("inventada", 0) + 1
                 continue
             # Si el espejo la tenía hace nada, no es una carta nueva: allí murió y aquí sobrevivió por poco.
             herida = bool(self.salva) and tick - self.vivas.get((clase, mia), -999) < 2 * TICKS_S

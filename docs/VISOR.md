@@ -51,3 +51,16 @@ favorecer algo al nuevo. Las 164 marcas las puso a mano la conversación del PC
 - Datos: SudhishNeel/clash-royale-detection. Red de partida: JANOWN/clash-royale-detector, `v8/best_185.pt`. Los dos ponen "license: other" sin decir qué permiten: por eso la red de JANOWN **no se sube**. El PC la baja de su
   página (7 MB) y le suma nuestra diferencia (`visor.npz`, 3 MB). Se lee como un zip de números, sin ejecutar nada.
 - `visor.npz` no está en el código de cada día para no bajarlo en cada arranque: `VISOR_NUESTRO`, en `juego/comprobar.py`, señala la versión exacta de git donde se subió. Al entrenar otra: subirla, apuntar esa versión y borrarla.
+
+## Segunda vuelta con las fotos nuevas (1-1-2027): no se sube
+
+Entrenada con 15 campos del dueño, campos vacíos y todas las marcas, dejando fuera enteras dos partidas (`2026-12-30_152816` y `2026-12-30_154110`). Examen en 24 fotos de esas dos: los avisos de las tres versiones juntos y sin nombre,
+marcados a ojo por Claude antes de ver quién dijo qué. 109 tropas seguras, 69 con nombre claro. Solo cuenta lo que vio alguna de las tres; las que no vio ninguna no salen.
+
+| | Ve | Nombre bien | Inventa o repite |
+| --- | --- | --- | --- |
+| El de siempre, solo | 73 | 51 | 4 |
+| **El que está puesto** | **105** | **62** | 16 |
+| La segunda vuelta | 104 | 57 | 16 |
+
+El puesto sigue siendo mejor que el de siempre también aquí, pero inventa cuatro veces más. Las dos partidas apartadas no las vio la segunda vuelta; el campo vacío de ambas sí lo había visto la versión puesta.

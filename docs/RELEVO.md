@@ -5,6 +5,20 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
 
 ## Ahora mismo (31-12-2026)
 
+- **"Defiende mal" (el dueño, 31-12-2026): se queda sin elixir.** Primeras dos partidas con el visor nuevo y los tres cerebros, contra desconocidos de unas 10.100 copas: 1-3 y 1-2 (19:32 y 19:40, rama `partidas-pc`, no juntarla).
+  - Bajadas de vida de sus torres con 3 de elixir o menos: 22 de 22 en la primera y 36 de 48 en la segunda. Pasó con 0-2 de elixir el 58 % y el 44 % del tiempo. En las dos, lo que más dañó fue la horda de esbirros después de gastar
+    (a 2:49, 10 de elixir en un solo Montapuercos; a 2:10, con 1 de elixir tras Bola de fuego y Mini P.E.K.K.A).
+  - **Niveles de la primera:** suyas de 12 a 15; del rival, de 14 a 16. En la segunda, parecidos.
+  - **El visor no fue la causa de la primera:** vio casi todas las tropas que entraron. Sí se inventó un Megacaballero mío donde hay una planta (5,22), que llegó a la copia de la partida. Repetida sin él, las jugadas son las mismas.
+    **Arreglado:** una tropa mía solo entra en la copia si el bot tiró su carta hace menos de 45 s o si esa carta salió de la mano (`_pude_tirarla`, `juego/kata.py`; se cuenta en `fallos` como `inventada`). En esa partida, de 137 apariciones falsas
+    a 5; en otras siete del 31-12, igual o menos, y se conserva un Megacaballero que salió sin querer.
+    En la segunda, de 269 a 17. Contra el bot sin el arreglo (80 partidas,
+    mazos de liga, `--parpadea 1`, semilla 820000, `hoy` con el arreglo contra `hoy`, sin CRYPtonite): 42-38, 52 % [42-63]. No se ve que empeore ni que gane más.
+  - Más lento: 187 y 219 ms entre miradas, frente a 125-172 antes de estos cambios. Había sesiones de Claude abiertas en el PC.
+  - Guardar elixir ya se probó antes y no ayudó (`resultados/simulador.md`). Este mazo, en manos del bot, ganaba 43 de 100 contra mazos de liga; el `barril`, 84 de 100. **El mazo lo decide el dueño.**
+  - **Nube, siguiente:** mis tropas vistas como del rival (57 veces en la segunda: Megacaballero, Bruja madre y Cochinos míos).
+  - **PC:** seguir subiendo partidas a `partidas-pc`; comparar los ms con las sesiones de Claude cerradas; mirar `inventada` en `fallos`.
+
 - **Sin Discord, y especialista en Hog 2.6 (31-12-2026, encargo del dueño).** Dos órdenes: `C:\ClashAI\bot.ps1 jugar` (consejo de siempre, cualquier mazo), `jugar hog` (especialista) y `bot.ps1 parar`
   (o Ctrl+C). Se quitaron `/batalla` y todo lo demás de Discord; las partidas se graban igual, y `mazo.json` dice ahora qué `cerebro` jugó. `juego/especialista.py`, `bot/control.py`.
   - El especialista (riccont/crai v0.2, AGPL, commit `e8713a3`) corre con el programa de Mastermind, en modo seguro. Su mazo es fijo (`mazo_hog` en `ajustes.yaml`) y el lector no aprende otras cartas.
@@ -23,7 +37,7 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
   las fotos del TCL. En partidas cuyas tropas no vio (su campo vacío sí), de 164 tropas del rival: antes veía 100 y acertaba 78 nombres; ahora, **158 y 128**. Todo, con lo que no vale y cómo seguir, en `docs/VISOR.md`.
   - **PC, por orden:** (1) al arrancar baja 10 MB una sola vez ("Bajando el visor nuevo") y debe salir "Visor: el nuevo y el de siempre, juntos"; (2) mirar los ms de la prueba y las miradas por segundo: en la nube suma unos 23 ms por mirada; con los tres
     cerebros no se ha medido; (3) en la primera partida grabada, buscar tropas inventadas (torres con disfraz, regalos, plantas) y comparar las tropas del rival y los `fallos` con las de antes; (4) si va lento o inventa, `visor: false` en `ajustes.yaml`.
-  - **Nube, siguiente:** otra vuelta con las 766 fotos nuevas de la rama `fotos-tcl-2026-12-31` (no juntarla), sobre todo para que invente menos.
+  - **La segunda vuelta, con las fotos nuevas, no mejora y no se subió** (`docs/VISOR.md`).
   - **El bot podía quedarse parado al arrancar (arreglado en la nube, falta verlo en el PC).** Con CRYPtonite encendido, Ss-babaaini y él pensaban a la vez y a veces se quedaban los dos esperando para siempre: 4 de unos 23 arranques. De uno en uno
     (`_voces` en `juego/consejo.py`), 0 de 40; cuesta unos 10 ms. La causa exacta, dentro de OpenVINO, no se sabe. En el PC, si alguna partida se quedó quieta sin decir nada, pudo ser esto.
   - **Sin arreglar:** `test_kata.py::test_mide_solo_el_retraso_de_la_imagen[2]` se queda parada dentro de PyTorch (`_attention`, en CR-Kata), también con el código de antes. CR-Kata es el cerebro de reserva: no se sabe si le pasaría en el PC.

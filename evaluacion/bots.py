@@ -119,6 +119,7 @@ def hoy(mazo, reloj):
     p = crear(HOY)(mazo, reloj)
     p.suerte = random.Random(0)                            # cuánto aguanta la carta elegida: en el PC es al azar; aquí, repetible
     p._suelta()
+    p.solo_tiradas = False                                 # el arreglo es del 1-1-2027
     return p
 
 

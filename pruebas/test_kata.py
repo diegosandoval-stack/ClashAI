@@ -215,6 +215,33 @@ def test_una_cria_no_es_una_carta_nueva():
     assert set(metidas) == {"knight"}
 
 
+def test_una_tropa_mia_que_no_he_tirado_es_un_adorno():
+    """31-12-2026: una planta era un Megacaballero mío y el bot creyó que defendía. Pero si la carta salió de la mano (se tiró otra que la que quería), sí es."""
+    import numpy as np
+    p = K.PoliticaKata(HOG, reloj=lambda: 0)
+    p._nueva_partida()
+    metidas = []
+    p._mete = lambda cid, *a: metidas.append(F.NOMBRES[cid - 1])
+    clase = {F.normal(n): c for c, n in K.NOMBRE_TROPA.items()}
+    planta = np.array([[clase["hogrider"], 1, 5500, 22500]])
+    hog, golem = F.carta_id("hog_rider"), F.carta_id("ice_golem")
+
+    def mira(desde):
+        metidas.clear()
+        for tick in range(desde, desde + 12, 4):
+            p._recupera(planta, [False], tick)
+        return bool(metidas)
+
+    p.tiradas[golem] = 100
+    p.en_mano[hog] = 2000
+    assert not mira(2000) and p.fallos["inventada"]        # la carta sigue en la mano
+    assert mira(2000 + 2 * K.TICKS_S)                      # acaba de salir de la mano
+    p.en_mano[hog] = 5000
+    p.tiradas[hog] = 4900
+    assert mira(5000)                                      # la tiré y ha vuelto a la mano
+    assert not mira(4900 + K.MIA_VIVE + 2 * K.TICKS_S + 3000)
+
+
 def test_una_torre_solo_cae_si_la_pantalla_lo_dice(espejo):
     """Al rey de 1 de vida le pega el Montapuercos: en pantalla aguanta, así que la partida sigue."""
     espejo.torres((0, 0, 1, 1, 1e-9, 1))
