@@ -20,7 +20,7 @@ Los dos trabajan en la rama `claude/clever-fermat-edytxr` (la que baja `bot.ps1`
     (5) la Mosquetera héroe y las evoluciones, que se lean en la mano. Probado solo en Linux con un celular de mentira y `bot.ps1` con PowerShell 7; en Windows, nada aún.
 
 - **Visor nuevo puesto (31-12-2026, encargo del dueño: "junta lo más reciente con lo que tenemos").** El bot mira con dos redes y junta lo que ven: la de siempre y otra, `juego/visor.py`, salida de JANOWN v8 y reentrenada con vídeos reales y
-  las fotos del TCL. En partidas que no vio, de 164 tropas del rival: antes veía 100 y acertaba 78 nombres; ahora, **158 y 128**. Todo, con lo que no vale y cómo seguir, en `docs/VISOR.md`.
+  las fotos del TCL. En partidas cuyas tropas no vio (su campo vacío sí), de 164 tropas del rival: antes veía 100 y acertaba 78 nombres; ahora, **158 y 128**. Todo, con lo que no vale y cómo seguir, en `docs/VISOR.md`.
   - **PC, por orden:** (1) al arrancar baja 10 MB una sola vez ("Bajando el visor nuevo") y debe salir "Visor: el nuevo y el de siempre, juntos"; (2) mirar los ms de la prueba y las miradas por segundo: en la nube suma unos 23 ms por mirada; con los tres
     cerebros no se ha medido; (3) en la primera partida grabada, buscar tropas inventadas (torres con disfraz, regalos, plantas) y comparar las tropas del rival y los `fallos` con las de antes; (4) si va lento o inventa, `visor: false` en `ajustes.yaml`.
   - **Nube, siguiente:** otra vuelta con las 766 fotos nuevas de la rama `fotos-tcl-2026-12-31` (no juntarla), sobre todo para que invente menos.

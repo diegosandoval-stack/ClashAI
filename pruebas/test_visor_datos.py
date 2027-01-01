@@ -14,4 +14,4 @@ def test_cada_clase_llega_al_bot_con_un_nombre_que_conoce():
 def test_las_marcas_de_las_fotos_llevan_medida():
     m = json.loads(E.MARCAS.read_text(encoding="utf-8"))
     marcadas = [n for f in m["fotos"].values() for n, (x, y) in f["marcas"] if 0 < x < 368 and 0 < y < 652]
-    assert len(marcadas) == 166 and set(marcadas) <= set(m["medidas"])
+    assert len(marcadas) == 355 and set(marcadas) <= set(m["medidas"])

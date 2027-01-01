@@ -43,6 +43,7 @@ ROPA = re.compile("(musketeer|knight|giant|wizard|mini-pekka|ice-golem|magic-arc
 # Las que ni el framework ni los cerebros conocen se cuentan como la más parecida. El Gigante de esbirros vuela, solo va a por edificios y tiene 1.817 de vida:
 # un Globo. Ronin cuesta 5 y pega fuerte de cerca a una sola tropa: una Mini P.E.K.K.A. Sin comprobar en partidas.
 PARECIDA = {"minion-giant": "balloon", "ronin": "minipekka", "raging-prince": "prince", "baby-goblin": "goblin"}
+VACIAS = 0.08                                              # campos sin ninguna tropa: que los regalos, las plantas y las torres no le parezcan una
 CAMPO_FOTO = (33, 513, 8, 360)                             # lo que mira el bot de la foto de 368x652
 
 
@@ -136,6 +137,19 @@ def fotos_del_dueño() -> dict:
     return sale
 
 
+def campos_del_dueño() -> dict:
+    """{partida: su campo vacío, con sus torres y adornos}, de todas sus fotos, marcadas o no."""
+    from juego.pantalla import Medidas
+    medidas, sale = Medidas(), {}
+    medidas.poner("sin_franja")                            # el TCL
+    for d in sorted(x for x in FOTOS.iterdir() if x.is_dir()):
+        fotos = sorted(d.glob("*.jpg"))
+        fotos = fotos[::max(1, len(fotos) // 31)]
+        if len(fotos) >= 9:
+            sale[d.name] = np.median(np.stack([np.asarray(medidas.campo(cv2.imread(str(f)))) for f in fotos]), 0).astype(np.uint8)
+    return sale
+
+
 def _rojo(z, dado):
     h = cv2.cvtColor(z, cv2.COLOR_BGR2HSV).astype(np.int16)
     azul = (h[..., 0] > 96) & (h[..., 0] < 126) & (h[..., 1] > 75)
@@ -149,10 +163,7 @@ def montar(parte: str, cuantas: int, salida: Path, fuera: list[str], semilla: in
     cv2.setNumThreads(1)
     dado, nombres = np.random.default_rng(semilla * 10 + cual), clases()
     del_dueño = {f: r for f, r in fotos_del_dueño().items() if not any(z in f for z in fuera)}
-    por_partida = collections.defaultdict(list)
-    for f, (im, _) in del_dueño.items():
-        por_partida[f.split("/")[0]].append(im)
-    campo = {p: np.median(np.stack(L), 0).astype(np.uint8) for p, L in por_partida.items()}
+    campo = {p: c for p, c in campos_del_dueño().items() if not any(z in p for z in fuera)}
     T, vacio, C = [], {}, collections.Counter()
     for v in [v for i, v in enumerate(videos()) if i % 8][cual::de]:      # uno de cada ocho se guarda para examinar
         S, m = pickle.loads((DATOS / "fotogramas" / f"{v}.pkl").read_bytes())
@@ -178,11 +189,11 @@ def montar(parte: str, cuantas: int, salida: Path, fuera: list[str], semilla: in
         elige = [(False, k) for k in dado.choice(len(T), int(dado.integers(1, 5)), p=pesos / pesos.sum(), replace=False)]
         if suyas:
             elige += [(True, k) for k in dado.choice(len(suyas), int(dado.integers(1, 3)), p=pesos_suyas / pesos_suyas.sum())]
-        propio = dado.random() < 0.25
+        propio, vacia = dado.random() < 0.25, dado.random() < VACIAS
         lona = (cv2.warpAffine(vacio[T[elige[0][1]][0]], MAPA, (368, 652), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
                 if propio else campo[sorted(campo)[int(dado.integers(len(campo)))]]).astype(np.float32)
         puestas = []
-        for orden, (suya, k) in enumerate(elige):
+        for orden, (suya, k) in enumerate([] if vacia else elige):
             if suya:
                 partida, im, L = suyas[k]
                 im, fondo, M, aire = im.copy(), campo[partida], np.float32([[1, 0, 0], [0, 1, 0]]), (-6, -22, 6, 5)
@@ -232,7 +243,7 @@ def montar(parte: str, cuantas: int, salida: Path, fuera: list[str], semilla: in
             (w, h), (x, y) = e[1] - e[0], e.mean(0)
             if w > 0.01 and h > 0.008:
                 lineas.append(f"{nombres.index(n)} {x:.5f} {y:.5f} {w:.5f} {h:.5f}")
-        if lineas:
+        if lineas or vacia:
             nombre = f"{semilla}_{cual}_{i}"
             cv2.imwrite(str(salida / "images/train" / f"{nombre}.jpg"), lona[a + dy:b + dy, c + dx:d + dx], [1, 92])
             (salida / "labels/train" / f"{nombre}.txt").write_text("\n".join(lineas))

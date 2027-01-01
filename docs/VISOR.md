@@ -10,7 +10,8 @@ Se apaga con `visor: false` en `ajustes.yaml`. Si falta o falla, el bot ve como 
 
 ## Cuánto ve
 
-Tropas del rival en fotos del celular del dueño, con el código del bot de principio a fin. **Examen limpio:** cada partida la mira una versión que no vio ni sus tropas ni su campo. Las 164 marcas las puso a mano la conversación del PC
+Tropas del rival en fotos del celular del dueño, con el código del bot de principio a fin. **Examen:** cada partida la mira una versión que no vio sus tropas. Su campo vacío sí lo había visto, como fondo (corregido el 1-1-2027: aquí decía que no), y eso puede
+favorecer algo al nuevo. Las 164 marcas las puso a mano la conversación del PC
 (`marcas_mas.json`, rama `fotos-tcl-2026-12-31`, que no se junta), partidas 144011, 144504 y 145036.
 
 | | Las ve | Y acierta el nombre | Y el lado |
