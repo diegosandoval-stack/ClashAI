@@ -1,0 +1,24 @@
+Partida 2026-12-31 19:32
+
+Quién ganó: perdió el bot, 1 a 3 en coronas (leído en la pantalla final; el dueño aún no lo ha confirmado).
+Rival: desconocido, de unas 10.100 copas (no es amistosa).
+Opción con la que se jugó: 1 (registro: "Juega el consejo de siempre").
+Mazo: Megacaballero, Puercos reales, Mini P.E.K.K.A, Bruja madre, Electrocutadores, Bola de fuego, Barril de bárbaro, Esqueletos.
+  Ojo: mazo.json trae el mazo de Hog 2.6; el de arriba es el que sale en el registro y en las fotos.
+
+"Consejo de tres": ese mensaje solo sale en la ventana, no queda en el registro. En las 519 miradas grabadas, cerebros = 3.
+"Visor: el nuevo y el de siempre, juntos": sí (19:32:01).
+
+Milisegundos por mirada:
+  pensar la jugada: mediana 31 ms, 9 de cada 10 por debajo de 125 ms, máximo 156 ms.
+  de una mirada a la siguiente: mediana 187 ms (5,3 por segundo en la mediana; 4,7 contando las pausas).
+  Partidas anteriores de hoy, para comparar: de 125 a 172 ms entre miradas.
+
+Errores en partidas\registro.txt durante la partida: ninguno (ni avisos). En las miradas: sin errores; fallos {'recuperada': 91}.
+
+Lo que contó el dueño: nada todavía.
+
+Del .zip:
+- Nombres de los dos jugadores tapados en las fotos.
+- De las pantallas sin reconocer solo van las 4 de esta partida (VS y final); las demás se quitaron porque tenían datos personales.
+- En registro.txt se borraron el usuario de Windows y el número de serie del celular.
